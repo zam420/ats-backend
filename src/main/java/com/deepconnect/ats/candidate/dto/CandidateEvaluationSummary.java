@@ -1,4 +1,4 @@
-package com.deepconnect.ats.candidatepipeline.dto;
+package com.deepconnect.ats.candidate.dto;
 
 import java.util.Comparator;
 import java.util.List;

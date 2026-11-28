@@ -137,7 +137,7 @@ class CandidateEvaluationServiceTest {
         });
 
         login(1L, "outsider", false);
-        var request = new com.deepconnect.ats.candidatepipeline.dto.CandidateEvaluationDto.FeedbackRequest(
+        var request = new com.deepconnect.ats.candidate.dto.CandidateEvaluationDto.FeedbackRequest(
                 CandidateEvaluationResult.STRONG_YES, " good ", null, null);
         assertThrows(CustomException.class, () -> service.saveFeedback("candidate", "round", request, true));
 
@@ -150,7 +150,7 @@ class CandidateEvaluationServiceTest {
         assertThrows(CustomException.class, () -> service.saveFeedback("candidate", "round", request, true));
 
         login(2L, "second", false);
-        service.saveFeedback("candidate", "round", new com.deepconnect.ats.candidatepipeline.dto.CandidateEvaluationDto
+        service.saveFeedback("candidate", "round", new com.deepconnect.ats.candidate.dto.CandidateEvaluationDto
                 .FeedbackRequest(CandidateEvaluationResult.NO, null, null, null), true);
         assertEquals(CandidateEvaluationStatus.CONFLICTING_FEEDBACK, round.getStatus());
         assertNull(round.getResult());
@@ -161,14 +161,14 @@ class CandidateEvaluationServiceTest {
     void rejectsSubmitWithoutResultAndPendingRounds() {
         round.setInterviewers(List.of("first"));
         login(1L, "first", false);
-        var request = new com.deepconnect.ats.candidatepipeline.dto.CandidateEvaluationDto.FeedbackRequest(
+        var request = new com.deepconnect.ats.candidate.dto.CandidateEvaluationDto.FeedbackRequest(
                 CandidateEvaluationResult.YES, null, null, null);
         assertThrows(CustomException.class, () -> service.saveFeedback("candidate", "round", request, true));
         round.setStatus(CandidateEvaluationStatus.SCHEDULED);
         assertThrows(CustomException.class, () -> service.saveFeedback("candidate", "round", request, true));
         round.setStatus(CandidateEvaluationStatus.AWAITING_FEEDBACK);
         assertThrows(CustomException.class, () -> service.saveFeedback("candidate", "round",
-                new com.deepconnect.ats.candidatepipeline.dto.CandidateEvaluationDto.FeedbackRequest(null, null, null, null), true));
+                new com.deepconnect.ats.candidate.dto.CandidateEvaluationDto.FeedbackRequest(null, null, null, null), true));
         verify(feedbacks, never()).save(any());
     }
 
@@ -267,7 +267,7 @@ class CandidateEvaluationServiceTest {
         submitted.setResult(CandidateEvaluationResult.YES);
         when(feedbacks.findByCandidateEvaluationRoundId(17L)).thenReturn(List.of(submitted));
         service.saveFeedback("candidate", "round",
-                new com.deepconnect.ats.candidatepipeline.dto.CandidateEvaluationDto.FeedbackRequest(
+                new com.deepconnect.ats.candidate.dto.CandidateEvaluationDto.FeedbackRequest(
                         CandidateEvaluationResult.YES, null, null, null), true);
         assertEquals(CandidateEvaluationStatus.COMPLETED, round.getStatus());
         assertEquals(CandidateEvaluationResult.YES, round.getResult());
@@ -370,6 +370,61 @@ class CandidateEvaluationServiceTest {
         assertEquals(time, round.getScheduledAt());
         assertEquals(List.of("interviewer"), round.getInterviewers());
         verify(rounds, never()).save(any());
+    }
+
+    @Test
+    void rejectsReschedulingWhenAnyInterviewerSubmittedFeedback() {
+        round.setId(17L);
+        round.setInterviewers(List.of("first", "second"));
+        round.setStatus(CandidateEvaluationStatus.AWAITING_FEEDBACK);
+        Instant original = Instant.parse("2026-11-25T10:00:00Z");
+        round.setScheduledAt(original);
+        round.setDurationMinutes(45);
+        CandidateEvaluationFeedback submitted = new CandidateEvaluationFeedback();
+        submitted.setInterviewerId("first");
+        submitted.setSubmitted(true);
+        when(feedbacks.findByCandidateEvaluationRoundId(17L)).thenReturn(List.of(submitted));
+
+        assertThrows(CustomException.class,
+                () -> service.schedule("candidate", "round", original.plusSeconds(3600), 60));
+        assertEquals(CandidateEvaluationStatus.AWAITING_FEEDBACK, round.getStatus());
+        assertEquals(original, round.getScheduledAt());
+        assertEquals(45, round.getDurationMinutes());
+        verify(rounds, never()).save(any());
+
+        round.setStatus(CandidateEvaluationStatus.SCHEDULED);
+        assertThrows(CustomException.class,
+                () -> service.schedule("candidate", "round", original.plusSeconds(3600), 60));
+    }
+
+    @Test
+    void allowsReschedulingWithDraftsOrFeedbackFromFormerInterviewers() {
+        round.setId(17L);
+        round.setInterviewers(List.of("first", "second"));
+        round.setStatus(CandidateEvaluationStatus.AWAITING_FEEDBACK);
+        CandidateEvaluationFeedback draft = new CandidateEvaluationFeedback();
+        draft.setInterviewerId("first");
+        CandidateEvaluationFeedback former = new CandidateEvaluationFeedback();
+        former.setInterviewerId("former");
+        former.setSubmitted(true);
+        when(feedbacks.findByCandidateEvaluationRoundId(17L)).thenReturn(List.of(draft, former));
+
+        Instant time = Instant.parse("2026-11-25T10:00:00Z");
+        service.schedule("candidate", "round", time, 60);
+        assertEquals(CandidateEvaluationStatus.SCHEDULED, round.getStatus());
+        assertEquals(time, round.getScheduledAt());
+        verify(rounds).save(round);
+    }
+
+    @Test
+    void allowsReschedulingSingleInterviewerWhileAwaitingFeedback() {
+        round.setInterviewers(List.of("first"));
+        round.setStatus(CandidateEvaluationStatus.AWAITING_FEEDBACK);
+        Instant time = Instant.parse("2026-11-25T10:00:00Z");
+        service.schedule("candidate", "round", time, 60);
+        assertEquals(CandidateEvaluationStatus.SCHEDULED, round.getStatus());
+        assertEquals(time, round.getScheduledAt());
+        verifyNoInteractions(feedbacks);
     }
 
     @Test

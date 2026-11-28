@@ -1,6 +1,8 @@
 package com.deepconnect.ats.candidatepipeline;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 import java.nio.file.Files;
@@ -17,13 +19,14 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.deepconnect.ats.auth.dto.LoggedInUserDetails;
-import com.deepconnect.ats.candidatepipeline.service.CandidateApplicationService;
+import com.deepconnect.ats.candidate.service.CandidateApplicationService;
 import com.deepconnect.ats.common.exception.CustomException;
 import com.deepconnect.ats.common.exception.InternalServerException;
 import com.deepconnect.ats.job.model.JobPosition;
 import com.deepconnect.ats.job.model.JobScreeningQuestion;
 import com.deepconnect.ats.job.repo.JobScreeningQuestionRepository;
 import com.deepconnect.ats.job.service.JobPositionAccessService;
+import com.deepconnect.ats.job.service.JobPositionService;
 import com.deepconnect.ats.jobapplication.model.JobApplication;
 import com.deepconnect.ats.jobapplication.model.JobApplicationScreeningQuestionAnswer;
 import com.deepconnect.ats.jobapplication.repo.JobApplicationAnswerRepository;
@@ -34,11 +37,12 @@ import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 class CandidateApplicationServiceTest {
     @TempDir Path root;
     private final JobPositionAccessService jobPositionAccessService = mock(JobPositionAccessService.class);
+    private final JobPositionService jobPositionService = mock(JobPositionService.class);
     private final JobApplicationRepository applications = mock(JobApplicationRepository.class);
     private final JobApplicationAnswerRepository answers = mock(JobApplicationAnswerRepository.class);
     private final JobScreeningQuestionRepository questions = mock(JobScreeningQuestionRepository.class);
     private final CandidateApplicationService service = new CandidateApplicationService(
-            applications, answers, questions, jobPositionAccessService);
+            applications, answers, questions, jobPositionService, jobPositionAccessService);
     private final JobApplication application = new JobApplication();
 
     @BeforeEach

@@ -14,10 +14,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.deepconnect.ats.auth.service.AuthService;
 import com.deepconnect.ats.candidate.dto.CandidateClosureRes;
+import com.deepconnect.ats.candidate.dto.CandidateEvaluationSummary;
 import com.deepconnect.ats.candidate.dto.CandidateResBase;
 import com.deepconnect.ats.candidatepipeline.dto.CandidatePipelineRes;
 import com.deepconnect.ats.candidatepipeline.dto.CandidatePipelineStageRes;
-import com.deepconnect.ats.candidatepipeline.dto.CandidateEvaluationSummary;
 import com.deepconnect.ats.candidatepipeline.dto.MoveCandidateReq;
 import com.deepconnect.ats.candidatepipeline.dto.RejectCandidateReq;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationDecision;

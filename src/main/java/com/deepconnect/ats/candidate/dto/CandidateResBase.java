@@ -4,7 +4,6 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 import com.deepconnect.ats.jobapplication.model.JobApplication;
-import com.deepconnect.ats.candidatepipeline.dto.CandidateEvaluationSummary;
 
 @Data
 public class CandidateResBase {

@@ -1,4 +1,4 @@
-package com.deepconnect.ats.candidatepipeline.dto;
+package com.deepconnect.ats.candidate.dto;
 
 import java.time.LocalDateTime;
 import java.util.List;

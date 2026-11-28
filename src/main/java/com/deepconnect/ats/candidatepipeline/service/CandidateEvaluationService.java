@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.deepconnect.ats.auth.dto.LoggedInUserDetails;
 import com.deepconnect.ats.auth.service.AuthService;
-import com.deepconnect.ats.candidatepipeline.dto.CandidateEvaluationDto;
+import com.deepconnect.ats.candidate.dto.CandidateEvaluationDto;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationDecision;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationResult;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus;
@@ -193,6 +193,14 @@ public class CandidateEvaluationService {
     public void schedule(String candidateId, String roundId, Instant scheduledAt, Integer durationMinutes) {
         Context context = lockContext(candidateId);
         if (durationMinutes == null || durationMinutes <= 0) throw new CustomException(CustomExceptionType.JOB_PIPELINE_STALE);
+        CandidateEvaluationRound current = CandidateEvaluationWorkflow.currentRound(context.application(), context.rounds());
+        if (current != null && Objects.equals(roundId, current.getPublicId())
+                && current.getInterviewers() != null && current.getInterviewers().size() > 1
+                && feedbacks.findByCandidateEvaluationRoundId(current.getId()).stream()
+                        .anyMatch(feedback -> feedback.isSubmitted()
+                                && current.getInterviewers().contains(feedback.getInterviewerId()))) {
+            throw new CustomException(CustomExceptionType.JOB_PIPELINE_STALE);
+        }
         CandidateEvaluationRound round = CandidateEvaluationWorkflow.schedule(context.application(), context.rounds(), roundId, scheduledAt);
         round.setDurationMinutes(durationMinutes);
         rounds.save(round);

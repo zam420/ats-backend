@@ -14,14 +14,12 @@ import org.springframework.http.MediaType;
 import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import com.deepconnect.ats.candidatepipeline.controller.CandidateApplicationController;
 import com.deepconnect.ats.candidatepipeline.controller.CandidatePipelineController;
-import com.deepconnect.ats.candidate.controller.CandidateController;
+import com.deepconnect.ats.candidate.controller.CandidateApplicationController;
 import com.deepconnect.ats.candidate.dto.CandidateResMin;
-import com.deepconnect.ats.candidate.service.CandidateService;
+import com.deepconnect.ats.candidate.service.CandidateApplicationService;
 import com.deepconnect.ats.candidatepipeline.dto.MoveCandidateReq;
 import com.deepconnect.ats.candidatepipeline.dto.RejectCandidateReq;
-import com.deepconnect.ats.candidatepipeline.service.CandidateApplicationService;
 import com.deepconnect.ats.candidatepipeline.service.CandidatePipelineService;
 import com.deepconnect.ats.jobapplication.enums.JobApplicationCloseType;
 import com.deepconnect.ats.jobapplication.model.JobApplication;
@@ -75,10 +73,10 @@ class CandidateApplicationControllerTest {
         application.setPreferredName("Preferred");
         application.setClosed(true);
         application.setApplicationCloseType(JobApplicationCloseType.REJECTED);
-        var service = mock(CandidateService.class);
+        var service = mock(CandidateApplicationService.class);
         when(service.findAllAsList("job")).thenReturn(java.util.List.of(CandidateResMin.from(application)));
         var mapper = new ObjectMapper().setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
-        var mvc = MockMvcBuilders.standaloneSetup(new CandidateController(service))
+        var mvc = MockMvcBuilders.standaloneSetup(new CandidateApplicationController(service))
                 .setMessageConverters(new MappingJackson2HttpMessageConverter(mapper)).build();
         mvc.perform(get("/api/candidate/list/job"))
                 .andExpect(status().isOk())
