@@ -11,7 +11,8 @@ public enum CandidateEvaluationStatus implements LocalizedBaseEnum {
     SCHEDULED(1, "scheduled"),
     AWAITING_FEEDBACK(3, "awaitingFeedback"),
     CONFLICTING_FEEDBACK(4, "conflictingFeedback"),
-    COMPLETED(5, "completed");
+    COMPLETED(5, "completed"),
+    CANCELLED(6, "cancelled");
 
     @JsonValue
     private final Integer id;
@@ -20,6 +21,10 @@ public enum CandidateEvaluationStatus implements LocalizedBaseEnum {
     CandidateEvaluationStatus(Integer id, String key) {
         this.id = id;
         this.key = "enums.candidateEvaluationStatus." + key;
+    }
+
+    public boolean isTerminal() {
+        return this == COMPLETED || this == CANCELLED;
     }
 
     @JsonCreator

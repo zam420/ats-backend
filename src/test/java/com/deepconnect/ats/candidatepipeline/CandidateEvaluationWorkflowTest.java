@@ -9,9 +9,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationDecision;
-import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationResult;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus;
-import com.deepconnect.ats.candidatepipeline.enums.RoundEvaluationResult;
+import com.deepconnect.ats.candidatepipeline.enums.EvaluationResult;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationFeedback;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationRound;
 import com.deepconnect.ats.candidatepipeline.service.CandidateEvaluationWorkflow;
@@ -75,13 +74,15 @@ class CandidateEvaluationWorkflowTest {
         assertEquals(CandidateEvaluationStatus.PENDING, rounds.get(0).getStatus());
         assertEquals("first", CandidateEvaluationWorkflow.currentRound(application, rounds).getPublicId());
         assertThrows(CustomException.class, () -> CandidateEvaluationWorkflow.recordResult(application, rounds,
-                "second", RoundEvaluationResult.STRONG_HIRE));
+                "second", EvaluationResult.STRONG_HIRE));
         assertThrows(CustomException.class, () -> CandidateEvaluationWorkflow.decide(application, rounds,
                 CandidateEvaluationDecision.HIRE));
 
-        CandidateEvaluationWorkflow.recordResult(application, rounds, "first", RoundEvaluationResult.STRONG_NO_HIRE);
+        CandidateEvaluationWorkflow.recordResult(application, rounds, "first", EvaluationResult.STRONG_NO_HIRE);
         assertEquals("second", CandidateEvaluationWorkflow.currentRound(application, rounds).getPublicId());
-        CandidateEvaluationWorkflow.recordResult(application, rounds, "second", RoundEvaluationResult.CANCELLED);
+        CandidateEvaluationWorkflow.cancel(application, rounds, "second");
+        assertEquals(CandidateEvaluationStatus.CANCELLED, rounds.get(1).getStatus());
+        assertNull(rounds.get(1).getResult());
         assertNull(CandidateEvaluationWorkflow.currentRound(application, rounds));
         CandidateEvaluationWorkflow.decide(application, rounds, CandidateEvaluationDecision.HIRE);
         assertEquals(CandidateEvaluationDecision.HIRE, application.getEvaluationDecision());
@@ -141,7 +142,7 @@ class CandidateEvaluationWorkflowTest {
         assertEquals(afterThreshold, current.getStatusChangedAt());
 
         current.setStatus(CandidateEvaluationStatus.COMPLETED);
-        current.setResult(RoundEvaluationResult.HIRE);
+        current.setResult(EvaluationResult.HIRE);
         assertSame(later, CandidateEvaluationWorkflow.advanceScheduledRound(application, rounds, scheduledAt.plusSeconds(601)));
         assertEquals(CandidateEvaluationStatus.AWAITING_FEEDBACK, later.getStatus());
     }
@@ -202,7 +203,7 @@ class CandidateEvaluationWorkflowTest {
         assertEquals(CandidateEvaluationStatus.PENDING, extra.getStatus());
         assertThrows(CustomException.class, () -> CandidateEvaluationWorkflow.changeInterviewers(application, rounds,
                 "extra", List.of("new-user")));
-        CandidateEvaluationWorkflow.recordResult(application, rounds, "first", RoundEvaluationResult.STRONG_HIRE);
+        CandidateEvaluationWorkflow.recordResult(application, rounds, "first", EvaluationResult.STRONG_HIRE);
         assertEquals("extra", CandidateEvaluationWorkflow.currentRound(application, rounds).getPublicId());
         CandidateEvaluationWorkflow.changeInterviewers(application, rounds, "extra", List.of("new-user"));
         assertEquals(List.of("new-user"), extra.getInterviewers());
@@ -214,21 +215,21 @@ class CandidateEvaluationWorkflowTest {
 
     @Test
     void aggregatesSameSideRatingsWithTiesFavoringOrdinaryRatings() {
-        assertAggregate(CandidateEvaluationResult.STRONG_HIRE, CandidateEvaluationResult.STRONG_HIRE);
-        assertAggregate(CandidateEvaluationResult.NO_HIRE, CandidateEvaluationResult.NO_HIRE);
-        assertAggregate(CandidateEvaluationResult.HIRE, CandidateEvaluationResult.STRONG_HIRE, CandidateEvaluationResult.HIRE);
-        assertAggregate(CandidateEvaluationResult.NO_HIRE, CandidateEvaluationResult.STRONG_NO_HIRE, CandidateEvaluationResult.NO_HIRE);
-        assertAggregate(CandidateEvaluationResult.STRONG_HIRE, CandidateEvaluationResult.STRONG_HIRE,
-                CandidateEvaluationResult.STRONG_HIRE, CandidateEvaluationResult.HIRE);
-        assertAggregate(CandidateEvaluationResult.NO_HIRE, CandidateEvaluationResult.NO_HIRE, CandidateEvaluationResult.NO_HIRE,
-                CandidateEvaluationResult.NO_HIRE, CandidateEvaluationResult.STRONG_NO_HIRE);
-        assertAggregate(CandidateEvaluationResult.STRONG_NO_HIRE, CandidateEvaluationResult.STRONG_NO_HIRE,
-                CandidateEvaluationResult.STRONG_NO_HIRE, CandidateEvaluationResult.NO_HIRE);
-        assertAggregate(CandidateEvaluationResult.HIRE, CandidateEvaluationResult.HIRE, CandidateEvaluationResult.HIRE,
-                CandidateEvaluationResult.STRONG_HIRE);
+        assertAggregate(EvaluationResult.STRONG_HIRE, EvaluationResult.STRONG_HIRE);
+        assertAggregate(EvaluationResult.NO_HIRE, EvaluationResult.NO_HIRE);
+        assertAggregate(EvaluationResult.HIRE, EvaluationResult.STRONG_HIRE, EvaluationResult.HIRE);
+        assertAggregate(EvaluationResult.NO_HIRE, EvaluationResult.STRONG_NO_HIRE, EvaluationResult.NO_HIRE);
+        assertAggregate(EvaluationResult.STRONG_HIRE, EvaluationResult.STRONG_HIRE,
+                EvaluationResult.STRONG_HIRE, EvaluationResult.HIRE);
+        assertAggregate(EvaluationResult.NO_HIRE, EvaluationResult.NO_HIRE, EvaluationResult.NO_HIRE,
+                EvaluationResult.NO_HIRE, EvaluationResult.STRONG_NO_HIRE);
+        assertAggregate(EvaluationResult.STRONG_NO_HIRE, EvaluationResult.STRONG_NO_HIRE,
+                EvaluationResult.STRONG_NO_HIRE, EvaluationResult.NO_HIRE);
+        assertAggregate(EvaluationResult.HIRE, EvaluationResult.HIRE, EvaluationResult.HIRE,
+                EvaluationResult.STRONG_HIRE);
     }
 
-    private void assertAggregate(CandidateEvaluationResult expected, CandidateEvaluationResult... results) {
+    private void assertAggregate(EvaluationResult expected, EvaluationResult... results) {
         CandidateEvaluationRound round = new CandidateEvaluationRound();
         round.setStatus(CandidateEvaluationStatus.AWAITING_FEEDBACK);
         List<String> interviewers = new ArrayList<>();
@@ -261,7 +262,7 @@ class CandidateEvaluationWorkflowTest {
         for (String id : template.getInterviewers()) {
             CandidateEvaluationFeedback feedback = new CandidateEvaluationFeedback();
             feedback.setInterviewerId(id);
-            feedback.setResult(id.equals("third") ? CandidateEvaluationResult.NO_HIRE : CandidateEvaluationResult.STRONG_HIRE);
+            feedback.setResult(id.equals("third") ? EvaluationResult.NO_HIRE : EvaluationResult.STRONG_HIRE);
             feedback.setSubmitted(!id.equals("third"));
             feedbacks.add(feedback);
         }
@@ -275,9 +276,9 @@ class CandidateEvaluationWorkflowTest {
         assertThrows(CustomException.class, () -> CandidateEvaluationWorkflow.schedule(application, rounds, "first", Instant.now()));
         assertThrows(CustomException.class, () -> CandidateEvaluationWorkflow.changeStatus(application, rounds, "first", CandidateEvaluationStatus.PENDING));
         assertThrows(CustomException.class, () -> CandidateEvaluationWorkflow.changeStatus(application, rounds, "first", CandidateEvaluationStatus.CONFLICTING_FEEDBACK));
-        assertThrows(CustomException.class, () -> CandidateEvaluationWorkflow.recordResult(application, rounds, "first", RoundEvaluationResult.CANCELLED));
-        CandidateEvaluationWorkflow.recordResult(application, rounds, "first", RoundEvaluationResult.NO_HIRE);
+        assertThrows(CustomException.class, () -> CandidateEvaluationWorkflow.cancel(application, rounds, "first"));
+        CandidateEvaluationWorkflow.recordResult(application, rounds, "first", EvaluationResult.NO_HIRE);
         assertEquals(CandidateEvaluationStatus.COMPLETED, round.getStatus());
-        assertEquals(RoundEvaluationResult.NO_HIRE, round.getResult());
+        assertEquals(EvaluationResult.NO_HIRE, round.getResult());
     }
 }

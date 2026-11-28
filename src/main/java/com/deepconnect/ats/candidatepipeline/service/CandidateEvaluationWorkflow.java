@@ -9,9 +9,8 @@ import java.util.Objects;
 import java.util.Set;
 
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationDecision;
-import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationResult;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus;
-import com.deepconnect.ats.candidatepipeline.enums.RoundEvaluationResult;
+import com.deepconnect.ats.candidatepipeline.enums.EvaluationResult;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationFeedback;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationRound;
 import com.deepconnect.ats.common.enums.CustomExceptionType;
@@ -68,7 +67,7 @@ public final class CandidateEvaluationWorkflow {
     public static CandidateEvaluationRound currentRound(JobApplication application, List<CandidateEvaluationRound> rounds) {
         validateRounds(application, rounds);
         return rounds.stream()
-                .filter(round -> round.getStatus() != CandidateEvaluationStatus.COMPLETED)
+                .filter(round -> !round.getStatus().isTerminal())
                 .min(Comparator.comparing(CandidateEvaluationRound::getOrder))
                 .orElse(null);
     }
@@ -92,11 +91,9 @@ public final class CandidateEvaluationWorkflow {
     }
 
     public static CandidateEvaluationRound recordResult(JobApplication application, List<CandidateEvaluationRound> rounds,
-            String roundId, RoundEvaluationResult result) {
+            String roundId, EvaluationResult result) {
         if (result == null || application.getEvaluationDecision() != null) throw stale();
         CandidateEvaluationRound current = requireCurrent(application, rounds, roundId);
-        if (current.getStatus() == CandidateEvaluationStatus.CONFLICTING_FEEDBACK
-                && result == RoundEvaluationResult.CANCELLED) throw stale();
         current.setStatusChangedAt(Instant.now());
         current.setStatus(CandidateEvaluationStatus.COMPLETED);
         current.setResult(result);
@@ -127,6 +124,16 @@ public final class CandidateEvaluationWorkflow {
         return current;
     }
 
+    public static CandidateEvaluationRound cancel(JobApplication application, List<CandidateEvaluationRound> rounds,
+            String roundId) {
+        if (application.getEvaluationDecision() != null) throw stale();
+        CandidateEvaluationRound current = requireCurrent(application, rounds, roundId);
+        if (current.getStatus() == CandidateEvaluationStatus.CONFLICTING_FEEDBACK) throw stale();
+        current.setStatus(CandidateEvaluationStatus.CANCELLED);
+        current.setStatusChangedAt(Instant.now());
+        return current;
+    }
+
     public static CandidateEvaluationRound requireFeedbackRound(JobApplication application,
             List<CandidateEvaluationRound> rounds, String roundId, String interviewerId) {
         if (application.getEvaluationDecision() != null || interviewerId == null) throw stale();
@@ -154,23 +161,23 @@ public final class CandidateEvaluationWorkflow {
             if (feedback == null) return false;
             submitted.add(feedback);
         }
-        long strongYes = count(submitted, CandidateEvaluationResult.STRONG_HIRE);
-        long yes = count(submitted, CandidateEvaluationResult.HIRE);
-        long strongNo = count(submitted, CandidateEvaluationResult.STRONG_NO_HIRE);
-        long no = count(submitted, CandidateEvaluationResult.NO_HIRE);
+        long strongYes = count(submitted, EvaluationResult.STRONG_HIRE);
+        long yes = count(submitted, EvaluationResult.HIRE);
+        long strongNo = count(submitted, EvaluationResult.STRONG_NO_HIRE);
+        long no = count(submitted, EvaluationResult.NO_HIRE);
         if (strongYes + yes > 0 && strongNo + no > 0) {
             round.setStatus(CandidateEvaluationStatus.CONFLICTING_FEEDBACK);
         } else {
             round.setResult(strongYes + yes > 0
-                    ? (strongYes > yes ? RoundEvaluationResult.STRONG_HIRE : RoundEvaluationResult.HIRE)
-                    : (strongNo > no ? RoundEvaluationResult.STRONG_NO_HIRE : RoundEvaluationResult.NO_HIRE));
+                    ? (strongYes > yes ? EvaluationResult.STRONG_HIRE : EvaluationResult.HIRE)
+                    : (strongNo > no ? EvaluationResult.STRONG_NO_HIRE : EvaluationResult.NO_HIRE));
             round.setStatus(CandidateEvaluationStatus.COMPLETED);
         }
         round.setStatusChangedAt(Instant.now());
         return true;
     }
 
-    private static long count(List<CandidateEvaluationFeedback> feedbacks, CandidateEvaluationResult result) {
+    private static long count(List<CandidateEvaluationFeedback> feedbacks, EvaluationResult result) {
         return feedbacks.stream().filter(feedback -> feedback.getResult() == result).count();
     }
 

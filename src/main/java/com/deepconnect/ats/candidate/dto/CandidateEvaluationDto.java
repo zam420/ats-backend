@@ -4,9 +4,8 @@ import java.time.Instant;
 import java.util.List;
 
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationDecision;
-import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationResult;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus;
-import com.deepconnect.ats.candidatepipeline.enums.RoundEvaluationResult;
+import com.deepconnect.ats.candidatepipeline.enums.EvaluationResult;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationFeedback;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationRound;
 import com.deepconnect.ats.evaluationplan.enums.EvaluationPlanRoundType;
@@ -22,7 +21,7 @@ public final class CandidateEvaluationDto {
 
     public record Round(String id, Integer order, String name, String description, EvaluationPlanRoundType roundType,
             List<String> interviewers, CandidateEvaluationStatus status, String statusName,
-            RoundEvaluationResult result, String resultName,
+            EvaluationResult result, String resultName,
             Instant scheduledAt, Integer durationMinutes, Instant statusChangedAt, boolean canEnterFeedback,
             List<String> submittedInterviewers, List<SubmittedFeedback> submittedFeedback) {
         public static Round from(CandidateEvaluationRound round, boolean canEnterFeedback, List<SubmittedFeedback> submittedFeedback) {
@@ -34,22 +33,22 @@ public final class CandidateEvaluationDto {
         }
     }
 
-    public record SubmittedFeedback(String interviewerId, CandidateEvaluationResult result, String resultName, Instant submittedAt) {
+    public record SubmittedFeedback(String interviewerId, EvaluationResult result, String resultName, Instant submittedAt) {
         public static SubmittedFeedback from(CandidateEvaluationFeedback feedback) {
             return new SubmittedFeedback(feedback.getInterviewerId(), feedback.getResult(),
                     feedback.getResult() == null ? null : feedback.getResult().name(), feedback.getSubmittedAt());
         }
     }
 
-    public record ResultOption(CandidateEvaluationResult id, String name) {}
+    public record ResultOption(EvaluationResult id, String name) {}
 
     public record Response(boolean initialized, CandidateEvaluationDecision decision, boolean canManage, boolean canDecide,
             boolean canResolveConflict,
             List<Round> rounds, List<UserSummary> interviewers, String currentUserId, List<ResultOption> resultOptions) {}
 
-    public record FeedbackRequest(CandidateEvaluationResult result, @Size(max = 1000) String overallFeedback,
+    public record FeedbackRequest(EvaluationResult result, @Size(max = 1000) String overallFeedback,
             @Size(max = 1000) String strengths, @Size(max = 1000) String areasForImprovement) {}
-    public record FeedbackResponse(CandidateEvaluationResult result, String resultName, String overallFeedback, String strengths,
+    public record FeedbackResponse(EvaluationResult result, String resultName, String overallFeedback, String strengths,
             String areasForImprovement, boolean submitted) {
         public static FeedbackResponse from(CandidateEvaluationFeedback feedback) {
             return feedback == null ? new FeedbackResponse(null, null, null, null, null, false)
@@ -59,7 +58,7 @@ public final class CandidateEvaluationDto {
         }
     }
 
-    public record ResultRequest(@NotNull RoundEvaluationResult result) {}
+    public record ResultRequest(@NotNull EvaluationResult result) {}
     public record StatusRequest(@NotNull CandidateEvaluationStatus status) {}
     public record ScheduleRequest(@NotNull Instant scheduledAt, @NotNull @Positive Integer durationMinutes) {}
     public record InterviewersRequest(@NotNull List<@NotBlank String> interviewers) {}

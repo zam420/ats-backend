@@ -21,8 +21,7 @@ import com.deepconnect.ats.candidatepipeline.service.CandidatePipelineService;
 import com.deepconnect.ats.candidatepipeline.service.CandidateEvaluationService;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationDecision;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus;
-import com.deepconnect.ats.candidatepipeline.enums.RoundEvaluationResult;
-import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationResult;
+import com.deepconnect.ats.candidatepipeline.enums.EvaluationResult;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationRound;
 import com.deepconnect.ats.candidatepipeline.repo.CandidateEvaluationRoundRepository;
 import com.deepconnect.ats.common.exception.CustomException;
@@ -151,7 +150,7 @@ class CandidatePipelineServiceTest {
         assertThrows(CustomException.class, () -> service.move("job", "candidate", new MoveCandidateReq("a", "b")));
         assertEquals(10L, application.getRecruitmentPipelineStage());
         round.setStatus(CandidateEvaluationStatus.COMPLETED);
-        round.setResult(RoundEvaluationResult.STRONG_HIRE);
+        round.setResult(EvaluationResult.STRONG_HIRE);
         service.move("job", "candidate", new MoveCandidateReq("a", "b"));
         assertEquals(11L, application.getRecruitmentPipelineStage());
     }
@@ -196,7 +195,7 @@ class CandidatePipelineServiceTest {
         first.setOrder(0);
         first.setName("First");
         first.setStatus(CandidateEvaluationStatus.COMPLETED);
-        first.setResult(RoundEvaluationResult.STRONG_HIRE);
+        first.setResult(EvaluationResult.STRONG_HIRE);
         var last = new CandidateEvaluationRound();
         last.setJobApplicationId(7L);
         last.setOrder(1);
@@ -229,7 +228,7 @@ class CandidatePipelineServiceTest {
         assertEquals(2, json.path("round_results").size());
         assertEquals("First", json.path("round_results").get(0).path("name").asText());
         assertEquals(0, json.path("round_results").get(0).path("result").asInt());
-        assertEquals("STRONG_YES", json.path("round_results").get(0).path("result_name").asText());
+        assertEquals("STRONG_HIRE", json.path("round_results").get(0).path("result_name").asText());
         assertEquals("Final", json.path("round_results").get(1).path("name").asText());
         assertTrue(json.path("round_results").get(1).path("result").isNull());
         assertTrue(json.path("round_results").get(1).path("result_name").isNull());
@@ -242,14 +241,25 @@ class CandidatePipelineServiceTest {
         summary = service.board("job").getStages().get(0).getCandidates().get(0).getEvaluation();
         assertEquals(List.of("Job Owner"), summary.currentOwners());
         last.setStatus(CandidateEvaluationStatus.COMPLETED);
-        last.setResult(RoundEvaluationResult.STRONG_NO_HIRE);
+        last.setResult(EvaluationResult.STRONG_NO_HIRE);
         summary = service.board("job").getStages().get(0).getCandidates().get(0).getEvaluation();
         assertEquals("Final", summary.currentRoundName());
         assertEquals(CandidateEvaluationStatus.COMPLETED, summary.currentStatus());
         assertEquals("COMPLETED", summary.currentStatusName());
         assertEquals(1, summary.strongNo());
         assertTrue(summary.currentOwners().isEmpty());
-        assertEquals(RoundEvaluationResult.STRONG_NO_HIRE, summary.roundResults().get(1).result());
+        assertEquals(EvaluationResult.STRONG_NO_HIRE, summary.roundResults().get(1).result());
+        last.setResult(null);
+        last.setStatus(CandidateEvaluationStatus.CANCELLED);
+        var cancelled = new ObjectMapper().findAndRegisterModules()
+                .setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
+                .valueToTree(service.board("job")).path("stages").get(0).path("candidates").get(0).path("evaluation");
+        assertEquals(6, cancelled.path("current_status").asInt());
+        assertEquals("CANCELLED", cancelled.path("current_status_name").asText());
+        assertEquals(2, cancelled.path("completed_rounds").asInt());
+        assertEquals(1, cancelled.path("cancelled").asInt());
+        assertEquals(6, cancelled.path("round_results").get(1).path("status").asInt());
+        assertTrue(cancelled.path("round_results").get(1).path("result").isNull());
     }
 
     @Test

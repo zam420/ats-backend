@@ -85,6 +85,13 @@ public class CandidateEvaluationController {
         return ApiResult.success(true);
     }
 
+    @PostMapping("/rounds/{roundId}/cancel")
+    public ApiResult<Boolean> cancelRound(@PathVariable @NotBlank String candidateId,
+            @PathVariable @NotBlank String roundId) {
+        service.cancelRound(candidateId, roundId);
+        return ApiResult.success(true);
+    }
+
     @PostMapping("/rounds/{roundId}/interviewers")
     public ApiResult<Boolean> interviewers(@PathVariable @NotBlank String candidateId,
             @PathVariable @NotBlank String roundId, @RequestBody @Valid CandidateEvaluationDto.InterviewersRequest request) {

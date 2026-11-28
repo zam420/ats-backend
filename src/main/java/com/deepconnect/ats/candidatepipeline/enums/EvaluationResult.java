@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
 import lombok.Getter;
 
 @Getter
-public enum CandidateEvaluationResult implements LocalizedBaseEnum {
+public enum EvaluationResult implements LocalizedBaseEnum {
     STRONG_HIRE(0, "strongHire"),
     STRONG_NO_HIRE(1, "strongNoHire"),
     HIRE(3, "hire"),
@@ -15,7 +15,7 @@ public enum CandidateEvaluationResult implements LocalizedBaseEnum {
     private final Integer id;
     private final String key;
 
-    CandidateEvaluationResult(Integer id, String key) {
+    EvaluationResult(Integer id, String key) {
         this.id = id;
         this.key = "enums.candidateEvaluationResult." + key;
     }

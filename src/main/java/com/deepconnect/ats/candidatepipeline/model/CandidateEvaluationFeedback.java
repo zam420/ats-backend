@@ -4,7 +4,7 @@ import java.time.Instant;
 
 import org.hibernate.validator.constraints.Length;
 
-import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationResult;
+import com.deepconnect.ats.candidatepipeline.enums.EvaluationResult;
 import com.deepconnect.ats.common.model.BaseEntity;
 
 import jakarta.persistence.Column;
@@ -36,7 +36,7 @@ public class CandidateEvaluationFeedback extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(length = 30)
-    private CandidateEvaluationResult result;
+    private EvaluationResult result;
 
     @Length(max = 1000)
     @Column(name = "overall_feedback", length = 1000)

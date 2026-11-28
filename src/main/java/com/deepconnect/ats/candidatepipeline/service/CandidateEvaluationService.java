@@ -17,9 +17,8 @@ import com.deepconnect.ats.auth.dto.LoggedInUserDetails;
 import com.deepconnect.ats.auth.service.AuthService;
 import com.deepconnect.ats.candidate.dto.CandidateEvaluationDto;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationDecision;
-import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationResult;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus;
-import com.deepconnect.ats.candidatepipeline.enums.RoundEvaluationResult;
+import com.deepconnect.ats.candidatepipeline.enums.EvaluationResult;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationFeedback;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationRound;
 import com.deepconnect.ats.candidatepipeline.repo.CandidateEvaluationFeedbackRepository;
@@ -65,7 +64,7 @@ public class CandidateEvaluationService {
         List<UserSummary> interviewers = users.findByTenantIdAndDeactivatedFalseAndLockedFalse(job.getTenantId())
                 .stream().map(UserSummary::from).toList();
         CandidateEvaluationRound current = canManage && application.getEvaluationDecision() == null
-                ? candidateRounds.stream().filter(round -> round.getStatus() != CandidateEvaluationStatus.COMPLETED)
+                ? candidateRounds.stream().filter(round -> !round.getStatus().isTerminal())
                         .min(Comparator.comparing(CandidateEvaluationRound::getOrder)).orElse(null)
                 : null;
         boolean canEnterFeedback = current != null && canGiveFeedback(current, user.getPublicId());
@@ -79,8 +78,8 @@ public class CandidateEvaluationService {
                         .map(round -> CandidateEvaluationDto.Round.from(round, canEnterFeedback && round == current,
                                 round.getId() == null ? List.of() : submitted.getOrDefault(round.getId(), List.of()))).toList(),
                 interviewers, user.getPublicId(),
-                List.of(CandidateEvaluationResult.STRONG_HIRE, CandidateEvaluationResult.HIRE,
-                        CandidateEvaluationResult.NO_HIRE, CandidateEvaluationResult.STRONG_NO_HIRE).stream()
+                List.of(EvaluationResult.STRONG_HIRE, EvaluationResult.HIRE,
+                        EvaluationResult.NO_HIRE, EvaluationResult.STRONG_NO_HIRE).stream()
                         .map(result -> new CandidateEvaluationDto.ResultOption(result, result.name())).toList());
     }
 
@@ -177,7 +176,7 @@ public class CandidateEvaluationService {
     }
 
     @Transactional
-    public void recordResult(String candidateId, String roundId, RoundEvaluationResult result) {
+    public void recordResult(String candidateId, String roundId, EvaluationResult result) {
         Context context = lockContext(candidateId);
         CandidateEvaluationRound current = CandidateEvaluationWorkflow.currentRound(context.application(), context.rounds());
         if (current != null && current.getStatus() == CandidateEvaluationStatus.CONFLICTING_FEEDBACK
@@ -197,6 +196,20 @@ public class CandidateEvaluationService {
     public void schedule(String candidateId, String roundId, Instant scheduledAt, Integer durationMinutes) {
         Context context = lockContext(candidateId);
         if (durationMinutes == null || durationMinutes <= 0) throw new CustomException(CustomExceptionType.JOB_PIPELINE_STALE);
+        ensureNoSubmittedFeedback(context, roundId);
+        CandidateEvaluationRound round = CandidateEvaluationWorkflow.schedule(context.application(), context.rounds(), roundId, scheduledAt);
+        round.setDurationMinutes(durationMinutes);
+        rounds.save(round);
+    }
+
+    @Transactional
+    public void cancelRound(String candidateId, String roundId) {
+        Context context = lockContext(candidateId);
+        ensureNoSubmittedFeedback(context, roundId);
+        rounds.save(CandidateEvaluationWorkflow.cancel(context.application(), context.rounds(), roundId));
+    }
+
+    private void ensureNoSubmittedFeedback(Context context, String roundId) {
         CandidateEvaluationRound current = CandidateEvaluationWorkflow.currentRound(context.application(), context.rounds());
         if (current != null && Objects.equals(roundId, current.getPublicId())
                 && current.getInterviewers() != null && current.getInterviewers().size() > 1
@@ -205,9 +218,6 @@ public class CandidateEvaluationService {
                                 && current.getInterviewers().contains(feedback.getInterviewerId()))) {
             throw new CustomException(CustomExceptionType.JOB_PIPELINE_STALE);
         }
-        CandidateEvaluationRound round = CandidateEvaluationWorkflow.schedule(context.application(), context.rounds(), roundId, scheduledAt);
-        round.setDurationMinutes(durationMinutes);
-        rounds.save(round);
     }
 
     @Transactional
