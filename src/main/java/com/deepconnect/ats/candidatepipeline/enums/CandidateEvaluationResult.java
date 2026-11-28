@@ -6,11 +6,11 @@ import lombok.Getter;
 
 @Getter
 public enum CandidateEvaluationResult implements LocalizedBaseEnum {
-    STRONG_YES(0, "strongYes"),
-    STRONG_NO(1, "strongNo"),
+    STRONG_HIRE(0, "strongHire"),
+    STRONG_NO_HIRE(1, "strongNoHire"),
     CANCELLED(2, "cancelled"),
-    YES(3, "yes"),
-    NO(4, "no");
+    HIRE(3, "hire"),
+    NO_HIRE(4, "noHire");
 
     @JsonValue
     private final Integer id;

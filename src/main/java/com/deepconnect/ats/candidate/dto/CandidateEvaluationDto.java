@@ -20,34 +20,40 @@ public final class CandidateEvaluationDto {
     private CandidateEvaluationDto() {}
 
     public record Round(String id, Integer order, String name, String description, EvaluationPlanRoundType roundType,
-            List<String> interviewers, CandidateEvaluationStatus status, CandidateEvaluationResult result,
+            List<String> interviewers, CandidateEvaluationStatus status, String statusName,
+            CandidateEvaluationResult result, String resultName,
             Instant scheduledAt, Integer durationMinutes, Instant statusChangedAt, boolean canEnterFeedback,
             List<String> submittedInterviewers, List<SubmittedFeedback> submittedFeedback) {
         public static Round from(CandidateEvaluationRound round, boolean canEnterFeedback, List<SubmittedFeedback> submittedFeedback) {
             return new Round(round.getPublicId(), round.getOrder(), round.getName(), round.getDescription(),
-                    round.getRoundType(), round.getInterviewers(), round.getStatus(), round.getResult(),
+                    round.getRoundType(), round.getInterviewers(), round.getStatus(), round.getStatus().name(),
+                    round.getResult(), round.getResult() == null ? null : round.getResult().name(),
                     round.getScheduledAt(), round.getDurationMinutes(), round.getStatusChangedAt(), canEnterFeedback,
                     submittedFeedback.stream().map(SubmittedFeedback::interviewerId).toList(), submittedFeedback);
         }
     }
 
-    public record SubmittedFeedback(String interviewerId, CandidateEvaluationResult result, Instant submittedAt) {
+    public record SubmittedFeedback(String interviewerId, CandidateEvaluationResult result, String resultName, Instant submittedAt) {
         public static SubmittedFeedback from(CandidateEvaluationFeedback feedback) {
-            return new SubmittedFeedback(feedback.getInterviewerId(), feedback.getResult(), feedback.getSubmittedAt());
+            return new SubmittedFeedback(feedback.getInterviewerId(), feedback.getResult(),
+                    feedback.getResult() == null ? null : feedback.getResult().name(), feedback.getSubmittedAt());
         }
     }
 
+    public record ResultOption(CandidateEvaluationResult id, String name) {}
+
     public record Response(boolean initialized, CandidateEvaluationDecision decision, boolean canManage, boolean canDecide,
             boolean canResolveConflict,
-            List<Round> rounds, List<UserSummary> interviewers, String currentUserId) {}
+            List<Round> rounds, List<UserSummary> interviewers, String currentUserId, List<ResultOption> resultOptions) {}
 
     public record FeedbackRequest(CandidateEvaluationResult result, @Size(max = 1000) String overallFeedback,
             @Size(max = 1000) String strengths, @Size(max = 1000) String areasForImprovement) {}
-    public record FeedbackResponse(CandidateEvaluationResult result, String overallFeedback, String strengths,
+    public record FeedbackResponse(CandidateEvaluationResult result, String resultName, String overallFeedback, String strengths,
             String areasForImprovement, boolean submitted) {
         public static FeedbackResponse from(CandidateEvaluationFeedback feedback) {
-            return feedback == null ? new FeedbackResponse(null, null, null, null, false)
-                    : new FeedbackResponse(feedback.getResult(), feedback.getOverallFeedback(), feedback.getStrengths(),
+            return feedback == null ? new FeedbackResponse(null, null, null, null, null, false)
+                    : new FeedbackResponse(feedback.getResult(), feedback.getResult() == null ? null : feedback.getResult().name(),
+                            feedback.getOverallFeedback(), feedback.getStrengths(),
                             feedback.getAreasForImprovement(), feedback.isSubmitted());
         }
     }

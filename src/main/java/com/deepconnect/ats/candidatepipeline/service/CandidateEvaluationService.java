@@ -77,7 +77,10 @@ public class CandidateEvaluationService {
                 canManage, canDecide(user, job), canResolveConflict(user, job), candidateRounds.stream()
                         .map(round -> CandidateEvaluationDto.Round.from(round, canEnterFeedback && round == current,
                                 round.getId() == null ? List.of() : submitted.getOrDefault(round.getId(), List.of()))).toList(),
-                interviewers, user.getPublicId());
+                interviewers, user.getPublicId(),
+                List.of(CandidateEvaluationResult.STRONG_HIRE, CandidateEvaluationResult.HIRE,
+                        CandidateEvaluationResult.NO_HIRE, CandidateEvaluationResult.STRONG_NO_HIRE).stream()
+                        .map(result -> new CandidateEvaluationDto.ResultOption(result, result.name())).toList());
     }
 
     private boolean canGiveFeedback(CandidateEvaluationRound round, String userPublicId) {

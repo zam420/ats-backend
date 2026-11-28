@@ -150,7 +150,7 @@ class CandidatePipelineServiceTest {
         assertThrows(CustomException.class, () -> service.move("job", "candidate", new MoveCandidateReq("a", "b")));
         assertEquals(10L, application.getRecruitmentPipelineStage());
         round.setStatus(CandidateEvaluationStatus.COMPLETED);
-        round.setResult(CandidateEvaluationResult.STRONG_YES);
+        round.setResult(CandidateEvaluationResult.STRONG_HIRE);
         service.move("job", "candidate", new MoveCandidateReq("a", "b"));
         assertEquals(11L, application.getRecruitmentPipelineStage());
     }
@@ -195,7 +195,7 @@ class CandidatePipelineServiceTest {
         first.setOrder(0);
         first.setName("First");
         first.setStatus(CandidateEvaluationStatus.COMPLETED);
-        first.setResult(CandidateEvaluationResult.STRONG_YES);
+        first.setResult(CandidateEvaluationResult.STRONG_HIRE);
         var last = new CandidateEvaluationRound();
         last.setJobApplicationId(7L);
         last.setOrder(1);
@@ -220,6 +220,7 @@ class CandidatePipelineServiceTest {
                 .valueToTree(service.board("job")).path("stages").get(0).path("candidates").get(0).path("evaluation");
         assertEquals("Final", json.path("current_round_name").asText());
         assertEquals(1, json.path("current_status").asInt());
+        assertEquals("SCHEDULED", json.path("current_status_name").asText());
         assertEquals(1, json.path("completed_rounds").asInt());
         assertEquals(2, json.path("total_rounds").asInt());
         assertEquals("Interview Person", json.path("current_owners").get(0).asText());
@@ -227,8 +228,10 @@ class CandidatePipelineServiceTest {
         assertEquals(2, json.path("round_results").size());
         assertEquals("First", json.path("round_results").get(0).path("name").asText());
         assertEquals(0, json.path("round_results").get(0).path("result").asInt());
+        assertEquals("STRONG_YES", json.path("round_results").get(0).path("result_name").asText());
         assertEquals("Final", json.path("round_results").get(1).path("name").asText());
         assertTrue(json.path("round_results").get(1).path("result").isNull());
+        assertTrue(json.path("round_results").get(1).path("result_name").isNull());
         last.setScheduledAt(java.time.Instant.now().minusSeconds(3600));
         last.setDurationMinutes(60);
         summary = service.board("job").getStages().get(0).getCandidates().get(0).getEvaluation();
@@ -238,13 +241,14 @@ class CandidatePipelineServiceTest {
         summary = service.board("job").getStages().get(0).getCandidates().get(0).getEvaluation();
         assertEquals(List.of("Job Owner"), summary.currentOwners());
         last.setStatus(CandidateEvaluationStatus.COMPLETED);
-        last.setResult(CandidateEvaluationResult.STRONG_NO);
+        last.setResult(CandidateEvaluationResult.STRONG_NO_HIRE);
         summary = service.board("job").getStages().get(0).getCandidates().get(0).getEvaluation();
         assertEquals("Final", summary.currentRoundName());
         assertEquals(CandidateEvaluationStatus.COMPLETED, summary.currentStatus());
+        assertEquals("COMPLETED", summary.currentStatusName());
         assertEquals(1, summary.strongNo());
         assertTrue(summary.currentOwners().isEmpty());
-        assertEquals(CandidateEvaluationResult.STRONG_NO, summary.roundResults().get(1).result());
+        assertEquals(CandidateEvaluationResult.STRONG_NO_HIRE, summary.roundResults().get(1).result());
     }
 
     @Test

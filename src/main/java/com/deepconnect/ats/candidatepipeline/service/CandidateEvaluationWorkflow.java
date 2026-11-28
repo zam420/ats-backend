@@ -153,16 +153,16 @@ public final class CandidateEvaluationWorkflow {
             if (feedback == null) return false;
             submitted.add(feedback);
         }
-        long strongYes = count(submitted, CandidateEvaluationResult.STRONG_YES);
-        long yes = count(submitted, CandidateEvaluationResult.YES);
-        long strongNo = count(submitted, CandidateEvaluationResult.STRONG_NO);
-        long no = count(submitted, CandidateEvaluationResult.NO);
+        long strongYes = count(submitted, CandidateEvaluationResult.STRONG_HIRE);
+        long yes = count(submitted, CandidateEvaluationResult.HIRE);
+        long strongNo = count(submitted, CandidateEvaluationResult.STRONG_NO_HIRE);
+        long no = count(submitted, CandidateEvaluationResult.NO_HIRE);
         if (strongYes + yes > 0 && strongNo + no > 0) {
             round.setStatus(CandidateEvaluationStatus.CONFLICTING_FEEDBACK);
         } else {
             round.setResult(strongYes + yes > 0
-                    ? (strongYes > yes ? CandidateEvaluationResult.STRONG_YES : CandidateEvaluationResult.YES)
-                    : (strongNo > no ? CandidateEvaluationResult.STRONG_NO : CandidateEvaluationResult.NO));
+                    ? (strongYes > yes ? CandidateEvaluationResult.STRONG_HIRE : CandidateEvaluationResult.HIRE)
+                    : (strongNo > no ? CandidateEvaluationResult.STRONG_NO_HIRE : CandidateEvaluationResult.NO_HIRE));
             round.setStatus(CandidateEvaluationStatus.COMPLETED);
         }
         round.setStatusChangedAt(Instant.now());

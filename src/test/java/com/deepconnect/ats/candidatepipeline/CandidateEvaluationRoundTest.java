@@ -21,7 +21,7 @@ class CandidateEvaluationRoundTest {
 
             round.setStatus(CandidateEvaluationStatus.COMPLETED);
             assertFalse(validator.validateProperty(round, "resultConsistent").isEmpty());
-            round.setResult(CandidateEvaluationResult.STRONG_NO);
+            round.setResult(CandidateEvaluationResult.STRONG_NO_HIRE);
             assertTrue(validator.validateProperty(round, "resultConsistent").isEmpty());
 
             round.setStatus(CandidateEvaluationStatus.SCHEDULED);

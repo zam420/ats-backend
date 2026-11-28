@@ -30,7 +30,7 @@ import lombok.RequiredArgsConstructor;
 public class CandidatePipelineController {
     private final CandidatePipelineService service;
 
-    @GetMapping("/jobs")
+    @GetMapping("/jobs/list")
     public ApiResult<List<JobPositionCandidatePipelineRes>> jobs() {
         return ApiResult.success(service.jobs());
     }
