@@ -6,6 +6,7 @@ import java.util.List;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationDecision;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationResult;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus;
+import com.deepconnect.ats.candidatepipeline.enums.RoundEvaluationResult;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationFeedback;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationRound;
 import com.deepconnect.ats.evaluationplan.enums.EvaluationPlanRoundType;
@@ -21,7 +22,7 @@ public final class CandidateEvaluationDto {
 
     public record Round(String id, Integer order, String name, String description, EvaluationPlanRoundType roundType,
             List<String> interviewers, CandidateEvaluationStatus status, String statusName,
-            CandidateEvaluationResult result, String resultName,
+            RoundEvaluationResult result, String resultName,
             Instant scheduledAt, Integer durationMinutes, Instant statusChangedAt, boolean canEnterFeedback,
             List<String> submittedInterviewers, List<SubmittedFeedback> submittedFeedback) {
         public static Round from(CandidateEvaluationRound round, boolean canEnterFeedback, List<SubmittedFeedback> submittedFeedback) {
@@ -58,7 +59,7 @@ public final class CandidateEvaluationDto {
         }
     }
 
-    public record ResultRequest(@NotNull CandidateEvaluationResult result) {}
+    public record ResultRequest(@NotNull RoundEvaluationResult result) {}
     public record StatusRequest(@NotNull CandidateEvaluationStatus status) {}
     public record ScheduleRequest(@NotNull Instant scheduledAt, @NotNull @Positive Integer durationMinutes) {}
     public record InterviewersRequest(@NotNull List<@NotBlank String> interviewers) {}

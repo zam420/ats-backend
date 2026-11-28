@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationDecision;
-import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationResult;
+import com.deepconnect.ats.candidatepipeline.enums.RoundEvaluationResult;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationRound;
 import com.deepconnect.ats.candidatepipeline.service.CandidateEvaluationWorkflow;
@@ -15,7 +15,7 @@ public record CandidateEvaluationSummary(String currentRoundName, CandidateEvalu
         List<String> currentOwners, long completedRounds, int totalRounds,
         long strongYes, long yes, long no, long strongNo, long cancelled,
         List<RoundResult> roundResults, CandidateEvaluationDecision decision) {
-    public record RoundResult(String name, CandidateEvaluationResult result, String resultName) {}
+    public record RoundResult(String name, RoundEvaluationResult result, String resultName) {}
 
     public static CandidateEvaluationSummary from(JobApplication application, List<CandidateEvaluationRound> rounds,
             String jobOwner, Map<String, String> interviewerNames) {
@@ -32,16 +32,16 @@ public record CandidateEvaluationSummary(String currentRoundName, CandidateEvalu
                 status, status.name(),
                 owners,
                 rounds.stream().filter(round -> round.getStatus() == CandidateEvaluationStatus.COMPLETED).count(),
-                rounds.size(), count(rounds, CandidateEvaluationResult.STRONG_HIRE),
-                count(rounds, CandidateEvaluationResult.HIRE), count(rounds, CandidateEvaluationResult.NO_HIRE),
-                count(rounds, CandidateEvaluationResult.STRONG_NO_HIRE), count(rounds, CandidateEvaluationResult.CANCELLED),
+                rounds.size(), count(rounds, RoundEvaluationResult.STRONG_HIRE),
+                count(rounds, RoundEvaluationResult.HIRE), count(rounds, RoundEvaluationResult.NO_HIRE),
+                count(rounds, RoundEvaluationResult.STRONG_NO_HIRE), count(rounds, RoundEvaluationResult.CANCELLED),
                 rounds.stream().sorted(Comparator.comparing(CandidateEvaluationRound::getOrder))
                         .map(round -> new RoundResult(round.getName(), round.getResult(),
                                 round.getResult() == null ? null : round.getResult().name())).toList(),
                 application.getEvaluationDecision());
     }
 
-    private static long count(List<CandidateEvaluationRound> rounds, CandidateEvaluationResult result) {
+    private static long count(List<CandidateEvaluationRound> rounds, RoundEvaluationResult result) {
         return rounds.stream().filter(round -> round.getResult() == result).count();
     }
 }

@@ -144,7 +144,7 @@ public class CandidatePipelineService {
             if (from.getPublicId().equals(request.fromStageId()) && to.getPublicId().equals(request.toStageId())
                     && from.getId().equals(application.getRecruitmentPipelineStage())) {
                 if (from.getRoundType() == RecruitmentPipelineRoundType.EVALUATING) {
-                    requireDecision(application, CandidateEvaluationDecision.PASSED);
+                    requireDecision(application, CandidateEvaluationDecision.HIRE);
                 }
                 if (to.getRoundType() == RecruitmentPipelineRoundType.EVALUATING) {
                     if (application.getEvaluationPlanVersion() == null) {
@@ -174,7 +174,7 @@ public class CandidatePipelineService {
                         && round.getId().equals(application.getRecruitmentPipelineStage()))
                 .findFirst().orElseThrow(() -> new CustomException(CustomExceptionType.JOB_PIPELINE_STALE));
         if (stage.getRoundType() == RecruitmentPipelineRoundType.EVALUATING) {
-            requireDecision(application, CandidateEvaluationDecision.FAILED);
+            requireDecision(application, CandidateEvaluationDecision.NO_HIRE);
         }
         String reason = request.reason() == null ? null : request.reason().trim();
         application.setClosed(true);
@@ -191,7 +191,7 @@ public class CandidatePipelineService {
         if (!application.isEvaluationsInitialized() || application.getEvaluationDecision() != required
                 || CandidateEvaluationWorkflow.currentRound(application,
                         evaluationRounds.findByJobApplicationIdOrderByOrderAsc(application.getId())) != null) {
-            throw new CustomException(required == CandidateEvaluationDecision.PASSED
+            throw new CustomException(required == CandidateEvaluationDecision.HIRE
                     ? CustomExceptionType.JOB_EVALUATION_PASS_REQUIRED : CustomExceptionType.JOB_EVALUATION_FAIL_REQUIRED);
         }
     }

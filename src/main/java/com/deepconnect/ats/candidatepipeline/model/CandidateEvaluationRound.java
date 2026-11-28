@@ -7,7 +7,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.hibernate.validator.constraints.Length;
 
-import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationResult;
+import com.deepconnect.ats.candidatepipeline.enums.RoundEvaluationResult;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus;
 import com.deepconnect.ats.common.model.BaseEntity;
 import com.deepconnect.ats.evaluationplan.enums.EvaluationPlanRoundType;
@@ -66,7 +66,7 @@ public class CandidateEvaluationRound extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(length = 30)
-    private CandidateEvaluationResult result;
+    private RoundEvaluationResult result;
 
     @Column(name = "scheduled_at")
     private Instant scheduledAt;

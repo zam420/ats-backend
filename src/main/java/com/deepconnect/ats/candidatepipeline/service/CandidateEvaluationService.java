@@ -19,6 +19,7 @@ import com.deepconnect.ats.candidate.dto.CandidateEvaluationDto;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationDecision;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationResult;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus;
+import com.deepconnect.ats.candidatepipeline.enums.RoundEvaluationResult;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationFeedback;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationRound;
 import com.deepconnect.ats.candidatepipeline.repo.CandidateEvaluationFeedbackRepository;
@@ -129,7 +130,7 @@ public class CandidateEvaluationService {
         String interviewerId = AuthService.getLoggedInUser().getPublicId();
         CandidateEvaluationRound round = CandidateEvaluationWorkflow.requireFeedbackRound(context.application(),
                 context.rounds(), roundId, interviewerId);
-        if (request.result() == CandidateEvaluationResult.CANCELLED || (submit && request.result() == null)) {
+        if (submit && request.result() == null) {
             throw new CustomException(CustomExceptionType.JOB_PIPELINE_STALE);
         }
         CandidateEvaluationFeedback feedback = feedbacks
@@ -176,7 +177,7 @@ public class CandidateEvaluationService {
     }
 
     @Transactional
-    public void recordResult(String candidateId, String roundId, CandidateEvaluationResult result) {
+    public void recordResult(String candidateId, String roundId, RoundEvaluationResult result) {
         Context context = lockContext(candidateId);
         CandidateEvaluationRound current = CandidateEvaluationWorkflow.currentRound(context.application(), context.rounds());
         if (current != null && current.getStatus() == CandidateEvaluationStatus.CONFLICTING_FEEDBACK

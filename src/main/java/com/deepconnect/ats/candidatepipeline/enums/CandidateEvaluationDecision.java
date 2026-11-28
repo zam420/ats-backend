@@ -6,8 +6,8 @@ import lombok.Getter;
 
 @Getter
 public enum CandidateEvaluationDecision implements LocalizedBaseEnum {
-    PASSED(0, "passed"),
-    FAILED(1, "failed");
+    HIRE(0, "hire"),
+    NO_HIRE(1, "noHire");
 
     @JsonValue
     private final Integer id;

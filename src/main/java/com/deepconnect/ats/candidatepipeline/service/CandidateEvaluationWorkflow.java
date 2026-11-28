@@ -11,6 +11,7 @@ import java.util.Set;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationDecision;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationResult;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus;
+import com.deepconnect.ats.candidatepipeline.enums.RoundEvaluationResult;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationFeedback;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationRound;
 import com.deepconnect.ats.common.enums.CustomExceptionType;
@@ -91,11 +92,11 @@ public final class CandidateEvaluationWorkflow {
     }
 
     public static CandidateEvaluationRound recordResult(JobApplication application, List<CandidateEvaluationRound> rounds,
-            String roundId, CandidateEvaluationResult result) {
+            String roundId, RoundEvaluationResult result) {
         if (result == null || application.getEvaluationDecision() != null) throw stale();
         CandidateEvaluationRound current = requireCurrent(application, rounds, roundId);
         if (current.getStatus() == CandidateEvaluationStatus.CONFLICTING_FEEDBACK
-                && result == CandidateEvaluationResult.CANCELLED) throw stale();
+                && result == RoundEvaluationResult.CANCELLED) throw stale();
         current.setStatusChangedAt(Instant.now());
         current.setStatus(CandidateEvaluationStatus.COMPLETED);
         current.setResult(result);
@@ -148,7 +149,7 @@ public final class CandidateEvaluationWorkflow {
         for (String interviewer : interviewers) {
             CandidateEvaluationFeedback feedback = feedbacks.stream()
                     .filter(item -> item.isSubmitted() && interviewer.equals(item.getInterviewerId())
-                            && item.getResult() != null && item.getResult() != CandidateEvaluationResult.CANCELLED)
+                            && item.getResult() != null)
                     .findFirst().orElse(null);
             if (feedback == null) return false;
             submitted.add(feedback);
@@ -161,8 +162,8 @@ public final class CandidateEvaluationWorkflow {
             round.setStatus(CandidateEvaluationStatus.CONFLICTING_FEEDBACK);
         } else {
             round.setResult(strongYes + yes > 0
-                    ? (strongYes > yes ? CandidateEvaluationResult.STRONG_HIRE : CandidateEvaluationResult.HIRE)
-                    : (strongNo > no ? CandidateEvaluationResult.STRONG_NO_HIRE : CandidateEvaluationResult.NO_HIRE));
+                    ? (strongYes > yes ? RoundEvaluationResult.STRONG_HIRE : RoundEvaluationResult.HIRE)
+                    : (strongNo > no ? RoundEvaluationResult.STRONG_NO_HIRE : RoundEvaluationResult.NO_HIRE));
             round.setStatus(CandidateEvaluationStatus.COMPLETED);
         }
         round.setStatusChangedAt(Instant.now());

@@ -8,7 +8,6 @@ import lombok.Getter;
 public enum CandidateEvaluationResult implements LocalizedBaseEnum {
     STRONG_HIRE(0, "strongHire"),
     STRONG_NO_HIRE(1, "strongNoHire"),
-    CANCELLED(2, "cancelled"),
     HIRE(3, "hire"),
     NO_HIRE(4, "noHire");
 
