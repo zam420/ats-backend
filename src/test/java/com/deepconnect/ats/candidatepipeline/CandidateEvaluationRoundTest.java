@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationResult;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus;
+import com.deepconnect.ats.candidatepipeline.enums.RoundEvaluationResult;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationRound;
 
 import jakarta.validation.Validation;
@@ -21,7 +21,7 @@ class CandidateEvaluationRoundTest {
 
             round.setStatus(CandidateEvaluationStatus.COMPLETED);
             assertFalse(validator.validateProperty(round, "resultConsistent").isEmpty());
-            round.setResult(CandidateEvaluationResult.STRONG_NO_HIRE);
+            round.setResult(RoundEvaluationResult.STRONG_NO_HIRE);
             assertTrue(validator.validateProperty(round, "resultConsistent").isEmpty());
 
             round.setStatus(CandidateEvaluationStatus.SCHEDULED);

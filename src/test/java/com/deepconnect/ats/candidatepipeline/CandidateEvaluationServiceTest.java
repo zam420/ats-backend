@@ -21,6 +21,7 @@ import com.deepconnect.ats.auth.dto.LoggedInUserDetails;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationDecision;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationResult;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus;
+import com.deepconnect.ats.candidatepipeline.enums.RoundEvaluationResult;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationFeedback;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationRound;
 import com.deepconnect.ats.candidatepipeline.repo.CandidateEvaluationFeedbackRepository;
@@ -98,28 +99,28 @@ class CandidateEvaluationServiceTest {
         assertEquals(CandidateEvaluationStatus.SCHEDULED, round.getStatus());
         verify(rounds).save(round);
         round.setStatus(CandidateEvaluationStatus.COMPLETED);
-        round.setResult(CandidateEvaluationResult.STRONG_HIRE);
+        round.setResult(RoundEvaluationResult.STRONG_HIRE);
         assertThrows(InternalServerException.class,
-                () -> service.decide("candidate", CandidateEvaluationDecision.PASSED));
+                () -> service.decide("candidate", CandidateEvaluationDecision.HIRE));
         assertNull(application.getEvaluationDecision());
     }
 
     @Test
     void hiringManagerOwnerAndAdminCanDecideOnlyAfterCompletion() {
         login(2L, "manager", false);
-        assertThrows(CustomException.class, () -> service.decide("candidate", CandidateEvaluationDecision.PASSED));
+        assertThrows(CustomException.class, () -> service.decide("candidate", CandidateEvaluationDecision.HIRE));
         round.setStatus(CandidateEvaluationStatus.COMPLETED);
-        round.setResult(CandidateEvaluationResult.STRONG_NO_HIRE);
-        service.decide("candidate", CandidateEvaluationDecision.PASSED);
-        assertEquals(CandidateEvaluationDecision.PASSED, application.getEvaluationDecision());
+        round.setResult(RoundEvaluationResult.STRONG_NO_HIRE);
+        service.decide("candidate", CandidateEvaluationDecision.HIRE);
+        assertEquals(CandidateEvaluationDecision.HIRE, application.getEvaluationDecision());
         application.setEvaluationDecision(null);
         login(9L, "owner", false);
-        service.decide("candidate", CandidateEvaluationDecision.FAILED);
-        assertEquals(CandidateEvaluationDecision.FAILED, application.getEvaluationDecision());
+        service.decide("candidate", CandidateEvaluationDecision.NO_HIRE);
+        assertEquals(CandidateEvaluationDecision.NO_HIRE, application.getEvaluationDecision());
         application.setEvaluationDecision(null);
         login(3L, "admin", true);
-        service.decide("candidate", CandidateEvaluationDecision.PASSED);
-        assertEquals(CandidateEvaluationDecision.PASSED, application.getEvaluationDecision());
+        service.decide("candidate", CandidateEvaluationDecision.HIRE);
+        assertEquals(CandidateEvaluationDecision.HIRE, application.getEvaluationDecision());
     }
 
     @Test
@@ -177,7 +178,7 @@ class CandidateEvaluationServiceTest {
         round.setId(17L);
         round.setInterviewers(List.of("first", "second"));
         round.setStatus(CandidateEvaluationStatus.COMPLETED);
-        round.setResult(CandidateEvaluationResult.HIRE);
+        round.setResult(RoundEvaluationResult.HIRE);
         when(rounds.findByPublicIdAndJobApplicationId("round", 7L)).thenReturn(Optional.of(round));
         CandidateEvaluationFeedback submitted = new CandidateEvaluationFeedback();
         submitted.setInterviewerId("first");
@@ -316,7 +317,7 @@ class CandidateEvaluationServiceTest {
     void rejectsMutationsOutsideEvaluationStage() {
         stage.setRoundType(RecruitmentPipelineRoundType.SCREENING);
         assertThrows(CustomException.class,
-                () -> service.recordResult("candidate", "round", CandidateEvaluationResult.STRONG_HIRE));
+                () -> service.recordResult("candidate", "round", RoundEvaluationResult.STRONG_HIRE));
         verify(rounds, never()).save(any());
     }
 
@@ -325,24 +326,24 @@ class CandidateEvaluationServiceTest {
         round.setStatus(CandidateEvaluationStatus.CONFLICTING_FEEDBACK);
         assertFalse(service.get("candidate").canResolveConflict());
         assertThrows(InternalServerException.class,
-                () -> service.recordResult("candidate", "round", CandidateEvaluationResult.HIRE));
+                () -> service.recordResult("candidate", "round", RoundEvaluationResult.HIRE));
         login(3L, "admin", true);
         assertTrue(service.get("candidate").canDecide());
         assertFalse(service.get("candidate").canResolveConflict());
         assertThrows(InternalServerException.class,
-                () -> service.recordResult("candidate", "round", CandidateEvaluationResult.HIRE));
+                () -> service.recordResult("candidate", "round", RoundEvaluationResult.HIRE));
         verify(rounds, never()).save(any());
         login(2L, "manager", false);
         assertTrue(service.get("candidate").canResolveConflict());
-        service.recordResult("candidate", "round", CandidateEvaluationResult.HIRE);
+        service.recordResult("candidate", "round", RoundEvaluationResult.HIRE);
         assertEquals(CandidateEvaluationStatus.COMPLETED, round.getStatus());
-        assertEquals(CandidateEvaluationResult.HIRE, round.getResult());
+        assertEquals(RoundEvaluationResult.HIRE, round.getResult());
         round.setResult(null);
         round.setStatus(CandidateEvaluationStatus.CONFLICTING_FEEDBACK);
         login(9L, "owner", false);
         assertTrue(service.get("candidate").canResolveConflict());
-        service.recordResult("candidate", "round", CandidateEvaluationResult.NO_HIRE);
-        assertEquals(CandidateEvaluationResult.NO_HIRE, round.getResult());
+        service.recordResult("candidate", "round", RoundEvaluationResult.NO_HIRE);
+        assertEquals(RoundEvaluationResult.NO_HIRE, round.getResult());
     }
 
     @Test
@@ -374,7 +375,7 @@ class CandidateEvaluationServiceTest {
     @Test
     void evaluationRoundSerializesEnumIdsAndNames() {
         round.setStatus(CandidateEvaluationStatus.COMPLETED);
-        round.setResult(CandidateEvaluationResult.STRONG_HIRE);
+        round.setResult(RoundEvaluationResult.STRONG_HIRE);
         var json = new ObjectMapper().findAndRegisterModules()
                 .setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE).valueToTree(service.get("candidate"));
         var roundJson = json.path("rounds").get(0);

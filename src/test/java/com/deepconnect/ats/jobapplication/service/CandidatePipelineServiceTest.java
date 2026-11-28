@@ -21,6 +21,7 @@ import com.deepconnect.ats.candidatepipeline.service.CandidatePipelineService;
 import com.deepconnect.ats.candidatepipeline.service.CandidateEvaluationService;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationDecision;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus;
+import com.deepconnect.ats.candidatepipeline.enums.RoundEvaluationResult;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationResult;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationRound;
 import com.deepconnect.ats.candidatepipeline.repo.CandidateEvaluationRoundRepository;
@@ -140,9 +141,9 @@ class CandidatePipelineServiceTest {
         application.setId(7L);
         assertThrows(CustomException.class, () -> service.move("job", "candidate", new MoveCandidateReq("a", "b")));
         application.setEvaluationsInitialized(true);
-        application.setEvaluationDecision(CandidateEvaluationDecision.FAILED);
+        application.setEvaluationDecision(CandidateEvaluationDecision.NO_HIRE);
         assertThrows(CustomException.class, () -> service.move("job", "candidate", new MoveCandidateReq("a", "b")));
-        application.setEvaluationDecision(CandidateEvaluationDecision.PASSED);
+        application.setEvaluationDecision(CandidateEvaluationDecision.HIRE);
         var round = new CandidateEvaluationRound();
         round.setJobApplicationId(7L);
         round.setOrder(0);
@@ -150,7 +151,7 @@ class CandidatePipelineServiceTest {
         assertThrows(CustomException.class, () -> service.move("job", "candidate", new MoveCandidateReq("a", "b")));
         assertEquals(10L, application.getRecruitmentPipelineStage());
         round.setStatus(CandidateEvaluationStatus.COMPLETED);
-        round.setResult(CandidateEvaluationResult.STRONG_HIRE);
+        round.setResult(RoundEvaluationResult.STRONG_HIRE);
         service.move("job", "candidate", new MoveCandidateReq("a", "b"));
         assertEquals(11L, application.getRecruitmentPipelineStage());
     }
@@ -162,10 +163,10 @@ class CandidatePipelineServiceTest {
         when(stages.findByJobPositionIdOrderByOrderAsc(5L)).thenReturn(List.of(evaluating));
         application.setId(7L);
         application.setEvaluationsInitialized(true);
-        application.setEvaluationDecision(CandidateEvaluationDecision.PASSED);
+        application.setEvaluationDecision(CandidateEvaluationDecision.HIRE);
         assertThrows(CustomException.class, () -> service.reject("job", "candidate", new RejectCandidateReq("a", null, false)));
         assertFalse(application.isClosed());
-        application.setEvaluationDecision(CandidateEvaluationDecision.FAILED);
+        application.setEvaluationDecision(CandidateEvaluationDecision.NO_HIRE);
         when(evaluationRounds.findByJobApplicationIdOrderByOrderAsc(7L)).thenReturn(List.of());
         service.reject("job", "candidate", new RejectCandidateReq("a", null, false));
         assertTrue(application.isClosed());
@@ -195,7 +196,7 @@ class CandidatePipelineServiceTest {
         first.setOrder(0);
         first.setName("First");
         first.setStatus(CandidateEvaluationStatus.COMPLETED);
-        first.setResult(CandidateEvaluationResult.STRONG_HIRE);
+        first.setResult(RoundEvaluationResult.STRONG_HIRE);
         var last = new CandidateEvaluationRound();
         last.setJobApplicationId(7L);
         last.setOrder(1);
@@ -241,14 +242,14 @@ class CandidatePipelineServiceTest {
         summary = service.board("job").getStages().get(0).getCandidates().get(0).getEvaluation();
         assertEquals(List.of("Job Owner"), summary.currentOwners());
         last.setStatus(CandidateEvaluationStatus.COMPLETED);
-        last.setResult(CandidateEvaluationResult.STRONG_NO_HIRE);
+        last.setResult(RoundEvaluationResult.STRONG_NO_HIRE);
         summary = service.board("job").getStages().get(0).getCandidates().get(0).getEvaluation();
         assertEquals("Final", summary.currentRoundName());
         assertEquals(CandidateEvaluationStatus.COMPLETED, summary.currentStatus());
         assertEquals("COMPLETED", summary.currentStatusName());
         assertEquals(1, summary.strongNo());
         assertTrue(summary.currentOwners().isEmpty());
-        assertEquals(CandidateEvaluationResult.STRONG_NO_HIRE, summary.roundResults().get(1).result());
+        assertEquals(RoundEvaluationResult.STRONG_NO_HIRE, summary.roundResults().get(1).result());
     }
 
     @Test

@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationDecision;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationResult;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus;
+import com.deepconnect.ats.candidatepipeline.enums.RoundEvaluationResult;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationFeedback;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationRound;
 import com.deepconnect.ats.candidatepipeline.service.CandidateEvaluationWorkflow;
@@ -74,18 +75,18 @@ class CandidateEvaluationWorkflowTest {
         assertEquals(CandidateEvaluationStatus.PENDING, rounds.get(0).getStatus());
         assertEquals("first", CandidateEvaluationWorkflow.currentRound(application, rounds).getPublicId());
         assertThrows(CustomException.class, () -> CandidateEvaluationWorkflow.recordResult(application, rounds,
-                "second", CandidateEvaluationResult.STRONG_HIRE));
+                "second", RoundEvaluationResult.STRONG_HIRE));
         assertThrows(CustomException.class, () -> CandidateEvaluationWorkflow.decide(application, rounds,
-                CandidateEvaluationDecision.PASSED));
+                CandidateEvaluationDecision.HIRE));
 
-        CandidateEvaluationWorkflow.recordResult(application, rounds, "first", CandidateEvaluationResult.STRONG_NO_HIRE);
+        CandidateEvaluationWorkflow.recordResult(application, rounds, "first", RoundEvaluationResult.STRONG_NO_HIRE);
         assertEquals("second", CandidateEvaluationWorkflow.currentRound(application, rounds).getPublicId());
-        CandidateEvaluationWorkflow.recordResult(application, rounds, "second", CandidateEvaluationResult.CANCELLED);
+        CandidateEvaluationWorkflow.recordResult(application, rounds, "second", RoundEvaluationResult.CANCELLED);
         assertNull(CandidateEvaluationWorkflow.currentRound(application, rounds));
-        CandidateEvaluationWorkflow.decide(application, rounds, CandidateEvaluationDecision.PASSED);
-        assertEquals(CandidateEvaluationDecision.PASSED, application.getEvaluationDecision());
+        CandidateEvaluationWorkflow.decide(application, rounds, CandidateEvaluationDecision.HIRE);
+        assertEquals(CandidateEvaluationDecision.HIRE, application.getEvaluationDecision());
         assertThrows(CustomException.class, () -> CandidateEvaluationWorkflow.decide(application, rounds,
-                CandidateEvaluationDecision.FAILED));
+                CandidateEvaluationDecision.NO_HIRE));
     }
 
     @Test
@@ -140,7 +141,7 @@ class CandidateEvaluationWorkflowTest {
         assertEquals(afterThreshold, current.getStatusChangedAt());
 
         current.setStatus(CandidateEvaluationStatus.COMPLETED);
-        current.setResult(CandidateEvaluationResult.HIRE);
+        current.setResult(RoundEvaluationResult.HIRE);
         assertSame(later, CandidateEvaluationWorkflow.advanceScheduledRound(application, rounds, scheduledAt.plusSeconds(601)));
         assertEquals(CandidateEvaluationStatus.AWAITING_FEEDBACK, later.getStatus());
     }
@@ -170,8 +171,8 @@ class CandidateEvaluationWorkflowTest {
     void permitsDecisionWhenLastPendingRoundWasRemoved() {
         JobApplication application = application();
         CandidateEvaluationWorkflow.initialize(application, List.of(template(10, 0)), List.of());
-        CandidateEvaluationWorkflow.decide(application, List.of(), CandidateEvaluationDecision.FAILED);
-        assertEquals(CandidateEvaluationDecision.FAILED, application.getEvaluationDecision());
+        CandidateEvaluationWorkflow.decide(application, List.of(), CandidateEvaluationDecision.NO_HIRE);
+        assertEquals(CandidateEvaluationDecision.NO_HIRE, application.getEvaluationDecision());
     }
 
     @Test
@@ -201,7 +202,7 @@ class CandidateEvaluationWorkflowTest {
         assertEquals(CandidateEvaluationStatus.PENDING, extra.getStatus());
         assertThrows(CustomException.class, () -> CandidateEvaluationWorkflow.changeInterviewers(application, rounds,
                 "extra", List.of("new-user")));
-        CandidateEvaluationWorkflow.recordResult(application, rounds, "first", CandidateEvaluationResult.STRONG_HIRE);
+        CandidateEvaluationWorkflow.recordResult(application, rounds, "first", RoundEvaluationResult.STRONG_HIRE);
         assertEquals("extra", CandidateEvaluationWorkflow.currentRound(application, rounds).getPublicId());
         CandidateEvaluationWorkflow.changeInterviewers(application, rounds, "extra", List.of("new-user"));
         assertEquals(List.of("new-user"), extra.getInterviewers());
@@ -274,9 +275,9 @@ class CandidateEvaluationWorkflowTest {
         assertThrows(CustomException.class, () -> CandidateEvaluationWorkflow.schedule(application, rounds, "first", Instant.now()));
         assertThrows(CustomException.class, () -> CandidateEvaluationWorkflow.changeStatus(application, rounds, "first", CandidateEvaluationStatus.PENDING));
         assertThrows(CustomException.class, () -> CandidateEvaluationWorkflow.changeStatus(application, rounds, "first", CandidateEvaluationStatus.CONFLICTING_FEEDBACK));
-        assertThrows(CustomException.class, () -> CandidateEvaluationWorkflow.recordResult(application, rounds, "first", CandidateEvaluationResult.CANCELLED));
-        CandidateEvaluationWorkflow.recordResult(application, rounds, "first", CandidateEvaluationResult.NO_HIRE);
+        assertThrows(CustomException.class, () -> CandidateEvaluationWorkflow.recordResult(application, rounds, "first", RoundEvaluationResult.CANCELLED));
+        CandidateEvaluationWorkflow.recordResult(application, rounds, "first", RoundEvaluationResult.NO_HIRE);
         assertEquals(CandidateEvaluationStatus.COMPLETED, round.getStatus());
-        assertEquals(CandidateEvaluationResult.NO_HIRE, round.getResult());
+        assertEquals(RoundEvaluationResult.NO_HIRE, round.getResult());
     }
 }

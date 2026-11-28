@@ -17,8 +17,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
 import com.deepconnect.ats.candidate.controller.CandidateEvaluationController;
-import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationResult;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus;
+import com.deepconnect.ats.candidatepipeline.enums.RoundEvaluationResult;
 import com.deepconnect.ats.candidatepipeline.service.CandidateEvaluationService;
 import com.deepconnect.ats.evaluationplan.enums.EvaluationPlanRoundType;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -69,13 +69,13 @@ class CandidateEvaluationControllerTest {
         verify(service).schedule("candidate", "round", Instant.parse("2026-11-25T10:00:00Z"), 45);
         mvc.perform(post(base + "/rounds/round/result").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"result\":1}")).andExpect(status().isOk());
-        verify(service).recordResult("candidate", "round", CandidateEvaluationResult.STRONG_NO_HIRE);
+        verify(service).recordResult("candidate", "round", RoundEvaluationResult.STRONG_NO_HIRE);
         mvc.perform(post(base + "/rounds/round/result").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"result\":3}")).andExpect(status().isOk());
-        verify(service).recordResult("candidate", "round", CandidateEvaluationResult.HIRE);
+        verify(service).recordResult("candidate", "round", RoundEvaluationResult.HIRE);
         mvc.perform(post(base + "/rounds/round/result").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"result\":4}")).andExpect(status().isOk());
-        verify(service).recordResult("candidate", "round", CandidateEvaluationResult.NO_HIRE);
+        verify(service).recordResult("candidate", "round", RoundEvaluationResult.NO_HIRE);
     }
 
     @Test
