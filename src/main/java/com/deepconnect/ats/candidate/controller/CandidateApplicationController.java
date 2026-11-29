@@ -28,7 +28,6 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping("/api/candidate")
 @RequiredArgsConstructor
 @Validated
-@PreAuthorize("hasAuthority('jps')")
 public class CandidateApplicationController {
 
     private final CandidateApplicationService candidateApplicationService;
@@ -40,11 +39,13 @@ public class CandidateApplicationController {
     }
 
     @GetMapping("/{candidateId}")
+    @PreAuthorize("hasAnyAuthority('jps','itvs')")
     public ApiResult<CandidateApplicationRes> get(@PathVariable @NotBlank String candidateId) {
         return ApiResult.success(candidateApplicationService.get(candidateId));
     }
 
     @GetMapping("/{candidateId}/resume")
+    @PreAuthorize("hasAnyAuthority('jps','itvs')")
     public ResponseEntity<FileSystemResource> resume(@PathVariable @NotBlank String candidateId) {
         var resume = candidateApplicationService.resume(candidateId);
         return ResponseEntity.ok()

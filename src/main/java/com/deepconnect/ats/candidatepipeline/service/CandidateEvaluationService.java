@@ -55,15 +55,21 @@ public class CandidateEvaluationService {
     @Transactional
     public CandidateEvaluationDto.Response get(String candidateId) {
         LoggedInUserDetails user = AuthService.getLoggedInUser();
-        LockedCandidate candidate = lockCandidate(candidateId);
+        LockedCandidate candidate = lockCandidate(candidateId, true);
         JobPosition job = candidate.job();
         JobApplication application = candidate.application();
         List<CandidateEvaluationRound> candidateRounds = rounds.findByJobApplicationIdOrderByOrderAsc(application.getId());
-        boolean canManage = !application.isClosed() && application.isEvaluationsInitialized() && isEvaluating(job, application);
-        if (canManage) advanceScheduledRound(application, candidateRounds);
+        boolean active = !application.isClosed() && application.isEvaluationsInitialized() && isEvaluating(job, application);
+        boolean assignmentOnly = CandidateInterviewAccess.assignmentOnly(user, job, access);
+        boolean canManage = active && !assignmentOnly;
+        if (active) advanceScheduledRound(application, candidateRounds);
+        Set<String> candidateInterviewers = candidateRounds.stream()
+                .filter(round -> round.getInterviewers() != null)
+                .flatMap(round -> round.getInterviewers().stream()).collect(Collectors.toSet());
         List<UserSummary> interviewers = users.findByTenantIdAndDeactivatedFalseAndLockedFalse(job.getTenantId())
-                .stream().map(UserSummary::from).toList();
-        CandidateEvaluationRound current = canManage && application.getEvaluationDecision() == null
+                .stream().filter(interviewer -> !assignmentOnly || candidateInterviewers.contains(interviewer.getPublicId()))
+                .map(UserSummary::from).toList();
+        CandidateEvaluationRound current = active && application.getEvaluationDecision() == null
                 ? candidateRounds.stream().filter(round -> !round.getStatus().isTerminal())
                         .min(Comparator.comparing(CandidateEvaluationRound::getOrder)).orElse(null)
                 : null;
@@ -74,7 +80,7 @@ public class CandidateEvaluationService {
                     .collect(Collectors.groupingBy(CandidateEvaluationFeedback::getCandidateEvaluationRoundId,
                             Collectors.mapping(CandidateEvaluationDto.SubmittedFeedback::from, Collectors.toList())));
         return new CandidateEvaluationDto.Response(application.isEvaluationsInitialized(), application.getEvaluationDecision(),
-                canManage, canDecide(user, job), canResolveConflict(user, job), candidateRounds.stream()
+                canManage, !assignmentOnly && canDecide(user, job), !assignmentOnly && canResolveConflict(user, job), candidateRounds.stream()
                         .map(round -> CandidateEvaluationDto.Round.from(round, canEnterFeedback && round == current,
                                 round.getId() == null ? List.of() : submitted.getOrDefault(round.getId(), List.of()))).toList(),
                 interviewers, user.getPublicId(),
@@ -92,7 +98,7 @@ public class CandidateEvaluationService {
 
     @Transactional
     public CandidateEvaluationDto.FeedbackResponse getFeedback(String candidateId, String roundId) {
-        Context context = lockContext(candidateId);
+        Context context = lockContext(candidateId, true);
         advanceScheduledRound(context.application(), context.rounds());
         CandidateEvaluationRound round = CandidateEvaluationWorkflow.requireFeedbackRound(context.application(),
                 context.rounds(), roundId, AuthService.getLoggedInUser().getPublicId());
@@ -104,7 +110,7 @@ public class CandidateEvaluationService {
     @Transactional
     public CandidateEvaluationDto.FeedbackResponse getSubmittedFeedback(String candidateId,
             String roundId, String interviewerId) {
-        LockedCandidate candidate = lockCandidate(candidateId);
+        LockedCandidate candidate = lockCandidate(candidateId, true);
         JobPosition job = candidate.job();
         JobApplication application = candidate.application();
         if (!application.isClosed() && application.isEvaluationsInitialized() && isEvaluating(job, application)) {
@@ -124,7 +130,7 @@ public class CandidateEvaluationService {
     @Transactional
     public void saveFeedback(String candidateId, String roundId,
             CandidateEvaluationDto.FeedbackRequest request, boolean submit) {
-        Context context = lockContext(candidateId);
+        Context context = lockContext(candidateId, true);
         advanceScheduledRound(context.application(), context.rounds());
         String interviewerId = AuthService.getLoggedInUser().getPublicId();
         CandidateEvaluationRound round = CandidateEvaluationWorkflow.requireFeedbackRound(context.application(),
@@ -257,20 +263,29 @@ public class CandidateEvaluationService {
                 || (job.getHiringManagers() != null && job.getHiringManagers().contains(user.getPublicId()));
     }
 
-    private LockedCandidate lockCandidate(String candidateId) {
+    private LockedCandidate lockCandidate(String candidateId, boolean allowInterviewer) {
         LoggedInUserDetails user = AuthService.getLoggedInUser();
         String jobId = applications.findJobPublicIdForCandidate(candidateId, user.getTenantId())
                 .orElseThrow(() -> new CustomException(CustomExceptionType.JOB_PIPELINE_STALE));
         JobPosition job = positions.findForUpdate(jobId, user.getTenantId())
                 .orElseThrow(() -> new InternalServerException("Job position not found"));
-        access.assertReadAccess(user, job);
         JobApplication application = applications.findByPublicIdAndJobPositionId(candidateId, job.getId())
                 .orElseThrow(() -> new CustomException(CustomExceptionType.JOB_PIPELINE_STALE));
+        if (allowInterviewer) CandidateInterviewAccess.assertRead(user, job, application.getId(), rounds, access);
+        else {
+            if (CandidateInterviewAccess.interviewerOnly(user))
+                throw new InternalServerException("Not sufficient access to manage candidate evaluations");
+            access.assertReadAccess(user, job);
+        }
         return new LockedCandidate(job, application);
     }
 
     private Context lockContext(String candidateId) {
-        LockedCandidate candidate = lockCandidate(candidateId);
+        return lockContext(candidateId, false);
+    }
+
+    private Context lockContext(String candidateId, boolean allowInterviewer) {
+        LockedCandidate candidate = lockCandidate(candidateId, allowInterviewer);
         JobPosition job = candidate.job();
         JobApplication application = candidate.application();
         if (application.isClosed() || !isEvaluating(job, application) || !application.isEvaluationsInitialized()) {

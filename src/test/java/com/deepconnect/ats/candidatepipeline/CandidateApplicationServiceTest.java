@@ -15,11 +15,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.deepconnect.ats.auth.dto.LoggedInUserDetails;
 import com.deepconnect.ats.candidate.service.CandidateApplicationService;
+import com.deepconnect.ats.candidatepipeline.repo.CandidateEvaluationRoundRepository;
 import com.deepconnect.ats.common.exception.CustomException;
 import com.deepconnect.ats.common.exception.InternalServerException;
 import com.deepconnect.ats.job.model.JobPosition;
@@ -41,8 +43,9 @@ class CandidateApplicationServiceTest {
     private final JobApplicationRepository applications = mock(JobApplicationRepository.class);
     private final JobApplicationAnswerRepository answers = mock(JobApplicationAnswerRepository.class);
     private final JobScreeningQuestionRepository questions = mock(JobScreeningQuestionRepository.class);
+    private final CandidateEvaluationRoundRepository rounds = mock(CandidateEvaluationRoundRepository.class);
     private final CandidateApplicationService service = new CandidateApplicationService(
-            applications, answers, questions, jobPositionService, jobPositionAccessService);
+            applications, answers, questions, jobPositionService, jobPositionAccessService, rounds);
     private final JobApplication application = new JobApplication();
 
     @BeforeEach
@@ -73,6 +76,28 @@ class CandidateApplicationServiceTest {
     @AfterEach
     void clear() {
         SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void interviewerCanReadOnlyAnAssignedApplicationInTheirTenant() throws Exception {
+        var authorities = List.of(new SimpleGrantedAuthority("itvs"));
+        var user = new LoggedInUserDetails(2L, 1L, "interviewer", "user@example.com", "user", false, false, authorities);
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(user, null, authorities));
+        var round = new com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationRound();
+        round.setInterviewers(List.of("interviewer"));
+        when(rounds.findByJobApplicationIdOrderByOrderAsc(7L)).thenReturn(List.of(round));
+        assertEquals("job", service.get("candidate").jobId());
+        var folder = Files.createDirectory(root.resolve("job-applications"));
+        var file = Files.write(folder.resolve("12345678-1234-1234-1234-123456789abc.pdf"), new byte[] {1});
+        application.setResumePath("job-applications/12345678-1234-1234-1234-123456789abc.pdf");
+        assertEquals(file.toRealPath(), service.resume("candidate").path());
+        verifyNoInteractions(jobPositionAccessService);
+        round.setInterviewers(List.of("other"));
+        assertThrows(CustomException.class, () -> service.get("candidate"));
+        assertThrows(CustomException.class, () -> service.resume("candidate"));
+        var foreign = new LoggedInUserDetails(3L, 1L, "interviewer", "user@example.com", "user", false, false, authorities);
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(foreign, null, authorities));
+        assertThrows(CustomException.class, () -> service.get("candidate"));
     }
 
     @Test

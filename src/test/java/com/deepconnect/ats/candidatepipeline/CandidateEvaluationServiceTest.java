@@ -94,6 +94,49 @@ class CandidateEvaluationServiceTest {
     }
 
     @Test
+    void interviewerAccessIsCandidateScopedAndCannotManage() {
+        var authorities = List.of(new SimpleGrantedAuthority("itvs"));
+        var user = new LoggedInUserDetails(2L, 1L, "first", "user@example.com", "user", false, false, authorities);
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(user, null, authorities));
+        round.setId(11L);
+        round.setInterviewers(List.of("first", "second"));
+        round.setStatus(CandidateEvaluationStatus.AWAITING_FEEDBACK);
+        var submitted = new CandidateEvaluationFeedback();
+        submitted.setInterviewerId("second"); submitted.setCandidateEvaluationRoundId(11L); submitted.setSubmitted(true);
+        when(rounds.findByPublicIdAndJobApplicationId("round", 7L)).thenReturn(Optional.of(round));
+        when(feedbacks.findByCandidateEvaluationRoundIdAndInterviewerId(11L, "second")).thenReturn(Optional.of(submitted));
+        assertTrue(service.getSubmittedFeedback("candidate", "round", "second").submitted());
+        submitted.setSubmitted(false);
+        assertThrows(CustomException.class, () -> service.getSubmittedFeedback("candidate", "round", "second"));
+        submitted.setSubmitted(true);
+        var response = service.get("candidate");
+        assertFalse(response.canManage());
+        assertTrue(response.rounds().get(0).canEnterFeedback());
+        service.saveFeedback("candidate", "round",
+                new com.deepconnect.ats.candidate.dto.CandidateEvaluationDto.FeedbackRequest(null, "draft", null, null), false);
+        assertThrows(CustomException.class, () -> service.getFeedback("candidate", "wrong-round"));
+        assertThrows(CustomException.class, () -> service.saveFeedback("candidate", "wrong-round",
+                new com.deepconnect.ats.candidate.dto.CandidateEvaluationDto.FeedbackRequest(null, null, null, null), false));
+        assertThrows(InternalServerException.class, () -> service.schedule("candidate", "round", Instant.now(), 30));
+        application.setClosed(true);
+        assertTrue(service.getSubmittedFeedback("candidate", "round", "second").submitted());
+        assertThrows(CustomException.class, () -> service.getFeedback("candidate", "round"));
+        round.setInterviewers(List.of("second"));
+        assertThrows(CustomException.class, () -> service.get("candidate"));
+        assertThrows(CustomException.class, () -> service.getSubmittedFeedback("candidate", "round", "second"));
+    }
+
+    @Test
+    void dualPermissionUserCanReadAssignedCandidateWithoutJobAccessButCannotManage() {
+        var authorities = List.of(new SimpleGrantedAuthority("jps"), new SimpleGrantedAuthority("itvs"));
+        var user = new LoggedInUserDetails(2L, 77L, "interviewer", "user@example.com", "user", false, false, authorities);
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(user, null, authorities));
+        round.setInterviewers(List.of("interviewer"));
+        assertFalse(service.get("candidate").canManage());
+        assertThrows(InternalServerException.class, () -> service.cancelRound("candidate", "round"));
+    }
+
+    @Test
     void recruiterCanScheduleButCannotDecide() {
         service.schedule("candidate", "round", Instant.parse("2026-11-25T10:00:00Z"), 45);
         assertEquals(CandidateEvaluationStatus.SCHEDULED, round.getStatus());

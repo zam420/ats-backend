@@ -23,6 +23,7 @@ INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StPos8_Z5r'
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V9StGFN8_Z5b','jpc','Job position create'); 
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V8pRGBH8_Anw','jpe','Job position edit'); 
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V9YtGXR8_Z5n','jps','Job position search');
+INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('MyItvXR8_Z6o','itvs','interview search');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V9YvUXR8_Z5n','jpsc','Job position search for Candidate');
 -- talent pool
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1SpnTR8_Zbz','tpm','talent pool menu');
@@ -119,6 +120,7 @@ INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'jpc', `id` FROM `rbac_permission` WHERE `code` = 'jpc'; 
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'jpe', `id` FROM `rbac_permission` WHERE `code` = 'jpe';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'jps', `id` FROM `rbac_permission` WHERE `code` = 'jps';
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'itvs', `id` FROM `rbac_permission` WHERE `code` = 'itvs';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'tpm', `id` FROM `rbac_permission` WHERE `code` = 'tpm';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'tpc', `id` FROM `rbac_permission` WHERE `code` = 'tpc';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'tpe', `id` FROM `rbac_permission` WHERE `code` = 'tpe';
@@ -195,6 +197,7 @@ INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'jpc', `id` FROM `rbac_permission` WHERE `code` = 'jpc'; 
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'jpe', `id` FROM `rbac_permission` WHERE `code` = 'jpe';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'jps', `id` FROM `rbac_permission` WHERE `code` = 'jps';
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'itvs', `id` FROM `rbac_permission` WHERE `code` = 'itvs';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'tpm', `id` FROM `rbac_permission` WHERE `code` = 'tpm';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'tpc', `id` FROM `rbac_permission` WHERE `code` = 'tpc';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'tpe', `id` FROM `rbac_permission` WHERE `code` = 'tpe';
@@ -258,6 +261,7 @@ INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'jpc', `id` FROM `rbac_permission` WHERE `code` = 'jpc'; 
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'jpe', `id` FROM `rbac_permission` WHERE `code` = 'jpe';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'jps', `id` FROM `rbac_permission` WHERE `code` = 'jps';
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'itvs', `id` FROM `rbac_permission` WHERE `code` = 'itvs';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'tpm', `id` FROM `rbac_permission` WHERE `code` = 'tpm';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'tpc', `id` FROM `rbac_permission` WHERE `code` = 'tpc';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'tpe', `id` FROM `rbac_permission` WHERE `code` = 'tpe';
@@ -304,6 +308,7 @@ INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 103, 'clncur', `id` FROM `rbac_permission` WHERE `code` = 'clncur'; #available to all roles except Candidate
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 103, 'jpm', `id` FROM `rbac_permission` WHERE `code` = 'jpm';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 103, 'jps', `id` FROM `rbac_permission` WHERE `code` = 'jps';
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 103, 'itvs', `id` FROM `rbac_permission` WHERE `code` = 'itvs';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 103, 'crs', `id` FROM `rbac_permission` WHERE `code` = 'crs'; #candidate resume search
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 103, 'fcrf', `id` FROM `rbac_permission` WHERE `code` = 'fcrf'; #forward candidate resume
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 103, 'crfs', `id` FROM `rbac_permission` WHERE `code` = 'crfs'; #candidate resume forward search
@@ -322,6 +327,7 @@ INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 104, 'crs', `id` FROM `rbac_permission` WHERE `code` = 'crs';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 104, 'fcrf', `id` FROM `rbac_permission` WHERE `code` = 'fcrf';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 104, 'crfs', `id` FROM `rbac_permission` WHERE `code` = 'crfs';
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 104, 'itvs', `id` FROM `rbac_permission` WHERE `code` = 'itvs';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 104, 'rsm', `id` FROM `rbac_permission` WHERE `code` = 'rsm';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 104, 'is', `id` FROM `rbac_permission` WHERE `code` = 'is';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 104, 'ifc', `id` FROM `rbac_permission` WHERE `code` = 'ifc';

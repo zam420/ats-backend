@@ -76,18 +76,23 @@ public final class CandidateEvaluationWorkflow {
             List<CandidateEvaluationRound> rounds, Instant now) {
         if (application.getEvaluationDecision() != null) return null;
         CandidateEvaluationRound current = currentRound(application, rounds);
-        if (current == null || current.getStatus() != CandidateEvaluationStatus.SCHEDULED) return null;
+        if (!shouldAdvanceScheduledRound(application, current, now)) return null;
+        current.setStatus(CandidateEvaluationStatus.AWAITING_FEEDBACK);
+        current.setStatusChangedAt(now);
+        return current;
+    }
+
+    public static boolean shouldAdvanceScheduledRound(JobApplication application, CandidateEvaluationRound current, Instant now) {
+        if (application.getEvaluationDecision() != null || current == null
+                || current.getStatus() != CandidateEvaluationStatus.SCHEDULED) return false;
         Integer duration = current.getDurationMinutes();
         if (current.getScheduledAt() == null || duration == null || duration <= 0) {
             log.warn("Cannot automatically advance scheduled evaluation round {}: missing or invalid schedule or duration",
                     current.getPublicId());
-            return null;
+            return false;
         }
         Instant threshold = current.getScheduledAt().plusSeconds(Math.min(duration, 30) * 60L);
-        if (!now.isAfter(threshold)) return null;
-        current.setStatus(CandidateEvaluationStatus.AWAITING_FEEDBACK);
-        current.setStatusChangedAt(now);
-        return current;
+        return now.isAfter(threshold);
     }
 
     public static CandidateEvaluationRound recordResult(JobApplication application, List<CandidateEvaluationRound> rounds,

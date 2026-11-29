@@ -21,16 +21,17 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping("/api/evaluation/{candidateId}")
 @RequiredArgsConstructor
 @Validated
-@PreAuthorize("hasAuthority('jps')")
 public class CandidateEvaluationController {
     private final CandidateEvaluationService service;
 
     @GetMapping
+    @PreAuthorize("hasAnyAuthority('jps','itvs')")
     public ApiResult<CandidateEvaluationDto.Response> get(@PathVariable @NotBlank String candidateId) {
         return ApiResult.success(service.get(candidateId));
     }
 
     @PostMapping("/rounds")
+    @PreAuthorize("hasAuthority('jps')")
     public ApiResult<Boolean> addRound(@PathVariable @NotBlank String candidateId,
             @RequestBody @Valid CandidateEvaluationDto.AddRoundRequest request) {
         service.addRound(candidateId, request.name(), request.description(), request.roundType(), request.interviewers(),
@@ -39,6 +40,7 @@ public class CandidateEvaluationController {
     }
 
     @PostMapping("/rounds/{roundId}/result")
+    @PreAuthorize("hasAuthority('jps')")
     public ApiResult<Boolean> result(@PathVariable @NotBlank String candidateId,
             @PathVariable @NotBlank String roundId, @RequestBody @Valid CandidateEvaluationDto.ResultRequest request) {
         service.recordResult(candidateId, roundId, request.result());
@@ -46,12 +48,14 @@ public class CandidateEvaluationController {
     }
 
     @GetMapping("/rounds/{roundId}/feedback")
+    @PreAuthorize("hasAnyAuthority('jps','itvs')")
     public ApiResult<CandidateEvaluationDto.FeedbackResponse> feedback(@PathVariable @NotBlank String candidateId,
             @PathVariable @NotBlank String roundId) {
         return ApiResult.success(service.getFeedback(candidateId, roundId));
     }
 
     @GetMapping("/rounds/{roundId}/feedback/{interviewerId}")
+    @PreAuthorize("hasAnyAuthority('jps','itvs')")
     public ApiResult<CandidateEvaluationDto.FeedbackResponse> submittedFeedback(@PathVariable @NotBlank String candidateId,
             @PathVariable @NotBlank String roundId,
             @PathVariable @NotBlank String interviewerId) {
@@ -59,6 +63,7 @@ public class CandidateEvaluationController {
     }
 
     @PostMapping("/rounds/{roundId}/feedback/draft")
+    @PreAuthorize("hasAnyAuthority('jps','itvs')")
     public ApiResult<Boolean> saveFeedbackDraft(@PathVariable @NotBlank String candidateId,
             @PathVariable @NotBlank String roundId, @RequestBody @Valid CandidateEvaluationDto.FeedbackRequest request) {
         service.saveFeedback(candidateId, roundId, request, false);
@@ -66,6 +71,7 @@ public class CandidateEvaluationController {
     }
 
     @PostMapping("/rounds/{roundId}/feedback/submit")
+    @PreAuthorize("hasAnyAuthority('jps','itvs')")
     public ApiResult<Boolean> submitFeedback(@PathVariable @NotBlank String candidateId,
             @PathVariable @NotBlank String roundId, @RequestBody @Valid CandidateEvaluationDto.FeedbackRequest request) {
         service.saveFeedback(candidateId, roundId, request, true);
@@ -73,6 +79,7 @@ public class CandidateEvaluationController {
     }
 
     @PostMapping("/rounds/{roundId}/status")
+    @PreAuthorize("hasAuthority('jps')")
     public ApiResult<Boolean> status(@PathVariable @NotBlank String candidateId,
             @PathVariable @NotBlank String roundId, @RequestBody @Valid CandidateEvaluationDto.StatusRequest request) {
         service.changeStatus(candidateId, roundId, request.status());
@@ -80,6 +87,7 @@ public class CandidateEvaluationController {
     }
 
     @PostMapping("/rounds/{roundId}/schedule")
+    @PreAuthorize("hasAuthority('jps')")
     public ApiResult<Boolean> schedule(@PathVariable @NotBlank String candidateId,
             @PathVariable @NotBlank String roundId, @RequestBody @Valid CandidateEvaluationDto.ScheduleRequest request) {
         service.schedule(candidateId, roundId, request.scheduledAt(), request.durationMinutes());
@@ -87,6 +95,7 @@ public class CandidateEvaluationController {
     }
 
     @PostMapping("/rounds/{roundId}/cancel")
+    @PreAuthorize("hasAuthority('jps')")
     public ApiResult<Boolean> cancelRound(@PathVariable @NotBlank String candidateId,
             @PathVariable @NotBlank String roundId) {
         service.cancelRound(candidateId, roundId);
@@ -94,6 +103,7 @@ public class CandidateEvaluationController {
     }
 
     @PostMapping("/rounds/{roundId}/interviewers")
+    @PreAuthorize("hasAuthority('jps')")
     public ApiResult<Boolean> interviewers(@PathVariable @NotBlank String candidateId,
             @PathVariable @NotBlank String roundId, @RequestBody @Valid CandidateEvaluationDto.InterviewersRequest request) {
         service.changeInterviewers(candidateId, roundId, request.interviewers());
@@ -101,6 +111,7 @@ public class CandidateEvaluationController {
     }
 
     @PostMapping("/decision")
+    @PreAuthorize("hasAuthority('jps')")
     public ApiResult<Boolean> decision(@PathVariable @NotBlank String candidateId,
             @RequestBody @Valid CandidateEvaluationDto.DecisionRequest request) {
         service.decide(candidateId, request.decision());

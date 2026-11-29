@@ -17,6 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.deepconnect.ats.auth.service.AuthService;
 import com.deepconnect.ats.candidate.dto.CandidateApplicationRes;
 import com.deepconnect.ats.candidate.dto.CandidateResMin;
+import com.deepconnect.ats.candidatepipeline.repo.CandidateEvaluationRoundRepository;
+import com.deepconnect.ats.candidatepipeline.service.CandidateInterviewAccess;
 import com.deepconnect.ats.common.enums.CustomExceptionType;
 import com.deepconnect.ats.common.exception.CustomException;
 import com.deepconnect.ats.common.exception.InternalServerException;
@@ -43,6 +45,7 @@ public class CandidateApplicationService {
     
     private final JobPositionService jobPositionService;
     private final JobPositionAccessService jobPositionAccessService;
+    private final CandidateEvaluationRoundRepository rounds;
 
     @Value("${ats.storage.root:./uploads}")
     private String storageRoot;
@@ -109,7 +112,7 @@ public class CandidateApplicationService {
         JobApplication application = jobApplicationRepository.findForCandidateDetail(candidateId, user.getTenantId())
                 .orElseThrow(() -> new CustomException(CustomExceptionType.JOB_PIPELINE_STALE));
         JobPosition job = application.getJobPosition();
-        jobPositionAccessService.assertReadAccess(AuthService.getLoggedInUser(), job);
+        CandidateInterviewAccess.assertRead(user, job, application.getId(), rounds, jobPositionAccessService);
         return new Context(job, application);
     }
 
