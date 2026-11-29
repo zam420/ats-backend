@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.deepconnect.ats.candidate.dto.CandidateApplicationRes;
+import com.deepconnect.ats.candidate.dto.CandidateJobDescriptionRes;
 import com.deepconnect.ats.candidate.dto.CandidateResMin;
 import com.deepconnect.ats.candidate.service.CandidateApplicationService;
 import com.deepconnect.ats.dto.ApiResult;
@@ -42,6 +43,12 @@ public class CandidateApplicationController {
     @PreAuthorize("hasAnyAuthority('jps','itvs')")
     public ApiResult<CandidateApplicationRes> get(@PathVariable @NotBlank String candidateId) {
         return ApiResult.success(candidateApplicationService.get(candidateId));
+    }
+
+    @GetMapping("/{candidateId}/job")
+    @PreAuthorize("hasAnyAuthority('jps','itvs')")
+    public ApiResult<CandidateJobDescriptionRes> job(@PathVariable @NotBlank String candidateId) {
+        return ApiResult.success(candidateApplicationService.jobDescription(candidateId));
     }
 
     @GetMapping("/{candidateId}/resume")

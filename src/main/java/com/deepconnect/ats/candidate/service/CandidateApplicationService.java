@@ -29,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.deepconnect.ats.auth.service.AuthService;
 import com.deepconnect.ats.candidate.dto.CandidateApplicationRes;
+import com.deepconnect.ats.candidate.dto.CandidateJobDescriptionRes;
 import com.deepconnect.ats.candidate.dto.CandidateResMin;
 import com.deepconnect.ats.candidatepipeline.repo.CandidateEvaluationRoundRepository;
 import com.deepconnect.ats.candidatepipeline.service.CandidateInterviewAccess;
@@ -118,6 +119,11 @@ public class CandidateApplicationService {
             log.error("Failed to access application resume", e);
             throw new InternalServerException("Failed to access application resume");
         }
+    }
+
+    @Transactional(readOnly = true)
+    public CandidateJobDescriptionRes jobDescription(String candidateId) {
+        return jobPositionService.toJobDescription(authorizedContext(candidateId).job());
     }
 
     @Transactional(readOnly = true)

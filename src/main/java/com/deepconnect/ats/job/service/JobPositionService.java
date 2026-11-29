@@ -36,6 +36,7 @@ import com.deepconnect.ats.job.repo.JobRecruitmentPipelineRoundRepository;
 import com.deepconnect.ats.job.repo.JobScreeningQuestionRepository;
 import com.deepconnect.ats.job.dto.JobPositionDetailsRes;
 import com.deepconnect.ats.job.dto.JobPositionCandidateRes;
+import com.deepconnect.ats.candidate.dto.CandidateJobDescriptionRes;
 import com.deepconnect.ats.screeningquestionsform.enums.ScreeningQuestionType;
 import com.deepconnect.ats.screeningquestionsform.service.ScreeningQuestionHelper;
 import com.deepconnect.ats.common.utils.HashMapUtils;
@@ -489,6 +490,15 @@ public class JobPositionService {
             result.setCompanyLogoUrl(TenantLogoStorage.publicUrl(position.getTenant().getLogoPath(), publicLogoBaseUrl));
             return result;
         }));
+    }
+
+    public CandidateJobDescriptionRes toJobDescription(JobPosition position) {
+        return new CandidateJobDescriptionRes(position.getTitle(),
+            JobRichTextSanitizer.sanitize(position.getDescription()),
+            enumsResService.from(position.getEmploymentType()).getName(),
+            enumsResService.from(position.getWorkArrangementType()).getName(),
+            position.getWorkLocation(), position.getPublishedAt(), position.getTenant().getName(),
+            TenantLogoStorage.publicUrl(position.getTenant().getLogoPath(), publicLogoBaseUrl));
     }
 
     @Transactional(readOnly = true)
