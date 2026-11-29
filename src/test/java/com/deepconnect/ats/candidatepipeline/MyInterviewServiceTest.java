@@ -51,7 +51,7 @@ class MyInterviewServiceTest {
         var mapper = new ObjectMapper().findAndRegisterModules().disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
         var mvc = MockMvcBuilders.standaloneSetup(new MyInterviewController(mocked))
                 .setMessageConverters(new MappingJackson2HttpMessageConverter(mapper)).build();
-        mvc.perform(get("/api/my-interviews"))
+        mvc.perform(get("/api/interviews"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.code").value(1000))

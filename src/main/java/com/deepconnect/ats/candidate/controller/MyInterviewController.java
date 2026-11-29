@@ -14,7 +14,7 @@ import com.deepconnect.ats.dto.ApiResult;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/my-interviews")
+@RequestMapping("/api/interviews")
 @RequiredArgsConstructor
 public class MyInterviewController {
     private final MyInterviewService service;
