@@ -4,6 +4,8 @@ C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\candidatep
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\candidatepipeline\CandidateEvaluationRoundTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\candidatepipeline\CandidateEvaluationServiceTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\candidatepipeline\CandidateEvaluationWorkflowTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\candidatepipeline\MyInterviewSecurityTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\candidatepipeline\MyInterviewServiceTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\evaluationplan\service\EvaluationPlanFiltersTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\dto\JobPositionResTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\dto\JobPositionSearchQueryTest.java

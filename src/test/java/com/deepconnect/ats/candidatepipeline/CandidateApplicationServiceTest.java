@@ -63,7 +63,7 @@ class CandidateApplicationServiceTest {
         application.setJobPosition(job);
         application.setPublicId("candidate");
         application.setEmail("candidate@example.com");
-        application.setResumePath("job-jobApplicationRepository/12345678-1234-1234-1234-123456789abc.pdf");
+        application.setResumePath("job-applications/12345678-1234-1234-1234-123456789abc.pdf");
         application.setResumeName("CV.pdf");
         when(applications.findForCandidateDetail("candidate", 2L)).thenReturn(Optional.of(application));
     }
@@ -129,6 +129,9 @@ class CandidateApplicationServiceTest {
 
     @Test
     void includesArchivedQuestionLabelsWithoutExposingStoragePath() {
+        var authorities = List.of(new SimpleGrantedAuthority("jpa"));
+        var user = new LoggedInUserDetails(2L, 1L, "recruiter", "user@example.com", "user name", false, false, authorities);
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(user, null, authorities));
         var question = new JobScreeningQuestion();
         question.setId(9L);
         question.setOrder(1);
@@ -153,6 +156,8 @@ class CandidateApplicationServiceTest {
         assertFalse(json.has("candidate_user_id"));
         when(questions.findByJobPositionIdOrderByIdAsc(5L)).thenReturn(List.of());
         assertThrows(InternalServerException.class, () -> service.get("candidate"));
+        login("recruiter");
+        assertTrue(service.get("candidate").answers().isEmpty());
     }
 
     @Test
@@ -174,12 +179,12 @@ class CandidateApplicationServiceTest {
 
     @Test
     void servesOnlyTheStoredResumeWithinTheConfiguredDirectory() throws Exception {
-        var folder = Files.createDirectory(root.resolve("job-jobApplicationRepository"));
+        var folder = Files.createDirectory(root.resolve("job-applications"));
         var file = Files.write(folder.resolve("12345678-1234-1234-1234-123456789abc.pdf"), new byte[] {1, 2});
         assertEquals(file.toRealPath(), service.resume("candidate").path());
-        application.setResumePath("job-jobApplicationRepository/../../secret.pdf");
+        application.setResumePath("job-applications/../../secret.pdf");
         assertThrows(InternalServerException.class, () -> service.resume("candidate"));
-        application.setResumePath("job-jobApplicationRepository/12345678-1234-1234-1234-123456789abc.pdf");
+        application.setResumePath("job-applications/12345678-1234-1234-1234-123456789abc.pdf");
         application.setResumeName("bad\r\nname.pdf");
         assertThrows(InternalServerException.class, () -> service.resume("candidate"));
     }

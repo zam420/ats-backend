@@ -80,6 +80,10 @@ public class CandidateApplicationService {
     @Transactional(readOnly = true)
     public CandidateApplicationRes get(String candidateId) {
         Context context = authorizedContext(candidateId);
+        var user = AuthService.getLoggedInUser();
+        if (!user.hasPermission("jpa") && !user.hasPermission("jpc")) {
+            return CandidateApplicationRes.from(context.application(), context.job().getPublicId(), context.job().getTitle(), List.of());
+        }
         List<JobApplicationScreeningQuestionAnswer> records = jobApplicationAnswerRepository.findByJobApplicationId(context.application().getId());
         Map<Long, JobScreeningQuestion> byId = jobScreeningQuestionRepository.findByJobPositionIdOrderByIdAsc(context.job().getId()).stream()
                 .collect(Collectors.toMap(JobScreeningQuestion::getId, Function.identity()));
