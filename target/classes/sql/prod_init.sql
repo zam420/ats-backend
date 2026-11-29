@@ -72,7 +72,7 @@ INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1SvGXR8_Z6l'
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXt8_Z6m','sqts','screening question forms search');
 -- interview
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6n','ic','interview create');
-INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6o','is','interview search');
+INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6o','itvs','interview search');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6p','ifc','interview feedback create');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6q','ife','interview feedback edit');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6r','ifs','interview feedback search');
@@ -157,7 +157,7 @@ INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'sqte', `id` FROM `rbac_permission` WHERE `code` = 'sqte'; 
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'sqts', `id` FROM `rbac_permission` WHERE `code` = 'sqts';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'ic', `id` FROM `rbac_permission` WHERE `code` = 'ic';
-INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'is', `id` FROM `rbac_permission` WHERE `code` = 'is';
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'itvs', `id` FROM `rbac_permission` WHERE `code` = 'itvs';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'ifc', `id` FROM `rbac_permission` WHERE `code` = 'ifc';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'ifs', `id` FROM `rbac_permission` WHERE `code` = 'ifs';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'mim', `id` FROM `rbac_permission` WHERE `code` = 'mim';
@@ -230,7 +230,7 @@ INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'sqte', `id` FROM `rbac_permission` WHERE `code` = 'sqte'; 
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'sqts', `id` FROM `rbac_permission` WHERE `code` = 'sqts';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'ic', `id` FROM `rbac_permission` WHERE `code` = 'ic';
-INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'is', `id` FROM `rbac_permission` WHERE `code` = 'is';
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'itvs', `id` FROM `rbac_permission` WHERE `code` = 'itvs';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'ifc', `id` FROM `rbac_permission` WHERE `code` = 'ifc';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'ifs', `id` FROM `rbac_permission` WHERE `code` = 'ifs';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'mim', `id` FROM `rbac_permission` WHERE `code` = 'mim';
@@ -286,7 +286,7 @@ INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'sqte', `id` FROM `rbac_permission` WHERE `code` = 'sqte'; 
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'sqts', `id` FROM `rbac_permission` WHERE `code` = 'sqts';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'ic', `id` FROM `rbac_permission` WHERE `code` = 'ic';
-INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'is', `id` FROM `rbac_permission` WHERE `code` = 'is';
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'itvs', `id` FROM `rbac_permission` WHERE `code` = 'itvs';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'ifc', `id` FROM `rbac_permission` WHERE `code` = 'ifc';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'ifs', `id` FROM `rbac_permission` WHERE `code` = 'ifs';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'mim', `id` FROM `rbac_permission` WHERE `code` = 'mim';
@@ -308,7 +308,7 @@ INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 103, 'fcrf', `id` FROM `rbac_permission` WHERE `code` = 'fcrf'; #forward candidate resume
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 103, 'crfs', `id` FROM `rbac_permission` WHERE `code` = 'crfs'; #candidate resume forward search
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 103, 'rsm', `id` FROM `rbac_permission` WHERE `code` = 'rsm'; #resume search menu
-INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 103, 'is', `id` FROM `rbac_permission` WHERE `code` = 'is'; #interview search
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 103, 'itvs', `id` FROM `rbac_permission` WHERE `code` = 'itvs'; #interview search
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 103, 'ifc', `id` FROM `rbac_permission` WHERE `code` = 'ifc'; #interview feedback create
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 103, 'ifs', `id` FROM `rbac_permission` WHERE `code` = 'ifs'; #interview feedback search
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 103, 'mim', `id` FROM `rbac_permission` WHERE `code` = 'mim'; #my interview menu
@@ -323,7 +323,7 @@ INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 104, 'fcrf', `id` FROM `rbac_permission` WHERE `code` = 'fcrf';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 104, 'crfs', `id` FROM `rbac_permission` WHERE `code` = 'crfs';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 104, 'rsm', `id` FROM `rbac_permission` WHERE `code` = 'rsm';
-INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 104, 'is', `id` FROM `rbac_permission` WHERE `code` = 'is';
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 104, 'itvs', `id` FROM `rbac_permission` WHERE `code` = 'itvs';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 104, 'ifc', `id` FROM `rbac_permission` WHERE `code` = 'ifc';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 104, 'ifs', `id` FROM `rbac_permission` WHERE `code` = 'ifs';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 104, 'mim', `id` FROM `rbac_permission` WHERE `code` = 'mim';
