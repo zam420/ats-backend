@@ -27,7 +27,7 @@ import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 class CandidateEvaluationControllerTest {
     private final CandidateEvaluationService service = mock(CandidateEvaluationService.class);
     private MockMvc mvc;
-    private final String base = "/api/candidate/candidate/evaluation";
+    private final String base = "/api/evaluation/candidate";
 
     @BeforeEach
     void setUp() {
@@ -44,6 +44,7 @@ class CandidateEvaluationControllerTest {
     void readsEvaluationsAtSingularPath() throws Exception {
         mvc.perform(get(base)).andExpect(status().isOk());
         verify(service).get("candidate");
+        mvc.perform(get("/api/candidate/candidate/evaluation")).andExpect(status().isNotFound());
         mvc.perform(get("/api/pipeline/job/candidate/candidate/evaluation")).andExpect(status().isNotFound());
     }
 
@@ -94,6 +95,9 @@ class CandidateEvaluationControllerTest {
         mvc.perform(post(base + "/rounds").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"\", \"round_type\":3, \"interviewers\":[]}"))
                 .andExpect(status().isBadRequest());
+        mvc.perform(post(base + "/rounds").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Extra\", \"round_type\":3, \"interviewers\":[]}"))
+                .andExpect(status().isBadRequest());
         mvc.perform(post(base + "/rounds/round/schedule").contentType(MediaType.APPLICATION_JSON)
                 .content("{}")).andExpect(status().isBadRequest());
         mvc.perform(post(base + "/rounds/round/schedule").contentType(MediaType.APPLICATION_JSON)
@@ -101,9 +105,9 @@ class CandidateEvaluationControllerTest {
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(service);
         mvc.perform(post(base + "/rounds").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\":\"Extra\", \"round_type\":3, \"interviewers\":[\"user\"]}"))
+                .content("{\"name\":\"Extra\", \"round_type\":3, \"interviewers\":[\"user\"], \"add_after_round_id\":\"round\"}"))
                 .andExpect(status().isOk());
-        verify(service).addRound("candidate", "Extra", null, EvaluationPlanRoundType.CUSTOM, List.of("user"));
+        verify(service).addRound("candidate", "Extra", null, EvaluationPlanRoundType.CUSTOM, List.of("user"), "round");
     }
 
     @Test

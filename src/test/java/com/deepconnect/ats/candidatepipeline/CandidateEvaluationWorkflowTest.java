@@ -195,7 +195,7 @@ class CandidateEvaluationWorkflowTest {
                 List.of(template(10, 0)), List.of()));
         rounds.get(0).setPublicId("first");
         var extra = CandidateEvaluationWorkflow.addRound(application, rounds, "Extra interview", null,
-                EvaluationPlanRoundType.CUSTOM, List.of("another-user"));
+                EvaluationPlanRoundType.CUSTOM, List.of("another-user"), "first");
         extra.setPublicId("extra");
         rounds.add(extra);
         assertNull(extra.getPlanRoundId());
@@ -211,6 +211,66 @@ class CandidateEvaluationWorkflowTest {
                 "first", List.of("new-user")));
         assertThrows(CustomException.class, () -> CandidateEvaluationWorkflow.changeInterviewers(application, rounds,
                 "extra", List.of("same", "same")));
+    }
+
+    @Test
+    void insertsAfterCurrentFutureAndLastRoundWithGaps() {
+        JobApplication application = application();
+        List<CandidateEvaluationRound> rounds = new ArrayList<>(CandidateEvaluationWorkflow.initialize(application,
+                List.of(template(10, 0), template(11, 1), template(12, 2), template(13, 3)), List.of()));
+        for (int i = 0; i < rounds.size(); i++) {
+            rounds.get(i).setPublicId("round-" + i);
+            rounds.get(i).setOrder(i * 3);
+        }
+        CandidateEvaluationWorkflow.recordResult(application, rounds, "round-0", EvaluationResult.HIRE);
+        var afterCurrent = CandidateEvaluationWorkflow.addRound(application, rounds, "Current", null,
+                EvaluationPlanRoundType.CUSTOM, List.of(), "round-1");
+        assertEquals(4, afterCurrent.getOrder());
+        assertEquals(7, rounds.get(2).getOrder());
+        assertEquals(10, rounds.get(3).getOrder());
+        afterCurrent.setPublicId("inserted");
+        rounds.add(afterCurrent);
+        var afterFuture = CandidateEvaluationWorkflow.addRound(application, rounds, "Future", null,
+                EvaluationPlanRoundType.CUSTOM, List.of(), "round-2");
+        assertEquals(8, afterFuture.getOrder());
+        assertEquals(11, rounds.get(3).getOrder());
+        var afterLast = CandidateEvaluationWorkflow.addRound(application, rounds, "Last", null,
+                EvaluationPlanRoundType.CUSTOM, List.of(), "round-3");
+        assertEquals(12, afterLast.getOrder());
+        assertEquals(0, rounds.get(0).getOrder());
+    }
+
+    @Test
+    void rejectsStaleSelectionAndAddingWithoutActiveRound() {
+        JobApplication application = application();
+        List<CandidateEvaluationRound> rounds = CandidateEvaluationWorkflow.initialize(application,
+                List.of(template(10, 0), template(11, 1)), List.of());
+        rounds.get(0).setPublicId("first");
+        rounds.get(1).setPublicId("second");
+        CandidateEvaluationWorkflow.recordResult(application, rounds, "first", EvaluationResult.HIRE);
+        for (String id : List.of("first", "other-candidate", "")) {
+            assertThrows(CustomException.class, () -> CandidateEvaluationWorkflow.addRound(application, rounds,
+                    "Extra", null, EvaluationPlanRoundType.CUSTOM, List.of(), id));
+        }
+        assertEquals(1, rounds.get(1).getOrder());
+        CandidateEvaluationWorkflow.recordResult(application, rounds, "second", EvaluationResult.HIRE);
+        assertThrows(CustomException.class, () -> CandidateEvaluationWorkflow.addRound(application, rounds,
+                "Extra", null, EvaluationPlanRoundType.CUSTOM, List.of(), "second"));
+        assertThrows(CustomException.class, () -> CandidateEvaluationWorkflow.addRound(application, List.of(),
+                "Extra", null, EvaluationPlanRoundType.CUSTOM, List.of(), "second"));
+    }
+
+    @Test
+    void rejectsOverflowWithoutChangingExistingOrders() {
+        JobApplication application = application();
+        List<CandidateEvaluationRound> rounds = CandidateEvaluationWorkflow.initialize(application,
+                List.of(template(10, 0), template(11, 1)), List.of());
+        rounds.get(0).setPublicId("first");
+        rounds.get(1).setOrder(Integer.MAX_VALUE);
+        assertThrows(InternalServerException.class, () -> CandidateEvaluationWorkflow.addRound(application, rounds,
+                "Extra", null, EvaluationPlanRoundType.CUSTOM, List.of(), "first"));
+        assertEquals(0, rounds.get(0).getOrder());
+        assertEquals(Integer.MAX_VALUE, rounds.get(1).getOrder());
     }
 
     @Test

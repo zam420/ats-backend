@@ -63,6 +63,7 @@ public final class CandidateEvaluationDto {
     public record ScheduleRequest(@NotNull Instant scheduledAt, @NotNull @Positive Integer durationMinutes) {}
     public record InterviewersRequest(@NotNull List<@NotBlank String> interviewers) {}
     public record AddRoundRequest(@NotBlank @Size(max = 30) String name, @Size(max = 100) String description,
-            @NotNull EvaluationPlanRoundType roundType, @NotNull List<@NotBlank String> interviewers) {}
+            @NotNull EvaluationPlanRoundType roundType, @NotNull List<@NotBlank String> interviewers,
+            @NotBlank String addAfterRoundId) {}
     public record DecisionRequest(@NotNull CandidateEvaluationDecision decision) {}
 }

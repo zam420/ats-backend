@@ -28,6 +28,7 @@ import com.deepconnect.ats.candidatepipeline.repo.CandidateEvaluationRoundReposi
 import com.deepconnect.ats.candidatepipeline.service.CandidateEvaluationService;
 import com.deepconnect.ats.common.exception.CustomException;
 import com.deepconnect.ats.common.exception.InternalServerException;
+import com.deepconnect.ats.evaluationplan.enums.EvaluationPlanRoundType;
 import com.deepconnect.ats.job.model.JobPosition;
 import com.deepconnect.ats.job.model.JobRecruitmentPipelineRound;
 import com.deepconnect.ats.job.repo.JobPositionRepository;
@@ -445,14 +446,32 @@ class CandidateEvaluationServiceTest {
         assertNull(round.getResult());
         assertNotNull(round.getStatusChangedAt());
         assertEquals(CandidateEvaluationStatus.PENDING, next.getStatus());
+        assertNull(application.getEvaluationDecision());
         assertEquals("next", service.get("candidate").rounds().get(1).id());
         verify(rounds).save(round);
         assertThrows(CustomException.class, () -> service.cancelRound("candidate", "round"));
         service.cancelRound("candidate", "next");
         assertTrue(service.get("candidate").rounds().stream().allMatch(item -> item.status() == CandidateEvaluationStatus.CANCELLED));
-        login(2L, "manager", false);
-        service.decide("candidate", CandidateEvaluationDecision.HIRE);
-        assertEquals(CandidateEvaluationDecision.HIRE, application.getEvaluationDecision());
+        assertEquals(CandidateEvaluationDecision.NO_HIRE, application.getEvaluationDecision());
+        verify(applications).save(application);
+        assertThrows(CustomException.class, () -> service.addRound("candidate", "Extra", null,
+                EvaluationPlanRoundType.CUSTOM, List.of(), "next"));
+    }
+
+    @Test
+    void insertionLocksJobAndUpdatesLaterRounds() {
+        CandidateEvaluationRound next = new CandidateEvaluationRound();
+        next.setJobApplicationId(7L);
+        next.setPublicId("next");
+        next.setOrder(1);
+        when(rounds.findByJobApplicationIdOrderByOrderAsc(7L)).thenReturn(List.of(round, next));
+
+        service.addRound("candidate", "Extra", null, EvaluationPlanRoundType.CUSTOM, List.of(), "round");
+
+        verify(positions).findForUpdate("job", 2L);
+        verify(rounds).save(argThat(saved -> saved != round && saved != next
+                && saved.getOrder() == 1 && saved.getJobApplicationId().equals(7L)));
+        assertEquals(2, next.getOrder());
     }
 
     @Test

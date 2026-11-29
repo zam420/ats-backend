@@ -18,7 +18,7 @@ import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/candidate/{candidateId}/evaluation")
+@RequestMapping("/api/evaluation/{candidateId}")
 @RequiredArgsConstructor
 @Validated
 @PreAuthorize("hasAuthority('jps')")
@@ -33,7 +33,8 @@ public class CandidateEvaluationController {
     @PostMapping("/rounds")
     public ApiResult<Boolean> addRound(@PathVariable @NotBlank String candidateId,
             @RequestBody @Valid CandidateEvaluationDto.AddRoundRequest request) {
-        service.addRound(candidateId, request.name(), request.description(), request.roundType(), request.interviewers());
+        service.addRound(candidateId, request.name(), request.description(), request.roundType(), request.interviewers(),
+                request.addAfterRoundId());
         return ApiResult.success(true);
     }
 

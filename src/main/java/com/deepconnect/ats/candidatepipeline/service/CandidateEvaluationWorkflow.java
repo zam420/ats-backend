@@ -131,6 +131,9 @@ public final class CandidateEvaluationWorkflow {
         if (current.getStatus() == CandidateEvaluationStatus.CONFLICTING_FEEDBACK) throw stale();
         current.setStatus(CandidateEvaluationStatus.CANCELLED);
         current.setStatusChangedAt(Instant.now());
+        if (rounds.stream().allMatch(round -> round.getStatus() == CandidateEvaluationStatus.CANCELLED)) {
+            application.setEvaluationDecision(CandidateEvaluationDecision.NO_HIRE);
+        }
         return current;
     }
 
@@ -190,22 +193,29 @@ public final class CandidateEvaluationWorkflow {
     }
 
     public static CandidateEvaluationRound addRound(JobApplication application, List<CandidateEvaluationRound> rounds,
-            String name, String description, EvaluationPlanRoundType type, List<String> interviewers) {
-        validateRounds(application, rounds);
+            String name, String description, EvaluationPlanRoundType type, List<String> interviewers, String addAfterRoundId) {
+        CandidateEvaluationRound current = currentRound(application, rounds);
         if (application.getEvaluationDecision() != null || name == null || name.isBlank()
-                || name.length() > 30 || (description != null && description.length() > 100) || type == null) {
+                || name.length() > 30 || (description != null && description.length() > 100) || type == null
+                || current == null || addAfterRoundId == null || addAfterRoundId.isBlank()) {
             throw stale();
         }
+        CandidateEvaluationRound selected = rounds.stream()
+                .filter(item -> addAfterRoundId.equals(item.getPublicId()))
+                .findFirst().orElseThrow(CandidateEvaluationWorkflow::stale);
+        if (selected.getOrder() < current.getOrder()) throw stale();
         List<String> checkedInterviewers = copyInterviewers(interviewers);
-        int maxOrder = rounds.stream().mapToInt(CandidateEvaluationRound::getOrder).max().orElse(-1);
+        int maxOrder = rounds.stream().mapToInt(CandidateEvaluationRound::getOrder).max().orElseThrow();
         if (maxOrder == Integer.MAX_VALUE) throw new InternalServerException("Too many candidate evaluation rounds");
         CandidateEvaluationRound round = new CandidateEvaluationRound();
         round.setJobApplicationId(application.getId());
-        round.setOrder(maxOrder + 1);
+        round.setOrder(selected.getOrder() + 1);
         round.setName(name.trim());
         round.setDescription(description);
         round.setRoundType(type);
         round.setInterviewers(checkedInterviewers);
+        rounds.stream().filter(item -> item.getOrder() > selected.getOrder())
+                .forEach(item -> item.setOrder(item.getOrder() + 1));
         return round;
     }
 

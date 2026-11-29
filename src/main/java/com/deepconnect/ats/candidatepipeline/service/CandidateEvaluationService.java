@@ -207,6 +207,7 @@ public class CandidateEvaluationService {
         Context context = lockContext(candidateId);
         ensureNoSubmittedFeedback(context, roundId);
         rounds.save(CandidateEvaluationWorkflow.cancel(context.application(), context.rounds(), roundId));
+        if (context.application().getEvaluationDecision() != null) applications.save(context.application());
     }
 
     private void ensureNoSubmittedFeedback(Context context, String roundId) {
@@ -222,11 +223,11 @@ public class CandidateEvaluationService {
 
     @Transactional
     public void addRound(String candidateId, String name, String description,
-            EvaluationPlanRoundType type, List<String> interviewers) {
+            EvaluationPlanRoundType type, List<String> interviewers, String addAfterRoundId) {
         Context context = lockContext(candidateId);
         validateInterviewers(interviewers, context.job().getTenantId());
         rounds.save(CandidateEvaluationWorkflow.addRound(context.application(), context.rounds(), name, description,
-                type, interviewers));
+                type, interviewers, addAfterRoundId));
     }
 
     @Transactional
