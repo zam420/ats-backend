@@ -1,15 +1,28 @@
 package com.deepconnect.ats.candidate.service;
 
 import java.io.IOException;
+import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Base64;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
+import javax.xml.transform.OutputKeys;
+import javax.xml.transform.TransformerException;
+import javax.xml.transform.TransformerFactory;
+import javax.xml.transform.dom.DOMSource;
+import javax.xml.transform.stream.StreamResult;
+
+import org.apache.poi.hwpf.HWPFDocument;
+import org.apache.poi.hwpf.converter.WordToHtmlConverter;
+import org.apache.poi.hwpf.usermodel.PictureType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -104,6 +117,32 @@ public class CandidateApplicationService {
         } catch (IOException e) {
             log.error("Failed to access application resume", e);
             throw new InternalServerException("Failed to access application resume");
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public String resumeDocHtml(String candidateId) {
+        Resume resume = resume(candidateId);
+        if (!resume.path().getFileName().toString().endsWith(".doc")) {
+            throw new InternalServerException("Resume is not a DOC file");
+        }
+        try (var input = Files.newInputStream(resume.path()); var document = new HWPFDocument(input)) {
+            var html = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
+            var converter = new WordToHtmlConverter(html);
+            converter.setPicturesManager((bytes, type, name, width, height) -> {
+                if (type != PictureType.PNG && type != PictureType.JPEG
+                        && type != PictureType.GIF && type != PictureType.BMP) return "";
+                return "data:" + type.getMime() + ";base64," + Base64.getEncoder().encodeToString(bytes);
+            });
+            converter.processDocument(document);
+            var transformer = TransformerFactory.newInstance().newTransformer();
+            transformer.setOutputProperty(OutputKeys.METHOD, "html");
+            var result = new StringWriter();
+            transformer.transform(new DOMSource(html), new StreamResult(result));
+            return result.toString();
+        } catch (IOException | IllegalArgumentException | ParserConfigurationException | TransformerException e) {
+            log.error("Failed to preview application resume", e);
+            throw new InternalServerException("Failed to preview application resume");
         }
     }
 

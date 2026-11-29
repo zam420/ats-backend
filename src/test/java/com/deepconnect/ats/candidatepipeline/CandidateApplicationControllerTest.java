@@ -48,6 +48,18 @@ class CandidateApplicationControllerTest {
     }
 
     @Test
+    void docPreviewUsesCandidateServiceAndIsNotCached() throws Exception {
+        var service = mock(CandidateApplicationService.class);
+        when(service.resumeDocHtml("candidate")).thenReturn("<p><b>Resume</b></p>");
+        var mvc = MockMvcBuilders.standaloneSetup(new CandidateApplicationController(service)).build();
+        mvc.perform(get("/api/candidate/candidate/resume/doc-preview"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result").value("<p><b>Resume</b></p>"))
+                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")));
+        verify(service).resumeDocHtml("candidate");
+    }
+
+    @Test
     void moveAndRejectUseSingularCandidatePath() throws Exception {
         var service = mock(CandidatePipelineService.class);
         var mapper = new ObjectMapper().setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);

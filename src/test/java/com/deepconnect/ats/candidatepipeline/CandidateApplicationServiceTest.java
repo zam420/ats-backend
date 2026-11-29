@@ -95,9 +95,36 @@ class CandidateApplicationServiceTest {
         round.setInterviewers(List.of("other"));
         assertThrows(CustomException.class, () -> service.get("candidate"));
         assertThrows(CustomException.class, () -> service.resume("candidate"));
+        assertThrows(CustomException.class, () -> service.resumeDocHtml("candidate"));
         var foreign = new LoggedInUserDetails(3L, 1L, "interviewer", "user@example.com", "user", false, false, authorities);
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(foreign, null, authorities));
         assertThrows(CustomException.class, () -> service.get("candidate"));
+    }
+
+    @Test
+    void docPreviewRejectsOtherFormatsAndMalformedDocuments() throws Exception {
+        var folder = Files.createDirectory(root.resolve("job-applications"));
+        Files.write(folder.resolve("12345678-1234-1234-1234-123456789abc.pdf"), new byte[] {1});
+        application.setResumePath("job-applications/12345678-1234-1234-1234-123456789abc.pdf");
+        assertThrows(InternalServerException.class, () -> service.resumeDocHtml("candidate"));
+        Files.write(folder.resolve("12345678-1234-1234-1234-123456789abc.doc"), new byte[] {1});
+        application.setResumePath("job-applications/12345678-1234-1234-1234-123456789abc.doc");
+        assertThrows(InternalServerException.class, () -> service.resumeDocHtml("candidate"));
+    }
+
+    @Test
+    void docPreviewPreservesDocumentFormatting() throws Exception {
+        var folder = Files.createDirectory(root.resolve("job-applications"));
+        // Apache POI's Apache-2.0 test fixture: test-data/document/SampleDoc.doc.
+        try (var fixture = getClass().getResourceAsStream("/candidate/formatting.doc")) {
+            assertNotNull(fixture);
+            Files.copy(fixture, folder.resolve("12345678-1234-1234-1234-123456789abc.doc"));
+        }
+        application.setResumePath("job-applications/12345678-1234-1234-1234-123456789abc.doc");
+        String html = service.resumeDocHtml("candidate");
+        assertTrue(html.contains("This is page two"));
+        assertTrue(html.contains("font-size:16pt"));
+        assertTrue(html.contains("color:#548dd4"));
     }
 
     @Test

@@ -56,4 +56,11 @@ public class CandidateApplicationController {
             .header("X-Content-Type-Options", "nosniff")
             .body(new FileSystemResource(resume.path()));
     }
+
+    @GetMapping("/{candidateId}/resume/doc-preview")
+    @PreAuthorize("hasAnyAuthority('jps','itvs')")
+    public ResponseEntity<ApiResult<String>> resumeDocPreview(@PathVariable @NotBlank String candidateId) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(ApiResult.success(candidateApplicationService.resumeDocHtml(candidateId)));
+    }
 }
