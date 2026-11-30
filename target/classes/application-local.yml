@@ -9,19 +9,19 @@
       ddl-auto: update
 
   mail:
-    host: smtp.titan.email
+    host: sh00063.hostgator.com
     port: 465
     username: no-reply@fsworkpaper.ai
-    password: Fee!$ph3r3
+    password: fee!$ph3r3
     properties:
       mail:
         debug: true
         smtp:
           auth: true
-          host: smtp.titan.email
+          host: sh00063.hostgator.com
           port: 465
           starttls:
             enable: true
           ssl:
             enable: true
-            trust: smtp.titan.email
+            trust: sh00063.hostgator.com

@@ -111,7 +111,7 @@ public class UserService {
         user.setDeactivated(true);
         user.setTenantId(TenantType.PUBLIC.getValue());
         user = userRepository.save(user);
-        userRoleService.addUserToRole(RoleType.CANDIDATE, user.getId());
+        userRoleService.addUserToRole(RoleType.CANDIDATE, user.getId(), user.getPublicId());
 
         try{
             //this.sendActivationEmail(email, user.getActivationCode());//TODO: enable this
@@ -137,7 +137,7 @@ public class UserService {
             newUser.setActivationDateTime(LocalDateTime.now());
             newUser.setTenantId(TenantType.PUBLIC.getValue());
             newUser = userRepository.saveAndFlush(newUser);
-            userRoleService.addUserToRole(RoleType.CANDIDATE, newUser.getId());
+            userRoleService.addUserToRole(RoleType.CANDIDATE, newUser.getId(), newUser.getPublicId());
             return newUser;
         });
 

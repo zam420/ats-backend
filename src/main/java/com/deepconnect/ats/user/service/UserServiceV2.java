@@ -16,6 +16,7 @@ import com.deepconnect.ats.common.exception.UnauthorizedException;
 import com.deepconnect.ats.common.model.OperatableBaseWithTenantEntity;
 import com.deepconnect.ats.common.exception.CustomException;
 import com.deepconnect.ats.common.security.PasswordEncoderService;
+import com.deepconnect.ats.common.security.PublicIdGenerator;
 import com.deepconnect.ats.notification.repo.NotificationRepository;
 import com.deepconnect.ats.user.dto.UserSummary;
 import com.deepconnect.ats.user.model.*;
@@ -26,7 +27,6 @@ import com.deepconnect.ats.tenant.enums.TenantType;
 import com.deepconnect.ats.rbac.repo.UserRoleRepository;
 import com.deepconnect.ats.rbac.repo.RolePermissionRepository;
 import com.deepconnect.ats.rbac.service.UserRoleService;
-import com.deepconnect.ats.screeningquestionsform.model.ScreeningQuestionsForm;
 import com.deepconnect.ats.auth.service.AuthService;
 
 import lombok.RequiredArgsConstructor;
@@ -99,10 +99,10 @@ public class UserServiceV2 {
         user.setDeactivated(true);
         user.setTenantId(TenantType.PUBLIC.getValue());
         user = userRepository.save(user);
-        userRoleService.addUserToRole(RoleType.CANDIDATE, user.getId());
+        userRoleService.addUserToRole(RoleType.CANDIDATE, user.getId(), user.getPublicId());
 
         try{
-            //this.sendActivationEmail(email, user.getActivationCode());//TODO: enable this
+            this.sendActivationEmail(email, user.getActivationCode());//TODO: enable this
             log.info("Email sent successfully!");
         } catch (Exception ex) {
             log.error(ex.getMessage() + ex.getStackTrace().toString());
@@ -125,7 +125,7 @@ public class UserServiceV2 {
             newUser.setActivationDateTime(LocalDateTime.now());
             newUser.setTenantId(TenantType.PUBLIC.getValue());
             newUser = userRepository.saveAndFlush(newUser);
-            userRoleService.addUserToRole(RoleType.CANDIDATE, newUser.getId());
+            userRoleService.addUserToRole(RoleType.CANDIDATE, newUser.getId(), newUser.getPublicId());
             return newUser;
         });
 

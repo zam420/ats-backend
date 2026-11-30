@@ -25,12 +25,13 @@ public class UserRoleService {
         return userRoleRepository.existsByUserIdAndRoleCode(userId, roleType.getCode());
     }
 
-    public boolean addUserToRole(RoleType roleType, Long userId) {
+    public boolean addUserToRole(RoleType roleType, Long userId, String userPublicId) {
         Role role = roleService.findByCode(roleType.getCode()).orElseThrow(() -> new InternalServerException("Role not found " + roleType.getCode()));
         UserRole userRole = new UserRole();
         userRole.setUserId(userId);
         userRole.setRoleId(role.getId());
         userRole.setRoleCode(role.getCode());
+        userRole.setUserPublicId(userPublicId);
         userRoleRepository.saveAndFlush(userRole);
         return true;
     }
