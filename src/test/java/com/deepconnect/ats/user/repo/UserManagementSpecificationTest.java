@@ -130,7 +130,7 @@ class UserManagementSpecificationTest {
         Map<String, List<String>> expected = Map.of(
                 "name", List.of("Alice", "Bob", "Cathy", "Dan"),
                 "email", List.of("Alice", "Bob", "Cathy", "Dan"),
-                "roles", List.of("Dan", "Bob", "Cathy", "Alice"),
+                "role", List.of("Dan", "Bob", "Cathy", "Alice"),
                 "user_status", List.of("Alice", "Dan", "Bob", "Cathy"),
                 "join_date", List.of("Alice", "Bob", "Cathy", "Dan"));
         expected.forEach((field, ascending) -> {

@@ -209,7 +209,7 @@ class UserManagementTenantTest {
         request.setId("userpublicid");
         request.setFirstName(" Mary Ann ");
         request.setLastName(" Van Buren ");
-        request.setRole("hm");
+        request.setRole(RoleType.HIRING_MANAGER);
         serviceV2.update(request);
         assertEquals("Mary Ann", user.getFirstName());
         assertEquals("Van Buren", user.getLastName());
@@ -230,9 +230,9 @@ class UserManagementTenantTest {
         when(users.findRoleCodesByUserId(42L)).thenReturn(List.of("rec"));
         var request = new UpdateUserReq();
         request.setId("userpublicid");
-        request.setRole("rec");
+        request.setRole(RoleType.RECRUITER);
         assertThrows(AccessDeniedException.class, () -> serviceV2.update(request));
-        request.setRole("sa");
+        request.setRole(RoleType.SYSTEM_ADMIN);
         assertThrows(AccessDeniedException.class, () -> serviceV2.update(request));
         request.setRole(null);
         assertThrows(AccessDeniedException.class, () -> serviceV2.update(request));
@@ -355,7 +355,7 @@ class UserManagementTenantTest {
         user.setLocked(true);
         user.setLockReason("Policy review");
         user.setInvitationTokenHash("pending");
-        var userJson = mapper.valueToTree(UserRes.from(user, ("rec")));
+        var userJson = mapper.valueToTree(UserRes.from(user, RoleType.RECRUITER));
         assertEquals("public-user", userJson.get("id").asText());
         assertFalse(userJson.has("public_id"));
         assertFalse(userJson.has("status"));
@@ -364,7 +364,7 @@ class UserManagementTenantTest {
         assertTrue(userJson.get("invitation_pending").asBoolean());
         assertEquals("Policy review", userJson.get("lock_reason").asText());
         user.setLocked(false);
-        assertTrue(mapper.valueToTree(UserRes.from(user, "rec")).get("lock_reason").isNull());
+        assertTrue(mapper.valueToTree(UserRes.from(user, RoleType.RECRUITER)).get("lock_reason").isNull());
         Tenant tenant = new Tenant();
         tenant.setId(20L);
         tenant.setPublicId("public-tenant");
@@ -376,7 +376,7 @@ class UserManagementTenantTest {
         var edit = mapper.readValue("{\"id\":\"public-user\",\"first_name\":\"Mary Ann\",\"last_name\":\"Van Buren\",\"roles\":[\"rec\"]}", UpdateUserReq.class);
         assertEquals("Mary Ann", edit.getFirstName());
         assertEquals("Van Buren", edit.getLastName());
-        var invitation = mapper.readValue("{\"first_name\":\"Jane\",\"last_name\":\"Doe\",\"email\":\"jane@example.com\",\"role\":\"rec\",\"tenant_id\":\"public-tenant\"}", InviteUserReq.class);
+        var invitation = mapper.readValue("{\"first_name\":\"Jane\",\"last_name\":\"Doe\",\"email\":\"jane@example.com\",\"role\":\"RECRUITER\",\"tenant_id\":\"public-tenant\"}", InviteUserReq.class);
         assertEquals("public-tenant", invitation.getTenantId());
     }
 

@@ -52,6 +52,12 @@ public class EnumsResService {
                 .collect(Collectors.toList());
     }
 
+    public <T extends LocalizedBaseExtendedEnum> List<EnumsExtendedRes> from(List<T> values) {
+        return values.stream()
+                .map(this::from)
+                .collect(Collectors.toList());
+    }
+
     public <T extends LocalizedBaseEnum> T resolve(Integer id, T[] values) {
         if (id == null) {
             return null;

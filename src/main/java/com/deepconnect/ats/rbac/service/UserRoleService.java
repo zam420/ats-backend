@@ -26,7 +26,7 @@ public class UserRoleService {
     }
 
     public boolean addUserToRole(RoleType roleType, Long userId, String userPublicId) {
-        Role role = roleService.findByCode(roleType.getCode()).orElseThrow(() -> new InternalServerException("Role not found " + roleType.getCode()));
+        Role role = roleService.findByCode(roleType.getRoleCode()).orElseThrow(() -> new InternalServerException("Role not found " + roleType.getCode()));
         UserRole userRole = new UserRole();
         userRole.setUserId(userId);
         userRole.setRoleId(role.getId());

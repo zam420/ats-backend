@@ -21,7 +21,7 @@ import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 
 public final class UserManagementSpecification {
-    private static final Set<String> SORT_FIELDS = Set.of("name", "email", "roles", "user_status", "join_date");
+    private static final Set<String> SORT_FIELDS = Set.of("name", "email", "role", "user_status", "join_date");
     private static final Set<String> STATUSES = Set.of("active", "inactive", "invitation_pending", "locked");
     private static final Set<String> ROLES = Set.of("sa", "hra", "rec", "hm", "itv", "cdt");
 
@@ -50,7 +50,7 @@ public final class UserManagementSpecification {
                 predicates.add(cb.isTrue(root.get("locked")));
             }
             if (!isSystemAdmin) {
-                predicates.add(cb.not(roleExists(root, query.subquery(Long.class), cb, RoleType.SYSTEM_ADMIN.getCode())));
+                predicates.add(cb.not(roleExists(root, query.subquery(Long.class), cb, RoleType.SYSTEM_ADMIN.getRoleCode())));
             }
             Expression<String> name = cb.trim(cb.concat(
                     cb.concat(cb.coalesce(root.get("firstName"), ""), " "),
@@ -72,7 +72,7 @@ public final class UserManagementSpecification {
                 Expression<?> sortValue = switch (sort) {
                     case "name" -> cb.lower(name);
                     case "email" -> cb.lower(root.get("email"));
-                    case "roles" -> roleName(root, query.subquery(String.class), cb);
+                    case "role" -> roleName(root, query.subquery(String.class), cb);
                     case "user_status" -> status;
                     case "join_date" -> root.get("joinDate");
                     default -> throw new IllegalStateException("Validated sort field was not handled");

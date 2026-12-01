@@ -6,6 +6,8 @@ import org.springframework.beans.factory.annotation.Value;
 import com.deepconnect.ats.auth.dto.LoggedInUserDetails;
 import com.deepconnect.ats.auth.dto.RolesPermissionsPair;
 import com.deepconnect.ats.auth.service.AuthService;
+import com.deepconnect.ats.common.dto.EnumsExtendedRes;
+import com.deepconnect.ats.common.dto.TemplateFiltersRes;
 import com.deepconnect.ats.dto.ApiResult;
 import com.deepconnect.ats.dto.AtsPageRsp;
 import com.deepconnect.ats.user.dto.LockUserReq;
@@ -38,6 +40,12 @@ public class UserController {
 
     @Value("${jwt.authoritiesRolePrefix}")
     private String authoritiesRolePrefix;
+
+    @PreAuthorize("hasAuthority('aus')")
+    @GetMapping("/filters")
+    public ApiResult<List<EnumsExtendedRes>> getFilters() throws Exception {
+        return ApiResult.success(userServiceV2.getFilters());
+    }
     
     @PreAuthorize("hasAuthority('aus')")
     @GetMapping("/getUserInfo")

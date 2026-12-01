@@ -1,8 +1,10 @@
 package com.deepconnect.ats.user.service;
 
 import com.deepconnect.ats.auth.dto.ForgotPasswordReq;
+import com.deepconnect.ats.auth.dto.LoggedInUserDetails;
 import com.deepconnect.ats.auth.dto.ResetPasswordReq;
 import com.deepconnect.ats.auth.service.RefreshTokenService;
+import com.deepconnect.ats.common.dto.EnumsExtendedRes;
 import com.deepconnect.ats.common.email.EmailContent;
 import com.deepconnect.ats.common.email.EmailLocalizationService;
 import com.deepconnect.ats.common.email.EmailService;
@@ -17,6 +19,7 @@ import com.deepconnect.ats.common.exception.EmailSendException;
 import com.deepconnect.ats.common.exception.InternalServerException;
 import com.deepconnect.ats.common.security.ActivationCodeGenerator;
 import com.deepconnect.ats.common.security.PasswordEncoderService;
+import com.deepconnect.ats.common.service.EnumsResService;
 import com.deepconnect.ats.common.utils.StringUtils;
 import com.deepconnect.ats.dto.AtsPageQuery;
 import com.deepconnect.ats.dto.AtsPageRsp;
@@ -76,10 +79,15 @@ public class UserServiceV2 {
     private final EmailLocalizationService emailLocalizationService;
     private final EmailService emailService;
     private final UserRoleService userRoleService;
+    private final EnumsResService enumsResService;
 
     private final UserRepository userRepository;
     private final UserRoleRepository userRoleRepository;
     private final TenantRepository tenantRepository;
+
+    public List<EnumsExtendedRes> getFilters() {
+        return enumsResService.from(this.getAccessibleRoles());
+    }
 
     public User getBasicUserObjectForCreation(String email, String firstName, String lastName) {
         firstName = firstName.trim();
@@ -111,38 +119,22 @@ public class UserServiceV2 {
 
         assertManagedUser(user);
         
-        if (req.getRole() != null) {
-            var actor = AuthService.getLoggedInUser();
-            String code = req.getRole();
-            if (code == null || !Set.of("hra", "rec", "hm", "itv").contains(code)
-                    && !("sa".equals(code) && actor.hasPermission(PermissionType.TENANT_SYSTEM_ADMIN))) {
-                throw new AccessDeniedException("Role cannot be assigned");
-            }
+        List<RoleType> accessibleRoles = this.getAccessibleRoles();
+        if (!accessibleRoles.contains(req.getRole())) {
+            throw new AccessDeniedException("Role cannot be assigned");
         }
     
         user.setFirstName(req.getFirstName().trim());
         user.setLastName(req.getLastName().trim());
 
         User savedUser = userRepository.save(user);
-
-        if (req.getRole() != null) {
-            userRoleRepository.deleteByUserId(savedUser.getId());
-            userRoleRepository.flush();
-            String code = req.getRole();
-            RoleType role = switch (code) {
-                case "sa" -> RoleType.SYSTEM_ADMIN;
-                case "hra" -> RoleType.HR_ADMIN;
-                case "rec" -> RoleType.RECRUITER;
-                case "hm" -> RoleType.HIRING_MANAGER;
-                case "itv" -> RoleType.INTERVIEWER;
-                default -> throw new IllegalStateException("Unsupported role");
-            };
-            userRoleService.addUserToRole(role, savedUser.getId(), savedUser.getPublicId());
-        }
+        
+        userRoleRepository.deleteByUserId(savedUser.getId());
+        userRoleRepository.flush();
+        userRoleService.addUserToRole(req.getRole(), savedUser.getId(), savedUser.getPublicId());
 
         return savedUser.getPublicId();
     }
-
 
     /**
      * Generates a password reset code and emails it. Unknown emails are ignored silently so the
@@ -254,20 +246,6 @@ public class UserServiceV2 {
         userRepository.save(user);
     }
 
-    private void assertManagedUser(User user) {
-        var caller = AuthService.getLoggedInUser();
-        var tenant = tenantRepository.findByDeactivatedFalseAndId(user.getTenantId())
-                .orElseThrow(() -> new AccessDeniedException("User is outside the permitted management scope"));
-        if (tenant.getType() == TenantType.PUBLIC) {
-            throw new AccessDeniedException("User is outside the permitted management scope");
-        }
-        if (!caller.hasPermission(PermissionType.TENANT_SYSTEM_ADMIN)
-                && (!java.util.Objects.equals(caller.getTenantId(), user.getTenantId())
-                    || userRepository.findRoleCodesByUserId(user.getId()).contains("sa"))) {
-            throw new AccessDeniedException("User is outside the permitted management scope");
-        }
-    }
-
     @Transactional(readOnly = true)
     public AtsPageRsp<UserRes> findAll(AtsPageQuery query, String tenantPublicId, Integer deactivated) {
         return findManagedUsers(query, tenantPublicId, deactivated, false);
@@ -306,10 +284,10 @@ public class UserServiceV2 {
                 UserManagementSpecification.create(tenantId, deactivatedFilter, lockedOnly, isSystemAdmin, filters),
                 PageRequest.of(pageNumber, pageSize));
         Set<Long> userIds = page.getContent().stream().map(User::getId).collect(Collectors.toSet());
-        Map<Long, String> roleCodeByUserId = new HashMap<>();
+        Map<Long, RoleType> roleCodeByUserId = new HashMap<>();
         if (!userIds.isEmpty()) {
             for (Object[] row : userRepository.findRoleCodesByUserIdIn(userIds)) {
-                roleCodeByUserId.putIfAbsent((Long) row[0], (String) row[1]);
+                roleCodeByUserId.putIfAbsent((Long) row[0], RoleType.fromRoleCode((String) row[1]));
             }
         }
         return AtsPageRsp.of(page.map(user -> UserRes.from(user, roleCodeByUserId.get(user.getId()))));
@@ -374,5 +352,33 @@ public class UserServiceV2 {
                 .collect(Collectors.toList());
     }
 
+    private void assertManagedUser(User user) {
+        var caller = AuthService.getLoggedInUser();
+        var tenant = tenantRepository.findByDeactivatedFalseAndId(user.getTenantId())
+                .orElseThrow(() -> new AccessDeniedException("User is outside the permitted management scope"));
+        if (tenant.getType() == TenantType.PUBLIC) {
+            throw new AccessDeniedException("User is outside the permitted management scope");
+        }
+        if (!caller.hasPermission(PermissionType.TENANT_SYSTEM_ADMIN)
+                && (!java.util.Objects.equals(caller.getTenantId(), user.getTenantId())
+                    || userRepository.findRoleCodesByUserId(user.getId()).contains("sa"))) {
+            throw new AccessDeniedException("User is outside the permitted management scope");
+        }
+    }
+
+    public List<RoleType> getAccessibleRoles() {
+        LoggedInUserDetails actor = AuthService.getLoggedInUser();
+        List<RoleType> targetRoles = new ArrayList<>();
+        for (RoleType role : RoleType.values()) {
+            if (role.getIsTenantRole()) {
+                targetRoles.add(role);
+            }
+            else if (!role.getIsCandidateRole()
+            && actor.hasPermission(PermissionType.TENANT_SYSTEM_ADMIN)) {
+                targetRoles.add(role);
+            }
+        }
+        return targetRoles;
+    }
     
 }

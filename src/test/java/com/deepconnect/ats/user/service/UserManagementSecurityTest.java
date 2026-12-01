@@ -23,6 +23,8 @@ import com.deepconnect.ats.auth.controller.AuthController;
 import com.deepconnect.ats.auth.service.AuthService;
 import com.deepconnect.ats.auth.service.RegisterCandidateService;
 import com.deepconnect.ats.auth.service.RegisterTenantUserService;
+import com.deepconnect.ats.rbac.enums.RoleType;
+import com.deepconnect.ats.rbac.model.Role;
 import com.deepconnect.ats.tenant.controller.TenantController;
 import com.deepconnect.ats.tenant.service.TenantService;
 import com.deepconnect.ats.user.controller.UserController;
@@ -62,9 +64,9 @@ class UserManagementSecurityTest {
             var controller = context.getBean(UserController.class);
             var authController = context.getBean(AuthController.class);
             var tenantController = context.getBean(TenantController.class);
-            var request = new InviteUserReq("Jane", "Doe", "jane@example.com", "rec", null);
+            var request = new InviteUserReq("Jane", "Doe", "jane@example.com", RoleType.RECRUITER, null);
             SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
-                    "user", null, List.of(new SimpleGrantedAuthority("ROLE_rec"))));
+                    "user", null, List.of(new SimpleGrantedAuthority("ROLE_RECRUITER"))));
             assertThrows(AccessDeniedException.class, () -> authController.invite(request));
             assertThrows(AccessDeniedException.class, () -> authController.resendInvitation("user"));
             assertThrows(AccessDeniedException.class, () -> controller.update(null));

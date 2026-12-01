@@ -47,6 +47,7 @@ import com.deepconnect.ats.common.email.EmailContent;
 import com.deepconnect.ats.common.email.EmailLocalizationService;
 import com.deepconnect.ats.common.enums.EmailType;
 import com.deepconnect.ats.common.security.PasswordEncoderService;
+import com.deepconnect.ats.rbac.enums.RoleType;
 import com.deepconnect.ats.rbac.service.UserRoleService;
 import com.deepconnect.ats.tenant.enums.TenantType;
 import com.deepconnect.ats.tenant.model.Tenant;
@@ -96,7 +97,7 @@ class InvitationServiceTest {
             assertEquals(72L, variables.get("validHours"));
             return new EmailContent("Invitation", variables.get("invitationLink").toString());
         });
-        service.invite(new InviteUserReq("Jane", "Doe", "Jane@example.com", "rec", "other"));
+        service.invite(new InviteUserReq("Jane", "Doe", "Jane@example.com", RoleType.RECRUITER, "other"));
         var userCaptor = ArgumentCaptor.forClass(User.class);
         verify(users, atLeastOnce()).saveAndFlush(userCaptor.capture());
         User user = userCaptor.getValue();
@@ -155,7 +156,7 @@ class InvitationServiceTest {
         tenant.setType(TenantType.CLIENT);
         when(tenants.findByDeactivatedFalseAndId(10L)).thenReturn(Optional.of(tenant));
         var error = assertThrows(ResponseStatusException.class,
-                () -> service.invite(new InviteUserReq("Jane", "Doe", "jane@example.com", "sa", null)));
+                () -> service.invite(new InviteUserReq("Jane", "Doe", "jane@example.com", RoleType.SYSTEM_ADMIN, null)));
         assertEquals(HttpStatus.FORBIDDEN, error.getStatusCode());
         verify(users, never()).saveAndFlush(any());
         verifyNoInteractions(roles);
@@ -215,7 +216,7 @@ class InvitationServiceTest {
         when(tenants.findByDeactivatedFalseAndId(10L)).thenReturn(Optional.of(tenant));
         when(users.existsByEmailIgnoreCase("jane@example.com")).thenReturn(true);
         assertThrows(ResponseStatusException.class,
-                () -> service.invite(new InviteUserReq("Jane", "Doe", "Jane@example.com", "rec", null)));
+                () -> service.invite(new InviteUserReq("Jane", "Doe", "Jane@example.com", RoleType.RECRUITER, null)));
         verify(users, never()).saveAndFlush(any());
         verifyNoInteractions(mail);
     }
@@ -236,7 +237,7 @@ class InvitationServiceTest {
             return user;
         });
         when(emailLocalization.getEmailContent(any(), anyMap())).thenReturn(new EmailContent("Invitation", "Link"));
-        service.invite(new InviteUserReq("Jane", "Doe", "jane@example.com", "sa", "company"));
+        service.invite(new InviteUserReq("Jane", "Doe", "jane@example.com", RoleType.SYSTEM_ADMIN, "company"));
         var user = ArgumentCaptor.forClass(User.class);
         verify(users, atLeastOnce()).saveAndFlush(user.capture());
         assertEquals(20L, user.getValue().getTenantId());

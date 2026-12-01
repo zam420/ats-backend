@@ -1,8 +1,9 @@
 package com.deepconnect.ats.user.dto;
 
 import lombok.Data;
-
+import com.deepconnect.ats.rbac.enums.RoleType;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import org.hibernate.validator.constraints.Length;
 
 @Data
@@ -18,8 +19,7 @@ public class UpdateUserReq {
     @Length(min = 2, max = 50, message = "{field.user.lastName}{validation.length}")
     private String lastName;
 
-    @NotBlank(message = "{field.user.role}{validation.notBlank}")
-    @Length(min = 2, max = 8, message = "{field.user.role}{validation.length}")
-    private String role;
+    @NotNull(message = "{field.user.role}{validation.notBlank}")
+    private RoleType role;
 
 }

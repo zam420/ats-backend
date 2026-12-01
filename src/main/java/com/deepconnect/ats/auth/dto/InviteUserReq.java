@@ -1,6 +1,8 @@
 package com.deepconnect.ats.auth.dto;
 
 import org.hibernate.validator.constraints.Length;
+import jakarta.validation.constraints.NotNull;
+import com.deepconnect.ats.rbac.enums.RoleType;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -24,9 +26,8 @@ public class InviteUserReq {
     @Length(min = 7, max = 50, message = "{field.user.email}{validation.length}")
     private String email;
 
-    @NotBlank(message = "{field.user.role}{validation.notBlank}")
-    @Length(max = 8, message = "{field.user.role}{validation.lengthMax}")
-    private String role;
+    @NotNull(message = "{field.user.role}{validation.notBlank}")
+    private RoleType role;
 
     private String tenantId;
     

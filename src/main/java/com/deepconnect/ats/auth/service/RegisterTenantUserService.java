@@ -6,10 +6,12 @@ import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -65,23 +67,15 @@ public class RegisterTenantUserService {
         LoggedInUserDetails actor = AuthService.getLoggedInUser();
         Long tenantId = resolveTenant(actor, request.getTenantId());
         user.setTenantId(tenantId);
-        String code = request.getRole().trim();
-        if (!TENANT_ROLES.contains(code) && !("sa".equals(code) && actor.hasPermission(PermissionType.TENANT_SYSTEM_ADMIN))) {
-            throw new InternalServerException(String.format("Invalid role: User: %s, Role: %s", AuthService.getLoggedInUser().getPublicId(), code));
+        List<RoleType> accessibleRoles = userService.getAccessibleRoles();
+        if (!accessibleRoles.contains(request.getRole())) {
+            throw new AccessDeniedException("Role cannot be assigned");
         }
         String token = InvitationTokenGenerator.generate(frontendBaseUrl);
         user.setInvitationTokenHash(hash(token));
         user.setInvitationExpiresAt(LocalDateTime.now(ZoneOffset.UTC).plusHours(INVITATION_VALID_HOURS));
         userRepo.saveAndFlush(user);
-        RoleType role = switch (code) {
-            case "sa" -> RoleType.SYSTEM_ADMIN;
-            case "hra" -> RoleType.HR_ADMIN;
-            case "rec" -> RoleType.RECRUITER;
-            case "hm" -> RoleType.HIRING_MANAGER;
-            case "itv" -> RoleType.INTERVIEWER;
-            default -> throw new InternalServerException(String.format("Invalid role: User: %s, Role: %s", AuthService.getLoggedInUser().getPublicId(), code));
-        };
-        roleRepo.addUserToRole(role, user.getId(), user.getPublicId());
+        roleRepo.addUserToRole(request.getRole(), user.getId(), user.getPublicId());
         try{
             this.sendInvitationEmail(user.getEmail(), token);
         } catch (Exception ex) {
