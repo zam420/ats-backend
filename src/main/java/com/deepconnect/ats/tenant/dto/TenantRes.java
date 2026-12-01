@@ -7,17 +7,18 @@ import java.util.List;
 import com.deepconnect.ats.tenant.model.Tenant;
 
 @Data
-public class TenantRes {
-    private String id;
-    private String name;
+public class TenantRes extends TenantResBase {
+
     private String description;
     private boolean hasLogo;
     private String ownerId;
+
+    private TenantRes(Tenant entity) {
+        super(entity);
+    }
     
     public static TenantRes from(Tenant entity) {
-        TenantRes res = new TenantRes();
-        res.setId(entity.getPublicId());
-        res.setName(entity.getName());
+        TenantRes res = new TenantRes(entity);
         res.setDescription(entity.getDescription());
         res.setHasLogo(entity.getLogoPath() != null);
         res.setOwnerId(entity.getOwnerPublicId());
@@ -27,4 +28,5 @@ public class TenantRes {
     public static List<TenantRes> fromList(List<Tenant> entities) {
         return entities.stream().map(TenantRes::from).toList();
     }
+
 }

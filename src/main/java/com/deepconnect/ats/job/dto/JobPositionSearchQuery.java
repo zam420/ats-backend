@@ -6,6 +6,7 @@ import com.deepconnect.ats.job.enums.JobPostedDateType;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Min;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -23,6 +24,10 @@ public class JobPositionSearchQuery extends AtsPageQuery {
     private List<@NotNull Integer> experienceLevelTypes;
     private List<@NotNull Integer> jobStatuses;
     private Integer jobPostedDateType;
+    @Min(0)
+    private Long applicationCount;
+    @Size(max = 101)
+    private String ownerName;
     @Size(max = 12)
     private String companyId;
 

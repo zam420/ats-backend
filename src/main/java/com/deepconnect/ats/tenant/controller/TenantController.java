@@ -14,6 +14,7 @@ import com.deepconnect.ats.dto.AtsPageRsp;
 import com.deepconnect.ats.tenant.dto.TenantDetailsRes;
 import com.deepconnect.ats.tenant.dto.TenantReq;
 import com.deepconnect.ats.tenant.dto.TenantRes;
+import com.deepconnect.ats.tenant.dto.TenantResBase;
 
 import java.util.Collections;
 import java.util.List;
@@ -131,7 +132,7 @@ public class TenantController {
      */
     @PreAuthorize("hasAuthority('clns')")
     @GetMapping("/list")
-    public ApiResult<List<TenantRes>> findAllAsList() {
+    public ApiResult<List<TenantResBase>> findAllAsList() {
         return ApiResult.success(tenantService.findAllAsList());
     }
 

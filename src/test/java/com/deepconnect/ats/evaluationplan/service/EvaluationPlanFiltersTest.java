@@ -14,14 +14,14 @@ import com.deepconnect.ats.common.service.LocalizationService;
 import com.deepconnect.ats.evaluationplan.repo.EvaluationPlanRepository;
 import com.deepconnect.ats.evaluationplan.repo.EvaluationPlanRoundRepository;
 import com.deepconnect.ats.evaluationplan.repo.EvaluationPlanShareRepository;
-import com.deepconnect.ats.user.dto.UserSummary;
+import com.deepconnect.ats.user.dto.UserSummaryRes;
 import com.deepconnect.ats.user.service.UserServiceV2;
 
 class EvaluationPlanFiltersTest {
     @Test
     void filtersContainEvaluationRoundTypesAndActiveUsers() {
         UserServiceV2 users = mock(UserServiceV2.class);
-        UserSummary user = UserSummary.builder().id("user1").name("User").email("user@example.com").build();
+        UserSummaryRes user = UserSummaryRes.builder().id("user1").name("User").email("user@example.com").build();
         when(users.findActiveUsersForTenant()).thenReturn(List.of(user));
         EvaluationPlanService service = new EvaluationPlanService(
                 new EnumsResService(mock(LocalizationService.class)), users,

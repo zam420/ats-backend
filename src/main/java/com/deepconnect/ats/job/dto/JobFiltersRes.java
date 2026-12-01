@@ -12,7 +12,7 @@ import com.deepconnect.ats.screeningquestionsform.dto.ScreeningQuestionsFormRes;
 import com.deepconnect.ats.screeningquestionsform.dto.ScreeningQuestionsFormResMin;
 import com.deepconnect.ats.recruitmentpipeline.dto.RecruitmentPipelineRes;
 import com.deepconnect.ats.recruitmentpipeline.dto.RecruitmentPipelineResMin;
-import com.deepconnect.ats.user.dto.UserSummary;
+import com.deepconnect.ats.user.dto.UserSummaryRes;
 
 
 @Data
@@ -28,8 +28,8 @@ public class JobFiltersRes {
     private List<EvaluationPlanResMin> evaluationPlans;
     private List<RecruitmentPipelineResMin> recruitmentPipelines;
     private List<ScreeningQuestionsFormResMin> screeningQuestionsForms;
-    private List<UserSummary> recruiters;
-    private List<UserSummary> hiringManagers;
+    private List<UserSummaryRes> recruiters;
+    private List<UserSummaryRes> hiringManagers;
     private List<EnumsRes> jobPostedDateTypes;
     private List<EnumsExtendedRes> evaluationPlanRoundTypes;
     private List<EnumsExtendedRes> recruitmentPipelineRoundTypes;
@@ -45,8 +45,8 @@ public class JobFiltersRes {
         List<EvaluationPlanRes> evaluationPlans, 
         List<RecruitmentPipelineRes> recruitmentPipelines,
         List<ScreeningQuestionsFormRes> screeningQuestionsForms,
-        List<UserSummary> recruiters,
-        List<UserSummary> hiringManagers,
+        List<UserSummaryRes> recruiters,
+        List<UserSummaryRes> hiringManagers,
         List<EnumsExtendedRes> evaluationPlanRoundTypes,
         List<EnumsExtendedRes> recruitmentPipelineRoundTypes,
         List<EnumsExtendedRes> screeningQuestionTypes) 

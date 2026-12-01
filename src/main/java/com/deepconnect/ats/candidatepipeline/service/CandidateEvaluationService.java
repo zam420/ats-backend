@@ -37,7 +37,7 @@ import com.deepconnect.ats.jobapplication.repo.JobApplicationRepository;
 import com.deepconnect.ats.rbac.enums.PermissionType;
 import com.deepconnect.ats.recruitmentpipeline.enums.RecruitmentPipelineRoundType;
 import com.deepconnect.ats.user.repo.UserRepository;
-import com.deepconnect.ats.user.dto.UserSummary;
+import com.deepconnect.ats.user.dto.UserSummaryRes;
 
 import lombok.RequiredArgsConstructor;
 
@@ -66,9 +66,9 @@ public class CandidateEvaluationService {
         Set<String> candidateInterviewers = candidateRounds.stream()
                 .filter(round -> round.getInterviewers() != null)
                 .flatMap(round -> round.getInterviewers().stream()).collect(Collectors.toSet());
-        List<UserSummary> interviewers = users.findByTenantIdAndDeactivatedFalseAndLockedFalse(job.getTenantId())
+        List<UserSummaryRes> interviewers = users.findByTenantIdAndDeactivatedFalseAndLockedFalse(job.getTenantId())
                 .stream().filter(interviewer -> !assignmentOnly || candidateInterviewers.contains(interviewer.getPublicId()))
-                .map(UserSummary::from).toList();
+                .map(UserSummaryRes::from).toList();
         CandidateEvaluationRound current = active && application.getEvaluationDecision() == null
                 ? candidateRounds.stream().filter(round -> !round.getStatus().isTerminal())
                         .min(Comparator.comparing(CandidateEvaluationRound::getOrder)).orElse(null)

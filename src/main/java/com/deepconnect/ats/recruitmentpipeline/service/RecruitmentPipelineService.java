@@ -12,19 +12,15 @@ import com.deepconnect.ats.recruitmentpipeline.repo.RecruitmentPipelineRepositor
 import com.deepconnect.ats.recruitmentpipeline.repo.RecruitmentPipelineShareRepository;
 import com.deepconnect.ats.dto.AtsPageQuery;
 import com.deepconnect.ats.dto.AtsPageRsp;
-import com.deepconnect.ats.job.model.JobPosition;
-import com.deepconnect.ats.job.model.JobRecruitmentPipelineRound;
 import com.deepconnect.ats.recruitmentpipeline.dto.RecruitmentPipelineRes;
 import com.deepconnect.ats.recruitmentpipeline.dto.RecruitmentPipelineDetailsRes;
 import com.deepconnect.ats.recruitmentpipeline.model.RecruitmentPipelineRound;
-import com.deepconnect.ats.recruitmentpipeline.model.RecruitmentPipelineRoundBase;
 import com.deepconnect.ats.recruitmentpipeline.enums.RecruitmentPipelineRoundType;
 import com.deepconnect.ats.recruitmentpipeline.repo.RecruitmentPipelineRoundRepository;
 import com.deepconnect.ats.user.model.User;
 import com.deepconnect.ats.user.service.UserServiceV2;
 import com.deepconnect.ats.common.dto.TemplateFiltersRes;
 import com.deepconnect.ats.common.enums.AccessType;
-import com.deepconnect.ats.common.utils.HashMapUtils;
 import com.deepconnect.ats.common.utils.StringUtils;
 import com.deepconnect.ats.common.utils.Validation;
 import com.deepconnect.ats.recruitmentpipeline.model.RecruitmentPipelineShare;
@@ -39,9 +35,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -66,8 +60,8 @@ public class RecruitmentPipelineService {
         LoggedInUserDetails loggedInUser = AuthService.getLoggedInUser();
         plan.setModifiedByUserId(loggedInUser.getUserId());
         plan.setModifiedByUserPublicId(loggedInUser.getPublicId());
-        plan.setName(req.getName());
-        plan.setDescription(req.getDescription());
+        plan.setName(req.getName().trim());
+        plan.setDescription(req.getDescription().trim());
         plan.setIsPublicForTenant(isPublicForTenant);
         plan.setIsPublicForAll(isPublicForAll);
         if(sharedWithUsersChanged){
@@ -83,6 +77,12 @@ public class RecruitmentPipelineService {
             for (RecruitmentPipelineRound round : rounds) {
                 if(!StringUtils.hasText(round.getName())) {
                     round.setName(enumsResService.from(round.getRoundType()).getName());
+                }
+                else{
+                    round.setName(round.getName().trim());
+                }
+                if(StringUtils.hasText(round.getDescription())) {
+                    round.setDescription(round.getDescription().trim());
                 }
             }
             recruitmentPipelineRoundRepository.saveAll(rounds);
@@ -285,16 +285,6 @@ public class RecruitmentPipelineService {
     public AtsPageRsp<RecruitmentPipelineRes> findAllForPlanOwner(AtsPageQuery query) {
         LoggedInUserDetails loggedInUser = AuthService.getLoggedInUser();
         return this.getResponseFromPage(recruitmentPipelineRepository.findByDeactivatedFalseAndTenantIdAndOwnerId(loggedInUser.getTenantId(), loggedInUser.getUserId(), query.toPageable()));
-    }
-
-    /**
-     * Get all recruitment pipelines for logged in user's tenant. 
-     * Only accessible to Recruitment Pipeline Admins (permission code: rpa).
-     * @param query the pagination and status filter query
-     * @return a paginated response containing recruitment pipelines for the tenant
-     */
-    private AtsPageRsp<RecruitmentPipelineRes> findAllForTenant(AtsPageQuery query) {
-        return this.getResponseFromPage(recruitmentPipelineRepository.findByDeactivatedFalseAndTenantId(AuthService.getLoggedInTenantId(), query.toPageable()));
     }
 
     private void setAnotherUserAsOwner(RecruitmentPipeline recruitmentPipeline, AccessType loggedInUserAccessType, String ownerId) {

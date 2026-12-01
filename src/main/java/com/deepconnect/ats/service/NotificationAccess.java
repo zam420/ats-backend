@@ -1,4 +1,4 @@
-package com.deepconnect.ats.common.security;
+package com.deepconnect.ats.service;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

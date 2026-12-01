@@ -13,15 +13,19 @@ public enum CustomExceptionType {
     AUTH_INVALID_TOKEN("authInvalidToken"),
     AUTH_INVALID_API_KEY("authInvalidAPIKey"),
     AUTH_INVALID_ACTIVATION_CODE("authInvalidActivationCode"),
+    AUTH_INVALID_INVITATION_TOKEN("authInvalidInvitationToken"),
+    AUTH_EXPIRED_INVITATION_TOKEN("authExpiredInvitationToken"),
     AUTH_ACCOUNT_LOCKED("authAccountLocked"),
     AUTH_ACCOUNT_NOT_ACTIVATED("authAccountNotActivated"),
     AUTH_GOOGLE_LOGIN_FAILED("authGoogleLoginFailed"),
     AUTH_INVALID_RESET_CODE("authInvalidResetCode"),
     AUTH_RESET_EMAIL_FAILURE("authResetEmailFailure"),
+    ACCESS_DENIED("accessDenied"),
 
     REGISTER_USERNAME_IN_USE("registerUserNameInUse"),
     REGISTER_EMAIL_IN_USE("registerEmailInUse"),
     REGISTER_ACTIVATION_EMAIL_FAILURE("registerActivationEmailFailure"),
+    REGISTER_INVITATION_EMAIL_FAILURE("registerInvitationEmailFailure"),
 
     DUPLICATE_NAME("duplicateName"),
     DUPLICATE_NAME_WITHIN_TENANT("duplicateNameWithinTenant"),
@@ -39,6 +43,8 @@ public enum CustomExceptionType {
     VALIDATION_RANGE("validation.range"),
     VALIDATION_MUST_ADD("validation.mustAdd"),
     VALIDATION_MAX_SIZE("validation.maxSize"),
+    VALIDATION_LENGTH("validation.length"),
+    VALIDATION_LENGTH_MAX("validation.lengthMax"),
     ;
 
     private final String key;

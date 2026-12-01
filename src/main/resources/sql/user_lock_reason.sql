@@ -1,0 +1,1 @@
+ALTER TABLE rbac_user ADD COLUMN lock_reason VARCHAR(500) NULL;

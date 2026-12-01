@@ -6,17 +6,20 @@ import org.springframework.beans.factory.annotation.Value;
 import com.deepconnect.ats.auth.dto.LoggedInUserDetails;
 import com.deepconnect.ats.auth.dto.RolesPermissionsPair;
 import com.deepconnect.ats.auth.service.AuthService;
-import com.deepconnect.ats.common.exception.InternalServerException;
 import com.deepconnect.ats.dto.ApiResult;
-import com.deepconnect.ats.dto.AtsPageQuery;
 import com.deepconnect.ats.dto.AtsPageRsp;
-import com.deepconnect.ats.dto.ChangeUserStatusReq;
-import com.deepconnect.ats.user.dto.SaveUserReq;
+import com.deepconnect.ats.user.dto.LockUserReq;
+import com.deepconnect.ats.user.dto.UnlockUserReq;
+import com.deepconnect.ats.user.dto.UpdateUserReq;
 import com.deepconnect.ats.user.dto.UserInfoRsp;
-import com.deepconnect.ats.user.dto.UserSummary;
+import com.deepconnect.ats.user.dto.UserSummaryRes;
 import com.deepconnect.ats.user.model.User;
 import com.deepconnect.ats.user.service.UserService;
 import com.deepconnect.ats.user.service.UserServiceV2;
+import com.deepconnect.ats.user.dto.UserRes;
+import com.deepconnect.ats.user.dto.UserSearchQuery;
+
+import jakarta.validation.Valid;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -36,7 +39,7 @@ public class UserController {
     @Value("${jwt.authoritiesRolePrefix}")
     private String authoritiesRolePrefix;
     
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasAuthority('aus')")
     @GetMapping("/getUserInfo")
     public ApiResult<UserInfoRsp> getUserInfo() {
         LoggedInUserDetails userDetails = AuthService.getLoggedInUser();
@@ -53,89 +56,115 @@ public class UserController {
         return ApiResult.success(rsp);
     }
 
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasAuthority('aus')")
     @GetMapping("/listUserByRole")
-    public ApiResult<List<UserSummary>> listUserByRole(@RequestParam String role) {
+    public ApiResult<List<UserSummaryRes>> listUserByRole(@RequestParam String role) {
         return ApiResult.success(userService.listByRole(role));
-    }
-
-    @PreAuthorize("isAuthenticated()")
-    @PostMapping("/removeAllNotifications")
-    public ApiResult<Boolean> removeAllNotifications() {
-        Long userId = AuthService.getLoggedInUserId();
-        if (userId != null) {
-            userService.removeAllNotifications(userId);
-        }
-        return ApiResult.success(true);
-    }
-
-    @PreAuthorize("@notificationAccess.canAccess(#body)")
-    @PostMapping("/removeNotification")
-    public ApiResult<Boolean> removeNotification(@RequestBody Map<String, Object> body) {
-        Object idObj = body.get("id");
-        if (idObj != null) {
-            Long id = Long.valueOf(idObj.toString());
-            userService.removeNotificationById(id);
-        }
-        return ApiResult.success(true);
     }
 
     @PreAuthorize("hasAuthority('aus')")
     @GetMapping("/active")
-    public ApiResult<List<UserSummary>> findActiveUsersForTenant() {
+    public ApiResult<List<UserSummaryRes>> findActiveUsersForTenant() {
         return ApiResult.success(userServiceV2.findActiveUsersForTenant());
     }
 
-    @PreAuthorize("hasAnyRole('sa','hrd','proa','hrr','hrrc')")
-    @GetMapping("/listUser")
-    public ApiResult<AtsPageRsp<User>> listUser(AtsPageQuery query) {
-        return ApiResult.success(userService.listUsers(query));
+    @PreAuthorize("hasAuthority('aus')")
+    @GetMapping("/list/all")
+    public ApiResult<AtsPageRsp<UserRes>> list(UserSearchQuery query,
+            @RequestParam(name = "tenantId", required = false) String tenantId) {
+        return ApiResult.success(userServiceV2.findAll(query, tenantId, null));
     }
 
-    @PreAuthorize("isAuthenticated()")
-    @PostMapping("/saveUser")
-    public ApiResult<Map<String, Long>> saveUser(@RequestBody SaveUserReq req) {
-        Long id = userService.saveUser(req);
-        return ApiResult.success(Collections.singletonMap("id", id));
+    @PreAuthorize("hasAuthority('aus')")
+    @GetMapping("/list/inactive")
+    public ApiResult<AtsPageRsp<UserRes>> findInactive(UserSearchQuery query,
+            @RequestParam(name = "tenantId", required = false) String tenantId) {
+        return ApiResult.success(userServiceV2.findAll(query, tenantId, 1));
     }
 
-    @PreAuthorize("hasAnyRole('sa','hrd')")
-    @PostMapping("/changeUserStatus")
-    public ApiResult<Boolean> changeUserStatus(@RequestBody ChangeUserStatusReq req) {
-        if (req.getId() == null || req.getStatus() == null) {
-            throw new InternalServerException("Invalid parameters");
-        }
-        userService.changeStatus(req.getId(), req.getStatus());
+    @PreAuthorize("hasAuthority('aus')")
+    @GetMapping("/list/active")
+    public ApiResult<AtsPageRsp<UserRes>> findActive(UserSearchQuery query,
+            @RequestParam(name = "tenantId", required = false) String tenantId) {
+        return ApiResult.success(userServiceV2.findAll(query, tenantId, 0));
+    }
+
+    @PreAuthorize("hasAuthority('aus')")
+    @GetMapping("/list/locked")
+    public ApiResult<AtsPageRsp<UserRes>> findLocked(UserSearchQuery query,
+            @RequestParam(name = "tenantId", required = false) String tenantId) {
+        return ApiResult.success(userServiceV2.findLocked(query, tenantId));
+    }
+
+    @PreAuthorize("hasAuthority('ue')")
+    @PostMapping("/update")
+    public ApiResult<Map<String, String>> update(@RequestBody @Valid UpdateUserReq req) {
+        String publicId = userServiceV2.update(req);
+        return ApiResult.success(Collections.singletonMap("id", publicId));
+    }
+
+    @PreAuthorize("hasAuthority('ue')")
+    @PostMapping("/lock")
+    public ApiResult<Boolean> lockUser(@RequestBody @Valid LockUserReq req) {
+        userServiceV2.lockUser(req);
         return ApiResult.success(true);
     }
 
-    @PreAuthorize("hasAnyRole('sa','hrd','proa','hrr','hrrc')")
-    @GetMapping("/listInnerUser")
-    public ApiResult<List<UserSummary>> listInnerUser() {
-        return ApiResult.success(userService.listActiveUsers());
-    }
-
-    @PreAuthorize("isAuthenticated()")
-    @PostMapping("/saveUserSettings")
-    public ApiResult<Boolean> saveUserSettings(@RequestBody Map<String, Object> body) {
-        Long userId = AuthService.getLoggedInUserId();
-        if (userId == null) {
-            return ApiResult.fail(ApiResult.UNAUTHORIZED_CODE, "Unauthorized");
-        }
-        Integer type = (Integer) body.get("type");
-        @SuppressWarnings("unchecked")
-        Map<String, Object> settings = (Map<String, Object>) body.get("settings");
-        userService.saveUserSettings(userId, type, settings);
+    @PreAuthorize("hasAuthority('ue')")
+    @PostMapping("/unlock")
+    public ApiResult<Boolean> unlockUser(@RequestBody @Valid UnlockUserReq req) {
+        userServiceV2.unlockUser(req);
         return ApiResult.success(true);
     }
 
-    @PreAuthorize("isAuthenticated()")
-    @GetMapping("/getUserSettings")
-    public ApiResult<Map<String, Object>> getUserSettings(@RequestParam Integer type) {
-        Long userId = AuthService.getLoggedInUserId();
-        if (userId == null) {
-            return ApiResult.fail(ApiResult.UNAUTHORIZED_CODE, "Unauthorized");
-        }
-        return ApiResult.success(userService.getUserSettings(userId, type));
-    }
+    // @PreAuthorize("isAuthenticated()")
+    // @PostMapping("/removeAllNotifications")
+    // public ApiResult<Boolean> removeAllNotifications() {
+    //     Long userId = AuthService.getLoggedInUserId();
+    //     if (userId != null) {
+    //         userService.removeAllNotifications(userId);
+    //     }
+    //     return ApiResult.success(true);
+    // }
+
+    // @PreAuthorize("@notificationAccess.canAccess(#body)")
+    // @PostMapping("/removeNotification")
+    // public ApiResult<Boolean> removeNotification(@RequestBody Map<String, Object> body) {
+    //     Object idObj = body.get("id");
+    //     if (idObj != null) {
+    //         Long id = Long.valueOf(idObj.toString());
+    //         userService.removeNotificationById(id);
+    //     }
+    //     return ApiResult.success(true);
+    // }
+
+    // @PreAuthorize("hasAnyRole('sa','hrd','proa','hrr','hrrc')")
+    // @GetMapping("/listInnerUser")
+    // public ApiResult<List<UserSummary>> listInnerUser() {
+    //     return ApiResult.success(userService.listActiveUsers());
+    // }
+
+    // @PreAuthorize("isAuthenticated()")
+    // @PostMapping("/saveUserSettings")
+    // public ApiResult<Boolean> saveUserSettings(@RequestBody Map<String, Object> body) {
+    //     Long userId = AuthService.getLoggedInUserId();
+    //     if (userId == null) {
+    //         return ApiResult.fail(ApiResult.UNAUTHORIZED_CODE, "Unauthorized");
+    //     }
+    //     Integer type = (Integer) body.get("type");
+    //     @SuppressWarnings("unchecked")
+    //     Map<String, Object> settings = (Map<String, Object>) body.get("settings");
+    //     userService.saveUserSettings(userId, type, settings);
+    //     return ApiResult.success(true);
+    // }
+
+    // @PreAuthorize("isAuthenticated()")
+    // @GetMapping("/getUserSettings")
+    // public ApiResult<Map<String, Object>> getUserSettings(@RequestParam Integer type) {
+    //     Long userId = AuthService.getLoggedInUserId();
+    //     if (userId == null) {
+    //         return ApiResult.fail(ApiResult.UNAUTHORIZED_CODE, "Unauthorized");
+    //     }
+    //     return ApiResult.success(userService.getUserSettings(userId, type));
+    // }
 }

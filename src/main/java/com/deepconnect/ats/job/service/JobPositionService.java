@@ -18,6 +18,7 @@ import com.deepconnect.ats.job.model.JobScreeningQuestion;
 import com.deepconnect.ats.job.security.JobRichTextSanitizer;
 import com.deepconnect.ats.job.repo.JobPositionRepository;
 import com.deepconnect.ats.job.repo.JobPositionSearchSpecification;
+import com.deepconnect.ats.job.repo.JobListingSpecification;
 import com.deepconnect.ats.job.repo.JobEvaluationPlanRoundRepository;
 import com.deepconnect.ats.evaluationplan.enums.EvaluationPlanRoundType;
 import com.deepconnect.ats.evaluationplan.dto.EvaluationPlanRoundReqRes;
@@ -26,7 +27,6 @@ import com.deepconnect.ats.evaluationplan.service.EvaluationPlanService;
 import com.deepconnect.ats.recruitmentpipeline.service.RecruitmentPipelineService;
 import com.deepconnect.ats.recruitmentpipeline.service.RecruitmentPipelineRoundHelper;
 import com.deepconnect.ats.recruitmentpipeline.enums.RecruitmentPipelineRoundType;
-import com.deepconnect.ats.recruitmentpipeline.model.RecruitmentPipelineRoundBase;
 import com.deepconnect.ats.jobapplication.repo.JobApplicationRepository;
 import com.deepconnect.ats.jobapplication.service.JobApplicationService;
 import com.deepconnect.ats.user.service.UserServiceV2;
@@ -38,6 +38,7 @@ import com.deepconnect.ats.job.dto.JobPositionDetailsRes;
 import com.deepconnect.ats.job.dto.JobPositionCandidateRes;
 import com.deepconnect.ats.candidate.dto.CandidateJobDescriptionRes;
 import com.deepconnect.ats.screeningquestionsform.enums.ScreeningQuestionType;
+import com.deepconnect.ats.screeningquestionsform.model.ScreeningQuestion;
 import com.deepconnect.ats.screeningquestionsform.service.ScreeningQuestionHelper;
 import com.deepconnect.ats.common.utils.HashMapUtils;
 import com.deepconnect.ats.common.utils.StringUtils;
@@ -53,6 +54,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
@@ -60,7 +62,6 @@ import org.springframework.util.CollectionUtils;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
-import java.util.Comparator;
 import java.util.ArrayList;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -105,15 +106,17 @@ public class JobPositionService {
     private final JobApplicationRepository jobApplicationRepository;
 
     private String save(JobPosition position, JobPositionReq req, boolean evaluationPlanRoundsChanged, boolean recruitmentPipelineRoundsChanged, boolean screeningQuestionsChanged, List<JobEvaluationPlanRound> evaluationPlanRounds){
+        Validation.validateLength(ValidationFieldType.JOB_REQUISITION_ID, 4, 20, req.getRequisitionId().trim().length());
+        
         LoggedInUserDetails loggedInUser = AuthService.getLoggedInUser();
         position.setModifiedByUserId(loggedInUser.getUserId());
         position.setModifiedByUserPublicId(loggedInUser.getPublicId());
         
-        position.setTitle(req.getTitle());
-        position.setDescription(JobRichTextSanitizer.sanitize(req.getDescription()));
+        position.setTitle(req.getTitle().trim());
+        position.setDescription(JobRichTextSanitizer.sanitize(req.getDescription()).trim());
         position.setShortDescription(JobRichTextSanitizer.shortDescription(position.getDescription(), shortDescriptionMaxWords));
         position.setWorkLocation(req.getWorkLocation());
-        position.setRequisitionId(req.getRequisitionId());
+        position.setRequisitionId(req.getRequisitionId().trim());
         position.setNumOfOpenings(req.getNumOfOpenings());
         position.setOffice(req.getOffice());
         position.setDepartment(req.getDepartment());
@@ -139,6 +142,12 @@ public class JobPositionService {
                 if(!StringUtils.hasText(roundTemplate.getName())) {
                     roundTemplate.setName(enumsResService.from(roundTemplate.getRoundType()).getName());
                 }
+                else{
+                    roundTemplate.setName(roundTemplate.getName().trim());
+                }
+                if(StringUtils.hasText(roundTemplate.getDescription())) {
+                    roundTemplate.setDescription(roundTemplate.getDescription().trim());
+                }
             }
             jobEvaluationPlanRoundRepository.saveAll(addedRounds);
         }
@@ -154,6 +163,12 @@ public class JobPositionService {
                 if(!StringUtils.hasText(round.getName())) {
                     round.setName(enumsResService.from(round.getRoundType()).getName());
                 }
+                else{
+                    round.setName(round.getName().trim());
+                }
+                if(StringUtils.hasText(round.getDescription())) {
+                    round.setDescription(round.getDescription().trim());
+                }
             }
             jobRecruitmentPipelineRoundRepository.saveAll(addedRounds);
         }
@@ -164,9 +179,18 @@ public class JobPositionService {
             }
             List<JobScreeningQuestion> addedScreeningQuestions = JobScreeningQuestion.from(req.getScreeningQuestions(), position.getId());
             ScreeningQuestionHelper.sanitizeLabels(addedScreeningQuestions);
-            ScreeningQuestionHelper.assertMaxLength(addedScreeningQuestions, rtLabelMaxLength, nonRTLabelMaxLength);
             int questionSetVersion = Math.addExact(jobScreeningQuestionRepository.findLatestQuestionSetVersion(position.getId()), 1);
-            addedScreeningQuestions.forEach(question -> question.setQuestionSetVersion(questionSetVersion));
+            for (JobScreeningQuestion question : addedScreeningQuestions) {
+                question.setQuestionSetVersion(questionSetVersion);
+                ScreeningQuestionHelper.assertMaxLength(question, rtLabelMaxLength, nonRTLabelMaxLength);
+                question.setLabel(question.getLabel().trim());
+                question.setDescription(question.getDescription().trim());
+                if(!CollectionUtils.isEmpty(question.getOptions())) {
+                    for(int i = 0; i < question.getOptions().size(); i++) {
+                        question.getOptions().set(i, question.getOptions().get(i).trim());
+                    }
+                }
+            }
             jobScreeningQuestionRepository.saveAll(addedScreeningQuestions);
         }
 
@@ -406,9 +430,14 @@ public class JobPositionService {
     public AtsPageRsp<JobPositionRes> findAll(JobPositionSearchQuery query) {
         LoggedInUserDetails loggedInUser = AuthService.getLoggedInUser();
         boolean isAdmin = jobPositionAccessService.isUserInJobPositionAdminRole(loggedInUser);
+        int pageNumber = query.getPageNum() != null && query.getPageNum() > 0 ? query.getPageNum() - 1 : 0;
+        int pageSize = query.getPageSize() != null && query.getPageSize() > 0 ? query.getPageSize() : 10;
         Page<JobPosition> page = jobPositionRepository.findAll(
             JobPositionSearchSpecification.forTenantUser(query, loggedInUser.getTenantId(),
-                loggedInUser.getUserId(), loggedInUser.getPublicId(), isAdmin), query.toPageable());
+                loggedInUser.getUserId(), loggedInUser.getPublicId(), isAdmin)
+                .and(JobListingSpecification.create(query,
+                    option -> enumsResService.from(option).getName())),
+            PageRequest.of(pageNumber, pageSize));
         Map<Long, Long> counts = new HashMap<>();
         if (!page.isEmpty()) {
             jobApplicationRepository.countForPositions(page.getContent().stream().map(JobPosition::getId).toList())

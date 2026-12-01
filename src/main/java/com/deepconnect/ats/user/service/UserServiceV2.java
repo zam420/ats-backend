@@ -1,50 +1,61 @@
 package com.deepconnect.ats.user.service;
 
-import com.deepconnect.ats.auth.dto.ActivationReq;
 import com.deepconnect.ats.auth.dto.ForgotPasswordReq;
-import com.deepconnect.ats.auth.dto.RegisterReq;
 import com.deepconnect.ats.auth.dto.ResetPasswordReq;
 import com.deepconnect.ats.auth.service.RefreshTokenService;
-import com.deepconnect.ats.common.constant.enums.CommonStatus;
 import com.deepconnect.ats.common.email.EmailContent;
 import com.deepconnect.ats.common.email.EmailLocalizationService;
 import com.deepconnect.ats.common.email.EmailService;
 import com.deepconnect.ats.common.enums.CustomExceptionType;
 import com.deepconnect.ats.common.enums.EmailType;
+import com.deepconnect.ats.common.enums.ValidationFieldType;
+import com.deepconnect.ats.rbac.enums.PermissionType;
 import com.deepconnect.ats.rbac.enums.RoleType;
-import com.deepconnect.ats.common.exception.UnauthorizedException;
 import com.deepconnect.ats.common.model.OperatableBaseWithTenantEntity;
 import com.deepconnect.ats.common.exception.CustomException;
+import com.deepconnect.ats.common.exception.EmailSendException;
+import com.deepconnect.ats.common.exception.InternalServerException;
+import com.deepconnect.ats.common.security.ActivationCodeGenerator;
 import com.deepconnect.ats.common.security.PasswordEncoderService;
-import com.deepconnect.ats.common.security.PublicIdGenerator;
-import com.deepconnect.ats.notification.repo.NotificationRepository;
-import com.deepconnect.ats.user.dto.UserSummary;
+import com.deepconnect.ats.common.utils.StringUtils;
+import com.deepconnect.ats.dto.AtsPageQuery;
+import com.deepconnect.ats.dto.AtsPageRsp;
+import com.deepconnect.ats.user.dto.LockUserReq;
+import com.deepconnect.ats.user.dto.UnlockUserReq;
+import com.deepconnect.ats.user.dto.UpdateUserReq;
+import com.deepconnect.ats.user.dto.UserSearchQuery;
+import com.deepconnect.ats.user.dto.UserRes;
+import com.deepconnect.ats.user.dto.UserSummaryRes;
 import com.deepconnect.ats.user.model.*;
-import com.deepconnect.ats.rbac.service.RoleService;
 import com.deepconnect.ats.user.repo.*;
 import com.deepconnect.ats.tenant.enums.TenantType;
-
+import com.deepconnect.ats.tenant.repo.TenantRepository;
 import com.deepconnect.ats.rbac.repo.UserRoleRepository;
-import com.deepconnect.ats.rbac.repo.RolePermissionRepository;
 import com.deepconnect.ats.rbac.service.UserRoleService;
 import com.deepconnect.ats.auth.service.AuthService;
+import com.deepconnect.ats.common.utils.Validation;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.bcrypt.BCrypt;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -53,9 +64,6 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class UserServiceV2 {
-
-    @Value("${account.activationCodeLength}")
-    private Integer activationCodeLength;
 
     @Value("${account.passwordResetCodeLength:8}")
     private Integer passwordResetCodeLength;
@@ -70,96 +78,93 @@ public class UserServiceV2 {
     private final UserRoleService userRoleService;
 
     private final UserRepository userRepository;
+    private final UserRoleRepository userRoleRepository;
+    private final TenantRepository tenantRepository;
 
-    private String generateActivationCode(int length) {
-        String CHARACTERS = "ABCDEFGHJKL12345abcdMNPQRSTUVWXYZefghijk6789mnpqrstuvwxyz";//we don't include L, l, 0, O and o to avoid confusion for user
-        SecureRandom random = new SecureRandom();
-        StringBuilder code = new StringBuilder(length);
-        for (int i = 0; i < length; i++) {
-            code.append(CHARACTERS.charAt(random.nextInt(CHARACTERS.length())));
-        }
-        return code.toString();
-    }
-
-    public User register(RegisterReq request) {
-        String email = request.getEmail().trim(); 
-        Optional<User> existingUser = this.findByEmail(email);
-        if(existingUser.isPresent()){
+    public User getBasicUserObjectForCreation(String email, String firstName, String lastName) {
+        firstName = firstName.trim();
+        lastName = lastName.trim();
+        email = email.trim().toLowerCase(Locale.ROOT); 
+        Validation.validateLength(ValidationFieldType.FIRST_NAME, 2, 50, firstName.length());
+        Validation.validateLength(ValidationFieldType.LAST_NAME, 2, 50, lastName.length());
+        Validation.validateLength(ValidationFieldType.EMAIL, 7, 50, email.length());
+        if(userRepository.existsByEmailIgnoreCase(email)){
             throw new CustomException(CustomExceptionType.REGISTER_EMAIL_IN_USE);
         }
+        
         User user = new User();
-        user.setSalt(BCrypt.gensalt());
-        user.setPassword(passwordEncoderService.saltAndHash(request.getPassword()));
         user.setEmail(email);
-        user.setFirstName(request.getFirstName() == null ? null : request.getFirstName().trim());
-        user.setLastName(request.getLastName() == null ? null : request.getLastName().trim());
+        user.setFirstName(firstName);
+        user.setLastName(lastName);
         user.setCreationDateTime(LocalDateTime.now());
-        user.setActivationCode(this.generateActivationCode(activationCodeLength));
-        user.setActivationCodeSentDateTime(LocalDateTime.now());
         user.setDeactivated(true);
-        user.setTenantId(TenantType.PUBLIC.getValue());
-        user = userRepository.save(user);
-        userRoleService.addUserToRole(RoleType.CANDIDATE, user.getId(), user.getPublicId());
-
-        try{
-            this.sendActivationEmail(email, user.getActivationCode());//TODO: enable this
-            log.info("Email sent successfully!");
-        } catch (Exception ex) {
-            log.error(ex.getMessage() + ex.getStackTrace().toString());
-            userRepository.deleteUser(email);
-            throw new CustomException(CustomExceptionType.REGISTER_ACTIVATION_EMAIL_FAILURE);
-        }
-        //TODO: store email sent info in DB
-
         return user;
     }
+    
+    @Transactional
+    public String update(UpdateUserReq req) {
+        if (req.getId() == null) 
+            throw new InternalServerException(String.format("Invalid User Id: User: %s, Process: %s", AuthService.getLoggedInUser().getPublicId(), req.getId()));
 
-    public User registerOrLoginGoogle(String email, String firstName, String lastName) {
-        User user = this.findByEmail(email).orElseGet(() -> {
-            User newUser = new User();
-            newUser.setEmail(email);
-            newUser.setFirstName(firstName);
-            newUser.setLastName(lastName);
-            newUser.setIsGoogleLogin(true);
-            newUser.setCreationDateTime(LocalDateTime.now());
-            newUser.setActivationDateTime(LocalDateTime.now());
-            newUser.setTenantId(TenantType.PUBLIC.getValue());
-            newUser = userRepository.saveAndFlush(newUser);
-            userRoleService.addUserToRole(RoleType.CANDIDATE, newUser.getId(), newUser.getPublicId());
-            return newUser;
-        });
+        User user = userRepository.findByPublicId(req.getId())
+                .orElseThrow(() -> new InternalServerException(String.format("User not found: User: %s, Id: %s", AuthService.getLoggedInUser().getPublicId(), req.getId())));
 
-        return user;
-    }
+        assertManagedUser(user);
+        
+        if (req.getRole() != null) {
+            var actor = AuthService.getLoggedInUser();
+            String code = req.getRole();
+            if (code == null || !Set.of("hra", "rec", "hm", "itv").contains(code)
+                    && !("sa".equals(code) && actor.hasPermission(PermissionType.TENANT_SYSTEM_ADMIN))) {
+                throw new AccessDeniedException("Role cannot be assigned");
+            }
+        }
+    
+        user.setFirstName(req.getFirstName().trim());
+        user.setLastName(req.getLastName().trim());
 
-    public void activate(ActivationReq request) {
-        User user = userRepository.findByEmail(request.getEmail()).orElseThrow(() -> new UnauthorizedException(CustomExceptionType.AUTH_INVALID, request.getEmail()));
-        if(user.getDeactivated() == false){
-            return;
+        User savedUser = userRepository.save(user);
+
+        if (req.getRole() != null) {
+            userRoleRepository.deleteByUserId(savedUser.getId());
+            userRoleRepository.flush();
+            String code = req.getRole();
+            RoleType role = switch (code) {
+                case "sa" -> RoleType.SYSTEM_ADMIN;
+                case "hra" -> RoleType.HR_ADMIN;
+                case "rec" -> RoleType.RECRUITER;
+                case "hm" -> RoleType.HIRING_MANAGER;
+                case "itv" -> RoleType.INTERVIEWER;
+                default -> throw new IllegalStateException("Unsupported role");
+            };
+            userRoleService.addUserToRole(role, savedUser.getId(), savedUser.getPublicId());
         }
 
-        if (!user.getActivationCode().equals(request.getActivationCode())) {
-            throw new CustomException(CustomExceptionType.AUTH_INVALID_ACTIVATION_CODE);
-        }
-
-        user.setDeactivated(false);
-        user.setActivationCode(null);
-        user.setActivationDateTime(LocalDateTime.now());
-        user = userRepository.save(user);
+        return savedUser.getPublicId();
     }
+
 
     /**
      * Generates a password reset code and emails it. Unknown emails are ignored silently so the
      * endpoint cannot be used to discover which addresses are registered.
+     * When a user clicks to initiate a password reset, forgotPassword API is called first.
+     * Once done, in next step user is asked to set their password. Once the password is set, the resetPassword API is called to finalize the password reset process.
+     * @param request
+     * @return
      */
+    @Transactional
     public void forgotPassword(ForgotPasswordReq request) {
-        String email = request.getEmail() == null ? "" : request.getEmail().trim();
-        Optional<User> found = this.findByEmail(email);
+        String email = request.getEmail() == null ? "" : request.getEmail().trim().toLowerCase(Locale.ROOT);
+        Optional<User> found = this.findByEmailIgnoreCase(email);
         if (found.isEmpty()) {
             return;
         }
         User user = found.get();
-        user.setPasswordResetCode(this.generateActivationCode(passwordResetCodeLength));
+        LocalDateTime sentAt = user.getPasswordResetCodeSentDateTime();
+        if (sentAt != null && sentAt.plusMinutes(passwordResetCodeValidMinutes).isAfter(LocalDateTime.now())) {
+            return;
+        }
+        user.setPasswordResetCode(ActivationCodeGenerator.generate(passwordResetCodeLength));
         user.setPasswordResetCodeSentDateTime(LocalDateTime.now());
         user = userRepository.save(user);
 
@@ -170,16 +175,24 @@ public class UserServiceV2 {
             user.setPasswordResetCode(null);
             user.setPasswordResetCodeSentDateTime(null);
             userRepository.save(user);
-            throw new CustomException(CustomExceptionType.AUTH_RESET_EMAIL_FAILURE);
+            throw new EmailSendException(CustomExceptionType.AUTH_RESET_EMAIL_FAILURE, user.getEmail());
         }
     }
 
+    /**
+     * resetPassword is the 2nd step after forgotPassword. 
+     * When a user requests a password reset, forgotPassword API is called first.
+     * Once done, in next step user is asked to set their password. Once the password is set, the resetPassword API is called to finalize the password reset process.
+     * @param request
+     * @return
+     */
+    @Transactional
     public void resetPassword(ResetPasswordReq request) {
-        String email = request.getEmail() == null ? "" : request.getEmail().trim();
+        String email = request.getEmail() == null ? "" : request.getEmail().trim().toLowerCase(Locale.ROOT);
         if (request.getNewPassword() == null || request.getNewPassword().isBlank()) {
             throw new IllegalArgumentException("New password must not be blank");
         }
-        User user = this.findByEmail(email)
+        User user = this.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new CustomException(CustomExceptionType.AUTH_INVALID_RESET_CODE));
 
         boolean valid = user.getPasswordResetCode() != null
@@ -213,16 +226,97 @@ public class UserServiceV2 {
         emailService.sendEmail(email, emailContent.getSubject(), emailContent.getBody());
     }
 
-    private void sendActivationEmail(String email, String activationCode){
-        HashMap<String, Object> emailContextVariables = new HashMap<>();
-        //emailContextVariables.put("userName", userName);
-        emailContextVariables.put("activationCode", activationCode);
-        EmailContent emailContent = emailLocalizationService.getEmailContent(EmailType.ACCOUNT_ACTIVATION, emailContextVariables);
-        emailService.sendEmail(email, emailContent.getSubject(), emailContent.getBody());
+    @Transactional
+    public void lockUser(LockUserReq req) {
+        User user = userRepository.findByPublicIdForUpdate(req.getId())
+                .orElseThrow(() -> new InternalServerException("User not found"));
+        assertManagedUser(user);
+        if (Boolean.TRUE.equals(user.getLocked())) return;
+        var caller = AuthService.getLoggedInUser();
+        user.setLocked(true);
+        user.setLockedDateTime(LocalDateTime.now());
+        user.setLockedByUserId(caller.getUserId());
+        user.setLockedByUserName(caller.getUsername());
+        user.setLockReason(StringUtils.hasText(req.getReason()) ? req.getReason().trim() : null);
+        userRepository.save(user);
     }
 
-    public Optional<User> findByEmail(String email){
-        return userRepository.findByEmail(email);
+    @Transactional
+    public void unlockUser(UnlockUserReq req) {
+        User user = userRepository.findByPublicIdForUpdate(req.getId())
+                .orElseThrow(() -> new InternalServerException("User not found"));
+        assertManagedUser(user);
+        user.setLocked(false);
+        user.setLockedDateTime(null);
+        user.setLockedByUserId(null);
+        user.setLockedByUserName(null);
+        user.setLockReason(null);
+        userRepository.save(user);
+    }
+
+    private void assertManagedUser(User user) {
+        var caller = AuthService.getLoggedInUser();
+        var tenant = tenantRepository.findByDeactivatedFalseAndId(user.getTenantId())
+                .orElseThrow(() -> new AccessDeniedException("User is outside the permitted management scope"));
+        if (tenant.getType() == TenantType.PUBLIC) {
+            throw new AccessDeniedException("User is outside the permitted management scope");
+        }
+        if (!caller.hasPermission(PermissionType.TENANT_SYSTEM_ADMIN)
+                && (!java.util.Objects.equals(caller.getTenantId(), user.getTenantId())
+                    || userRepository.findRoleCodesByUserId(user.getId()).contains("sa"))) {
+            throw new AccessDeniedException("User is outside the permitted management scope");
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public AtsPageRsp<UserRes> findAll(AtsPageQuery query, String tenantPublicId, Integer deactivated) {
+        return findManagedUsers(query, tenantPublicId, deactivated, false);
+    }
+
+    @Transactional(readOnly = true)
+    public AtsPageRsp<UserRes> findLocked(AtsPageQuery query, String tenantPublicId) {
+        return findManagedUsers(query, tenantPublicId, null, true);
+    }
+
+    private AtsPageRsp<UserRes> findManagedUsers(AtsPageQuery query, String tenantPublicId,
+            Integer deactivated, boolean lockedOnly) {
+        var caller = AuthService.getLoggedInUser();
+        Long tenantId = caller.getTenantId();
+        boolean isSystemAdmin = caller.hasPermission(PermissionType.TENANT_SYSTEM_ADMIN);
+        if (isSystemAdmin) {
+            if (tenantPublicId == null || tenantPublicId.isBlank()) {
+                return AtsPageRsp.empty();
+            }
+            var tenant = tenantRepository.findByDeactivatedFalseAndPublicId(tenantPublicId)
+                    .orElseThrow(() -> new InternalServerException("Tenant not found"));
+            if (tenant.getType() == TenantType.PUBLIC) {
+                throw new InternalServerException("Invalid company tenant");
+            }
+            tenantId = tenant.getId();
+        }
+        if (deactivated != null && !Set.of(0, 1).contains(deactivated)) {
+            throw new IllegalArgumentException("Invalid user status");
+        }
+        Boolean deactivatedFilter = deactivated == null ? null : deactivated == 1;
+        UserSearchQuery filters = query instanceof UserSearchQuery managementQuery
+                ? managementQuery : new UserSearchQuery();
+        int pageNumber = query.getPageNum() != null && query.getPageNum() > 0 ? query.getPageNum() - 1 : 0;
+        int pageSize = query.getPageSize() != null && query.getPageSize() > 0 ? query.getPageSize() : 10;
+        Page<User> page = userRepository.findAll(
+                UserManagementSpecification.create(tenantId, deactivatedFilter, lockedOnly, isSystemAdmin, filters),
+                PageRequest.of(pageNumber, pageSize));
+        Set<Long> userIds = page.getContent().stream().map(User::getId).collect(Collectors.toSet());
+        Map<Long, String> roleCodeByUserId = new HashMap<>();
+        if (!userIds.isEmpty()) {
+            for (Object[] row : userRepository.findRoleCodesByUserIdIn(userIds)) {
+                roleCodeByUserId.putIfAbsent((Long) row[0], (String) row[1]);
+            }
+        }
+        return AtsPageRsp.of(page.map(user -> UserRes.from(user, roleCodeByUserId.get(user.getId()))));
+    }
+
+    public Optional<User> findByEmailIgnoreCase(String email){
+        return userRepository.findByEmailIgnoreCase(email);
     }
 
     public Optional<User> findByUserId(Long userId){
@@ -258,15 +352,11 @@ public class UserServiceV2 {
         return userRepository.findByPublicIdInAndDeactivatedFalseAndLockedFalse(publicIds);
     }
 
-    public Set<String> findRoleCodesByUserId(Long userId) {
-       return new HashSet<>(userRepository.findRoleCodesByUserId(userId));
-    }
-
     public Set<String> findRoleCodesByUserPublicId(String userPublicId) {
        return new HashSet<>(userRepository.findRoleCodesByUserPublicId(userPublicId));
     }
 
-    public List<UserSummary> findActiveByRolesForTenant(Set<RoleType> roleTypes) {
+    public List<UserSummaryRes> findActiveByRolesForTenant(Set<RoleType> roleTypes) {
         if(CollectionUtils.isEmpty(roleTypes)) return new ArrayList<>();
 
         Set<String> roleCodes = new HashSet<>();
@@ -274,14 +364,13 @@ public class UserServiceV2 {
             roleCodes.add(roleType.getCode());
         }
         return userRepository.findActiveUsersByTenantAndRoleCodes(AuthService.getLoggedInTenantId(), roleCodes).stream()
-                .filter(u -> CommonStatus.ACTIVE.getValue().equals(u.getStatus()))
-                .map(UserSummary::from)
+                .map(UserSummaryRes::from)
                 .collect(Collectors.toList());
     }
 
-    public List<UserSummary> findActiveUsersForTenant() {
+    public List<UserSummaryRes> findActiveUsersForTenant() {
         return userRepository.findByTenantIdAndDeactivatedFalseAndLockedFalse(AuthService.getLoggedInTenantId()).stream()
-                .map(UserSummary::from)
+                .map(UserSummaryRes::from)
                 .collect(Collectors.toList());
     }
 

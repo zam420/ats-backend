@@ -67,8 +67,8 @@ public class EvaluationPlanService {
         Validation.validateMustAdd(ValidationFieldType.EVALUATION_PLAN_ROUND, req.getRounds());
         plan.setModifiedByUserId(loggedInUser.getUserId());
         plan.setModifiedByUserPublicId(loggedInUser.getPublicId());
-        plan.setName(req.getName());
-        plan.setDescription(req.getDescription());
+        plan.setName(req.getName().trim());
+        plan.setDescription(req.getDescription().trim());
         plan.setIsPublicForAll(isPublicForAll);
         plan.setIsPublicForTenant(isPublicForTenant);
         if(sharedWithUsersChanged){
@@ -83,6 +83,12 @@ public class EvaluationPlanService {
             for (EvaluationPlanRound round : rounds) {
                 if(!StringUtils.hasText(round.getName())) {
                     round.setName(enumsResService.from(round.getRoundType()).getName());
+                }
+                else{
+                    round.setName(round.getName().trim());
+                }
+                if(StringUtils.hasText(round.getDescription())) {
+                    round.setDescription(round.getDescription().trim());
                 }
             }
             evaluationPlanRoundRepository.saveAll(rounds);
@@ -285,16 +291,6 @@ public class EvaluationPlanService {
     public AtsPageRsp<EvaluationPlanRes> findAllForPlanOwner(AtsPageQuery query) {
         LoggedInUserDetails loggedInUser = AuthService.getLoggedInUser();
         return this.getResponseFromPage(evaluationPlanRepository.findByDeactivatedFalseAndTenantIdAndOwnerId(loggedInUser.getTenantId(), loggedInUser.getUserId(), query.toPageable()));
-    }
-
-    /**
-     * Get all interview plans for logged in user's tenant. 
-     * Only accessible to Evaluation Plan Templates Admins (permission code: ipta).
-     * @param query the pagination and status filter query
-     * @return a paginated response containing interview plans for the tenant
-     */
-    private AtsPageRsp<EvaluationPlanRes> findAllForTenant(AtsPageQuery query) {
-        return this.getResponseFromPage(evaluationPlanRepository.findByDeactivatedFalseAndTenantId(AuthService.getLoggedInTenantId(), query.toPageable()));
     }
 
     private void setAnotherUserAsOwner(EvaluationPlan plan, AccessType loggedInUserAccessType, String ownerId) {

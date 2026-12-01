@@ -17,24 +17,17 @@ public final class ScreeningQuestionHelper {
 
     public static void assertMaxLength(List<? extends ScreeningQuestionBase> questions, int rtLabelMaxLength, int nonRTLabelMaxLength) {
         for (ScreeningQuestionBase question : questions) {
-            if(question.getLabel() != null) {
-                if (isRichTextLabel(question)) {// assert rich-text label max length
-                    Validation.validateMaxSize(ValidationFieldType.SCREENING_QUESTION_LABEL, rtLabelMaxLength, question.getLabel().length());
-                }
-                else if(question.getLabel() != null) {// assert non-rich-text label max length
-                    Validation.validateMaxSize(ValidationFieldType.SCREENING_QUESTION_LABEL, nonRTLabelMaxLength, question.getLabel().length());
-                }
-            }
+            assertMaxLength(question, rtLabelMaxLength, nonRTLabelMaxLength);
         }
     }
 
     public static void assertMaxLength(ScreeningQuestionBase question, int rtLabelMaxLength, int nonRTLabelMaxLength) {
         if(question.getLabel() != null) {
             if (isRichTextLabel(question)) {// assert rich-text label max length
-                Validation.validateMaxSize(ValidationFieldType.SCREENING_QUESTION_LABEL, rtLabelMaxLength, question.getLabel().length());
+                Validation.validateLengthMax(ValidationFieldType.SCREENING_QUESTION_LABEL, rtLabelMaxLength, question.getLabel().length());
             }
             else if(question.getLabel() != null) {// assert non-rich-text label max length
-                Validation.validateMaxSize(ValidationFieldType.SCREENING_QUESTION_LABEL, nonRTLabelMaxLength, question.getLabel().length());
+                Validation.validateLengthMax(ValidationFieldType.SCREENING_QUESTION_LABEL, nonRTLabelMaxLength, question.getLabel().length());
             }
         }
     }

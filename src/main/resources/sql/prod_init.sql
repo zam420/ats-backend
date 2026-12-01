@@ -1,6 +1,7 @@
 -- roles: see ats.common.constant.enums.AtsSystemRole
 INSERT INTO `rbac_role` (`id`, `public_id`, `code`, `name`) VALUES (1, 'V1StPuN8_Z5k', 'sa', 'System Admin');
 INSERT INTO `rbac_role` (`id`, `public_id`, `code`, `name`) VALUES (2, 'eNStPuN8_Z5k', 'clna', 'Client Admin');
+
 INSERT INTO `rbac_role` (`id`, `public_id`, `code`, `name`) VALUES(101, 'V3mGXR8_Z5l', 'ta', 'Tenant Admin');
 INSERT INTO `rbac_role` (`id`, `public_id`, `code`, `name`) VALUES(102, 'V9YtGXR8_Z5n', 'rec', 'Recruiter');
 INSERT INTO `rbac_role` (`id`, `public_id`, `code`, `name`) VALUES(103, 'V8pRGBH8_Z5w', 'hm', 'Hiring Manager');
@@ -95,11 +96,6 @@ INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('3NStGXR8_Z6C'
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('3NStGXR8_Z6D','uc','user create');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('3NStGXR8_Z6E','ue','user edit');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('3NStGXR8_Z6F','umm','user management menu');
--- tag management
-INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('3NStGXR8_Z6G','tmm','tag management menu');
-INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('3NStGXR8_Z6H','ats','all tag search');
-INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('3NStGXR8_Z6I','te','tag edit');
-INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('3NStGXR8_Z6J','td','tag delete');
 
 
 

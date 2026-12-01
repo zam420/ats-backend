@@ -4,8 +4,6 @@ import jakarta.persistence.*;
 
 import java.util.List;
 
-import com.deepconnect.ats.evaluationplan.dto.EvaluationPlanRoundReqRes;
-import com.deepconnect.ats.evaluationplan.model.EvaluationPlanRound;
 import com.deepconnect.ats.screeningquestionsform.dto.ScreeningQuestionReqRes;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 

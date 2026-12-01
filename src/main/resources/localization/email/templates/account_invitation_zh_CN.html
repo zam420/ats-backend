@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <p th:text="|您已受邀加入 ${applicationName}。请在 ${validHours} 小时内通过以下链接设置密码。|"></p>
+  <p><a th:href="${invitationLink}">接受邀请</a></p>
+</body>
+</html>

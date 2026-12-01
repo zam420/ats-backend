@@ -9,11 +9,12 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.deepconnect.ats.common.security.SecurityConfig;
 
 import com.deepconnect.ats.user.model.User;
 import com.deepconnect.ats.auth.model.RefreshToken;
-import com.deepconnect.ats.user.service.UserService;
 import com.deepconnect.ats.auth.dto.LoggedInUserDetails;
 import com.deepconnect.ats.auth.dto.LoginGoogleReq;
 import com.deepconnect.ats.auth.dto.LoginReq;
@@ -39,7 +40,7 @@ public class AuthService {
     private final RefreshTokenService refreshTokenService;
     private final AuthenticationManager authenticationManager;
     private final GoogleAuthService googleAuthService;
-    private final UserService userService;
+    private final RegisterCandidateService registerCandidateService;
 
     @Value("${jwt.refreshExpirationMs}")
     private long refreshExpirationMs;
@@ -89,6 +90,7 @@ public class AuthService {
         return (authentication == null) ? null : ((LoggedInUserDetails) authentication.getPrincipal()).getTenantId();
     }
 
+    @Transactional 
     public ResponseEntity<?> login(LoginReq request) {
         //In SecurityConfig.java, method authManager, we have associated CustomUserDetailsService with global authentication manager.
         //So when we call authenticationManager.authenticate method below, it will automatically call method loadUserByUsername in CustomUserDetailsService.java.
@@ -104,13 +106,19 @@ public class AuthService {
         return withRefreshCookie(new LoginRes(userDetails.getEmail(), jwt, refreshToken.getToken(), userDetails.isDeactivated()), refreshToken);
     }
 
+    @Transactional 
     public ResponseEntity<?> loginGoogle(LoginGoogleReq request){
         try {
             var payload = googleAuthService.verifyGoogleToken(request.getToken());
-            User user = userService.registerOrLoginGoogle(payload.getEmail(), (String) payload.get("given_name"), (String) payload.get("family_name"));
+            User user = registerCandidateService.registerOrLoginGoogle(payload.getEmail(), (String) payload.get("given_name"), (String) payload.get("family_name"));
+            if (Boolean.TRUE.equals(user.getLocked())) {
+                throw new UnauthorizedException(CustomExceptionType.AUTH_ACCOUNT_LOCKED, user.getEmail());
+            }
             String jwt = jwtManager.generateToken(JwtType.ENCRYPTED, (LoggedInUserDetails)loggedInUserDetailsService.from(user));
             RefreshToken refreshToken = refreshTokenService.createRefreshToken(user.getId(), user.getEmail());
             return withRefreshCookie(new LoginRes(user.getEmail(), jwt, refreshToken.getToken(), user.getDeactivated()), refreshToken);
+        } catch (UnauthorizedException ex) {
+            throw ex;
         } catch (Exception ex) {
             log.error(ex.getMessage() + ex.getStackTrace().toString());
             throw new CustomException(CustomExceptionType.AUTH_GOOGLE_LOGIN_FAILED);

@@ -9,6 +9,7 @@ import com.deepconnect.ats.auth.dto.LoggedInUserDetails;
 import com.deepconnect.ats.common.exception.InternalServerException;
 import com.deepconnect.ats.tenant.dto.TenantReq;
 import com.deepconnect.ats.tenant.dto.TenantRes;
+import com.deepconnect.ats.tenant.dto.TenantResBase;
 import com.deepconnect.ats.tenant.enums.TenantType;
 import com.deepconnect.ats.tenant.dto.TenantDetailsRes;
 import com.deepconnect.ats.dto.AtsPageQuery;
@@ -140,14 +141,13 @@ public class TenantService {
      * @return
      */
     @Transactional(readOnly = true)
-    public List<TenantRes> findAllAsList() {
+    public List<TenantResBase> findAllAsList() {
         boolean isAdmin = tenantAccessService.isUserInTenantSystemAdminRole(AuthService.getLoggedInUser());
         List<Tenant> tenants = isAdmin 
             ? tenantRepository.findAllForTenantAdminAsList(Set.of(TenantType.CLIENT, TenantType.OWNER)) 
             : tenantRepository.findAllForTenantNonAdminAsList(TenantType.CLIENT, AuthService.getLoggedInUser().getUserId());
-        return tenants.stream().map(TenantRes::from).toList();
+        return tenants.stream().map(TenantResBase::from).toList();
     }
-
     
     private void assertUniqueWithinAllForCreation(String name) {
         if(tenantRepository.existsByDeactivatedFalseAndName(name)) {

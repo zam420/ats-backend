@@ -10,14 +10,15 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class UserSummary {
+public class UserSummaryRes {
+    
     private String id;
     private String name;
     private String email;
 
-    public static UserSummary from(User user) {
+    public static UserSummaryRes from(User user) {
         if (user == null) return null;
-        return UserSummary.builder()
+        return UserSummaryRes.builder()
                 .id(user.getPublicId())
                 .name(user.getName())
                 .email(user.getEmail())

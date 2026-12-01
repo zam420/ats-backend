@@ -44,7 +44,7 @@ import java.util.Set;
 public class ScreeningQuestionsFormService {
 
     @Value("${screeningQuestionsForms.maxControls}")
-    private int maxQuestions;
+    private int maxControls;
 
     @Value("${screeningQuestionsForms.rtLabelMaxLength}")
     private Integer rtLabelMaxLength;
@@ -72,8 +72,8 @@ public class ScreeningQuestionsFormService {
         Validation.validateMustAdd(ValidationFieldType.SCREENING_QUESTION, req.getQuestions());
         template.setModifiedByUserId(loggedInUser.getUserId());
         template.setModifiedByUserPublicId(loggedInUser.getPublicId());
-        template.setName(req.getName());
-        template.setDescription(req.getDescription());
+        template.setName(req.getName().trim());
+        template.setDescription(req.getDescription().trim());
         template.setIsPublicForAll(isPublicForAll);
         template.setIsPublicForTenant(isPublicForTenant);
         if(sharedWithUsersChanged){
@@ -81,13 +81,20 @@ public class ScreeningQuestionsFormService {
         }
         template = screeningQuestionTemplateRepository.save(template);
         if (questionsChanged && !CollectionUtils.isEmpty(req.getQuestions())) {
-            if (req.getQuestions().size() > maxQuestions) {
+            if (req.getQuestions().size() > maxControls) {
                 throw new InternalServerException(String.format("Too many questions. User: %s. Plan: %s. Questions: %d", loggedInUser.getPublicId(), template.getPublicId(), req.getQuestions().size()));
             }
             List<ScreeningQuestion> questions = ScreeningQuestion.from(req.getQuestions(), template.getId());
             ScreeningQuestionHelper.sanitizeLabels(questions);
             for (ScreeningQuestion question : questions) {
                 ScreeningQuestionHelper.assertMaxLength(question, rtLabelMaxLength, nonRTLabelMaxLength);
+                question.setLabel(question.getLabel().trim());
+                question.setDescription(question.getDescription().trim());
+                if(!CollectionUtils.isEmpty(question.getOptions())) {
+                    for(int i = 0; i < question.getOptions().size(); i++) {
+                        question.getOptions().set(i, question.getOptions().get(i).trim());
+                    }
+                }
             }
             screeningQuestionRepository.saveAll(questions);
         }
@@ -289,16 +296,6 @@ public class ScreeningQuestionsFormService {
     public AtsPageRsp<ScreeningQuestionsFormRes> findAllForPlanOwner(AtsPageQuery query) {
         LoggedInUserDetails loggedInUser = AuthService.getLoggedInUser();
         return this.getResponseFromPage(screeningQuestionTemplateRepository.findByDeactivatedFalseAndTenantIdAndOwnerId(loggedInUser.getTenantId(), loggedInUser.getUserId(), query.toPageable()));
-    }
-
-    /**
-     * Get all interview plans for logged in user's tenant. 
-     * Only accessible to Evaluation Plan Templates Admins (permission code: ipta).
-     * @param query the pagination and status filter query
-     * @return a paginated response containing interview plans for the tenant
-     */
-    private AtsPageRsp<ScreeningQuestionsFormRes> findAllForTenant(AtsPageQuery query) {
-        return this.getResponseFromPage(screeningQuestionTemplateRepository.findByDeactivatedFalseAndTenantId(AuthService.getLoggedInTenantId(), query.toPageable()));
     }
 
     private void setAnotherUserAsOwner(ScreeningQuestionsForm template, AccessType loggedInUserAccessType, String ownerId) {

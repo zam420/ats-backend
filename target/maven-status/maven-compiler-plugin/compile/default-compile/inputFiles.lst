@@ -1,7 +1,10 @@
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\AtsApplication.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\auth\controller\AuthController.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\auth\dto\AcceptInvitationReq.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\auth\dto\ActivationReq.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\auth\dto\ForgotPasswordReq.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\auth\dto\InvitationTokenReq.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\auth\dto\InviteUserReq.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\auth\dto\LoggedInUserDetails.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\auth\dto\LoginGoogleReq.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\auth\dto\LoginReq.java
@@ -17,6 +20,8 @@ C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\auth\servi
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\auth\service\GoogleAuthService.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\auth\service\LoggedInUserDetailsService.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\auth\service\RefreshTokenService.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\auth\service\RegisterCandidateService.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\auth\service\RegisterTenantUserService.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\candidate\controller\CandidateApplicationController.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\candidate\controller\CandidateEvaluationController.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\candidate\controller\MyInterviewController.java
@@ -94,6 +99,7 @@ C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\common\enu
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\common\enums\ResumeInbox.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\common\enums\ValidationFieldType.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\common\exception\CustomException.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\common\exception\EmailSendException.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\common\exception\ErrorRsp.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\common\exception\ForbiddenException.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\common\exception\GlobalExceptionHandler.java
@@ -110,11 +116,12 @@ C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\common\mod
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\common\repo\BaseRepository.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\common\repo\OperatableBaseRepository.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\common\repo\OperatableBaseWithTenantRepository.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\common\security\ActivationCodeGenerator.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\common\security\EncryptionUtil.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\common\security\HashIdUtil.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\common\security\InvitationTokenGenerator.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\common\security\JwtAuthFilter.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\common\security\JwtManager.java
-C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\common\security\NotificationAccess.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\common\security\PasswordEncoderService.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\common\security\PublicIdGenerator.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\common\security\SecurityConfig.java
@@ -201,6 +208,7 @@ C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\model\
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\model\JobRecruitmentPipelineRound.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\model\JobScreeningQuestion.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\repo\JobEvaluationPlanRoundRepository.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\repo\JobListingSpecification.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\repo\JobPositionRepository.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\repo\JobPositionSearchSpecification.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\repo\JobRecruitmentPipelineRoundRepository.java
@@ -359,6 +367,7 @@ C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\service\Jo
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\service\mail\MailFrequencyControlService.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\service\mail\MailService.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\service\mail\ResumeEmail.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\service\NotificationAccess.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\service\NowcoderExamService.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\service\O365AuthService.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\service\resume\CandidateResumeAggregate.java
@@ -378,6 +387,7 @@ C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\con
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\dto\TenantDetailsRes.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\dto\TenantReq.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\dto\TenantRes.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\dto\TenantResBase.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\enums\TenantType.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\model\Tenant.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\repo\TenantRepository.java
@@ -385,11 +395,16 @@ C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\ser
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\service\TenantLogoStorage.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\service\TenantService.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\user\controller\UserController.java
-C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\user\dto\SaveUserReq.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\user\dto\LockUserReq.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\user\dto\UnlockUserReq.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\user\dto\UpdateUserReq.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\user\dto\UserInfoRsp.java
-C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\user\dto\UserSummary.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\user\dto\UserRes.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\user\dto\UserSearchQuery.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\user\dto\UserSummaryRes.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\user\model\User.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\user\model\UserSettings.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\user\repo\UserManagementSpecification.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\user\repo\UserRepository.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\user\repo\UserSettingsRepository.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\user\service\UserService.java

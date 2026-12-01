@@ -73,7 +73,7 @@ public class CandidateResumeSchedule {
                     onboarded.add(resume);
                 }
             }
-            User systemUser = userRepository.findByEmail(systemUserEmail).orElse(null);
+            User systemUser = userRepository.findByEmailIgnoreCase(systemUserEmail).orElse(null);
             if (systemUser == null && !onboarded.isEmpty()) {
                 log.warn("system virtual user {} not found, skip onboarding update", systemUserEmail);
             } else {

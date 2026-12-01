@@ -12,8 +12,6 @@ import org.hibernate.type.SqlTypes;
 import org.hibernate.validator.constraints.Length;
 
 import com.deepconnect.ats.common.model.BaseEntity;
-import com.deepconnect.ats.evaluationplan.dto.EvaluationPlanRoundReqRes;
-import com.deepconnect.ats.evaluationplan.model.EvaluationPlanRoundBase;
 import com.deepconnect.ats.screeningquestionsform.dto.ScreeningQuestionReqRes;
 import com.deepconnect.ats.screeningquestionsform.enums.ScreeningQuestionType;
 

@@ -58,4 +58,13 @@ class JobPositionSearchQueryTest {
         query.setJobPostedDateType(4);
         assertFalse(validator.validate(query).isEmpty());
     }
+
+    @Test
+    void acceptsZeroApplicationsAndRejectsNegativeCounts() {
+        JobPositionSearchQuery query = new JobPositionSearchQuery();
+        query.setApplicationCount(0L);
+        assertTrue(validator.validate(query).isEmpty());
+        query.setApplicationCount(-1L);
+        assertFalse(validator.validate(query).isEmpty());
+    }
 }

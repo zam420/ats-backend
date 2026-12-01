@@ -28,17 +28,19 @@ public class User extends BaseWithTenantEntity {
     @Length(min = 2, max = 50, message = "{field.user.lastName}{validation.length}")
     private String lastName;
 
-    @Column(nullable = false, unique = true, length = 100)
+    @Column(nullable = false, unique = true, length = 50)
     @NotBlank(message = "{field.user.email}{validation.notBlank}")
-    @Length(min = 7, max = 100, message = "{field.user.email}{validation.length}")
+    @Length(min = 7, max = 50, message = "{field.user.email}{validation.length}")
     @Email(message = "{field.user.email}{validation.email}")
     private String email;
 
-    @Column(length = 64)
+    @Column(length = 30)
+    @Length(min = 4, max = 30, message = "{field.user.phone}{validation.length}")
     private String phone;
 
     @JsonIgnore
     @Column(length = 256)
+    @Length(min = 8, max = 64, message = "{field.user.password}{validation.length}")
     private String password;
 
     @JsonIgnore
@@ -47,10 +49,6 @@ public class User extends BaseWithTenantEntity {
     @Column(nullable = false)
     @Builder.Default
     private Integer type = 0;
-
-    @Column(nullable = false)
-    @Builder.Default
-    private Integer status = 0;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
@@ -84,7 +82,15 @@ public class User extends BaseWithTenantEntity {
     @Builder.Default
     private Boolean isGoogleLogin = false;
 
+    @JsonIgnore
     private String activationCode;
+
+    @JsonIgnore
+    @Column(length = 64, unique = true)
+    private String invitationTokenHash;
+
+    @JsonIgnore
+    private LocalDateTime invitationExpiresAt;
 
     @JsonIgnore
     @Column(nullable = true)
@@ -121,5 +127,10 @@ public class User extends BaseWithTenantEntity {
 
     @Column(nullable = true)
     private String lockedByUserName; // Denormalized for quick access
+
+    @JsonIgnore
+    @Column(length = 500)
+    @Length(max = 500, message = "{field.user.lockReason}{validation.lengthMax}")
+    private String lockReason;
 
 }

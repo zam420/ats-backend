@@ -9,7 +9,7 @@ import com.deepconnect.ats.candidatepipeline.enums.EvaluationResult;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationFeedback;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationRound;
 import com.deepconnect.ats.evaluationplan.enums.EvaluationPlanRoundType;
-import com.deepconnect.ats.user.dto.UserSummary;
+import com.deepconnect.ats.user.dto.UserSummaryRes;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -44,7 +44,7 @@ public final class CandidateEvaluationDto {
 
     public record Response(boolean initialized, CandidateEvaluationDecision decision, boolean canManage, boolean canDecide,
             boolean canResolveConflict,
-            List<Round> rounds, List<UserSummary> interviewers, String currentUserId, List<ResultOption> resultOptions) {}
+            List<Round> rounds, List<UserSummaryRes> interviewers, String currentUserId, List<ResultOption> resultOptions) {}
 
     public record FeedbackRequest(EvaluationResult result, @Size(max = 1000) String overallFeedback,
             @Size(max = 1000) String strengths, @Size(max = 1000) String areasForImprovement) {}

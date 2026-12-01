@@ -10,6 +10,7 @@ C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\evaluation
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\dto\JobPositionResTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\dto\JobPositionSearchQueryTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\model\JobScreeningQuestionTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\repo\JobListingSpecificationTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\repo\JobPositionSearchSpecificationTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\security\JobRichTextSanitizerTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\security\JobRichTextWriteTest.java
@@ -33,3 +34,8 @@ C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\con
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\controller\TenantControllerTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\service\TenantLogoStorageTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\service\TenantServiceLogoTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\user\repo\UserManagementSpecificationTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\user\service\InvitationServiceTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\user\service\UserManagementSecurityTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\user\service\UserManagementTenantTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\user\service\UserPasswordResetTest.java
