@@ -29,6 +29,7 @@ public enum CustomExceptionType {
 
     DUPLICATE_NAME("duplicateName"),
     DUPLICATE_NAME_WITHIN_TENANT("duplicateNameWithinTenant"),
+    DUPLICATE_JOB_BOARD_PATH("duplicateJobBoardPath"),
     JOB_INVALID_STATUS_TRANSITION("jobInvalidStatusTransition"),
     JOB_APPLICATION_DUPLICATE("jobApplicationDuplicate"),
     JOB_APPLICATION_INVALID("jobApplicationInvalid"),

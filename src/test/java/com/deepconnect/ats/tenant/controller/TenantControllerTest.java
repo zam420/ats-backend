@@ -2,11 +2,15 @@ package com.deepconnect.ats.tenant.controller;
 
 import com.deepconnect.ats.tenant.dto.TenantReq;
 import com.deepconnect.ats.tenant.service.TenantService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
+import org.springframework.http.converter.ByteArrayHttpMessageConverter;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -33,42 +37,61 @@ class TenantControllerTest {
     @BeforeEach
     void setUp() {
         service = mock(TenantService.class);
-        mvc = MockMvcBuilders.standaloneSetup(new TenantController(service)).build();
+        ObjectMapper mapper = new ObjectMapper().setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
+        mvc = MockMvcBuilders.standaloneSetup(new TenantController(service))
+                .setMessageConverters(new ByteArrayHttpMessageConverter(), new MappingJackson2HttpMessageConverter(mapper)).build();
     }
 
     @Test
     void existingJsonCreateRemainsSupported() throws Exception {
         when(service.create(any(TenantReq.class))).thenReturn("tenant-id");
         mvc.perform(post("/api/tenant/create").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Example\",\"description\":\"Description\"}"))
+                        .content("{\"name\":\"Example\",\"description\":\"Description\",\"job_board_path\":\"example-123\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.id", is("tenant-id")));
-        verify(service).create(argThat(req -> req.getName().equals("Example") && req.getDescription().equals("Description")));
+        verify(service).create(argThat(req -> req.getName().equals("Example") && req.getDescription().equals("Description") && req.getJobBoardPath().equals("example-123")));
     }
 
     @Test
     void multipartCreateMapsJsonAndOptionalLogo() throws Exception {
         when(service.create(any(TenantReq.class), any(), any(), any())).thenReturn("tenant-id");
         MockMultipartFile tenant = new MockMultipartFile("tenant", "blob", "application/json",
-                "{\"name\":\"Example\",\"description\":\"Description\"}".getBytes(StandardCharsets.UTF_8));
+                "{\"name\":\"Example\",\"description\":\"Description\",\"job_board_path\":\"example-123\"}".getBytes(StandardCharsets.UTF_8));
         MockMultipartFile logo = new MockMultipartFile("logo", "logo.svg", "image/svg+xml", "<svg/>".getBytes(StandardCharsets.UTF_8));
         MockMultipartFile header = new MockMultipartFile("headerLogo", "header.svg", "image/svg+xml", "<svg/>".getBytes(StandardCharsets.UTF_8));
         MockMultipartFile banner = new MockMultipartFile("banner", "banner.svg", "image/svg+xml", "<svg/>".getBytes(StandardCharsets.UTF_8));
         mvc.perform(multipart("/api/tenant/create").file(tenant).file(logo).file(header).file(banner))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.id", is("tenant-id")));
-        verify(service).create(argThat(req -> req.getName().equals("Example") && req.getDescription().equals("Description")), any(), any(), any());
+        verify(service).create(argThat(req -> req.getName().equals("Example") && req.getDescription().equals("Description") && req.getJobBoardPath().equals("example-123")), any(), any(), any());
     }
 
     @Test
     void multipartUpdateWithoutLogoPreservesExistingLogo() throws Exception {
         when(service.update(any(TenantReq.class), isNull(), isNull(), isNull())).thenReturn("tenant-id");
         MockMultipartFile tenant = new MockMultipartFile("tenant", "blob", "application/json",
-                "{\"id\":\"tenant-id\",\"name\":\"Example\"}".getBytes(StandardCharsets.UTF_8));
+                "{\"id\":\"tenant-id\",\"name\":\"Example\",\"job_board_path\":\"example\"}".getBytes(StandardCharsets.UTF_8));
         mvc.perform(multipart("/api/tenant/update").file(tenant))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.id", is("tenant-id")));
         verify(service).update(argThat(req -> req.getId().equals("tenant-id")), isNull(), isNull(), isNull());
+    }
+
+    @Test
+    void jobBoardPathValidationAppliesToJsonAndMultipart() throws Exception {
+        when(service.create(any(TenantReq.class))).thenReturn("tenant-id");
+        String valid = "{\"name\":\"Example\",\"job_board_path\":\"" + "a".repeat(50) + "\"}";
+        mvc.perform(post("/api/tenant/create").contentType(MediaType.APPLICATION_JSON).content(valid))
+                .andExpect(status().isOk());
+        for (String value : new String[] { "", "Upper", "a_b", "a/b", "a b", "a".repeat(51) }) {
+            String json = "{\"name\":\"Example\",\"job_board_path\":\"" + value + "\"}";
+            mvc.perform(post("/api/tenant/create").contentType(MediaType.APPLICATION_JSON).content(json))
+                    .andExpect(status().isBadRequest());
+            MockMultipartFile tenant = new MockMultipartFile("tenant", "blob", "application/json", json.getBytes(StandardCharsets.UTF_8));
+            mvc.perform(multipart("/api/tenant/create").file(tenant)).andExpect(status().isBadRequest());
+        }
+        mvc.perform(post("/api/tenant/create").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Example\"}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.deepconnect.ats.tenant.service;
 import com.deepconnect.ats.auth.dto.LoggedInUserDetails;
 import com.deepconnect.ats.auth.service.AuthService;
 import com.deepconnect.ats.common.exception.InternalServerException;
+import com.deepconnect.ats.common.exception.CustomException;
 import com.deepconnect.ats.tenant.dto.TenantReq;
 import com.deepconnect.ats.tenant.model.Tenant;
 import com.deepconnect.ats.tenant.enums.TenantType;
@@ -58,6 +59,7 @@ class TenantServiceLogoTest {
         TenantReq req = new TenantReq();
         req.setId("tenant");
         req.setName("New name");
+        req.setJobBoardPath("example");
         when(repository.findByDeactivatedFalseAndPublicId("tenant")).thenReturn(Optional.of(tenant));
         when(repository.save(any(Tenant.class))).thenAnswer(invocation -> invocation.getArgument(0));
         try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
@@ -68,6 +70,8 @@ class TenantServiceLogoTest {
         assertEquals("old-logo.png", tenant.getJobPostingLogoPath());
         assertEquals("header.png", tenant.getHeaderLogoPath());
         assertEquals("banner.png", tenant.getBannerPath());
+        assertEquals("example", tenant.getJobBoardPath());
+        verify(repository).existsByJobBoardPathAndIdNot("example", 5L);
         verifyNoInteractions(logos);
     }
 
@@ -113,11 +117,13 @@ class TenantServiceLogoTest {
         tenant.setJobPostingLogoPath("secret-path.png");
         tenant.setHeaderLogoPath("header-secret.png");
         tenant.setBannerPath("banner-secret.png");
+        tenant.setJobBoardPath("example");
         String json = new ObjectMapper().setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
                 .writeValueAsString(com.deepconnect.ats.tenant.dto.TenantDetailsRes.from(tenant));
         assertTrue(json.contains("\"has_logo\":true"));
         assertTrue(json.contains("\"has_header_logo\":true"));
         assertTrue(json.contains("\"has_banner\":true"));
+        assertTrue(json.contains("\"job_board_path\":\"example\""));
         assertFalse(json.contains("secret-path"));
         assertFalse(json.contains("header-secret"));
         assertFalse(json.contains("banner-secret"));
@@ -135,6 +141,7 @@ class TenantServiceLogoTest {
         TenantReq req = new TenantReq();
         req.setId("tenant");
         req.setName("Example");
+        req.setJobBoardPath("example");
         MockMultipartFile job = new MockMultipartFile("logo", new byte[] {1});
         MockMultipartFile header = new MockMultipartFile("headerLogo", new byte[] {2});
         MockMultipartFile banner = new MockMultipartFile("banner", new byte[] {3});
@@ -150,6 +157,48 @@ class TenantServiceLogoTest {
         assertEquals("new-job.png", tenant.getJobPostingLogoPath());
         assertEquals("new-header.png", tenant.getHeaderLogoPath());
         assertEquals("new-banner.png", tenant.getBannerPath());
+    }
+
+    @Test
+    void createStoresPathAndRejectsDuplicateBeforeSaving() {
+        TenantReq req = new TenantReq();
+        req.setName("Example");
+        req.setJobBoardPath("example");
+        when(repository.save(any(Tenant.class))).thenAnswer(invocation -> {
+            Tenant tenant = invocation.getArgument(0);
+            assertEquals("example", tenant.getJobBoardPath());
+            tenant.setPublicId("new-tenant");
+            return tenant;
+        });
+        try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
+            auth.when(AuthService::getLoggedInUser).thenReturn(user);
+            assertEquals("new-tenant", service.create(req));
+            when(repository.existsByJobBoardPath("example")).thenReturn(true);
+            assertThrows(CustomException.class, () -> service.create(req));
+        }
+        verify(repository, times(1)).save(any(Tenant.class));
+    }
+
+    @Test
+    void updateRejectsDuplicateOnlyAfterAuthorization() {
+        Tenant tenant = new Tenant();
+        tenant.setId(5L);
+        tenant.setOwnerId(2L);
+        TenantReq req = new TenantReq();
+        req.setId("tenant");
+        req.setName("Example");
+        req.setJobBoardPath("taken");
+        when(repository.findByDeactivatedFalseAndPublicId("tenant")).thenReturn(Optional.of(tenant));
+        when(repository.existsByJobBoardPathAndIdNot("taken", 5L)).thenReturn(true);
+        try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
+            auth.when(AuthService::getLoggedInUser).thenReturn(user);
+            assertThrows(CustomException.class, () -> service.update(req));
+            tenant.setOwnerId(3L);
+            assertThrows(InternalServerException.class, () -> service.update(req));
+        }
+        verify(repository, times(1)).existsByJobBoardPathAndIdNot("taken", 5L);
+        verify(repository, never()).save(any(Tenant.class));
+        verifyNoInteractions(logos);
     }
 
     @Test

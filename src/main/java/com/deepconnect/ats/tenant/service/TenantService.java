@@ -43,6 +43,7 @@ public class TenantService {
         plan.setModifiedByUserPublicId(loggedInUser.getPublicId());
         plan.setName(req.getName());
         plan.setDescription(req.getDescription());
+        plan.setJobBoardPath(req.getJobBoardPath());
         plan.setType(TenantType.CLIENT);
         return tenantRepository.save(plan).getPublicId();
     }
@@ -56,6 +57,9 @@ public class TenantService {
     public String create(TenantReq req, MultipartFile logo, MultipartFile headerLogo, MultipartFile banner) {
         LoggedInUserDetails loggedInUser = AuthService.getLoggedInUser();
         this.assertUniqueWithinAllForCreation(req.getName());
+        if (tenantRepository.existsByJobBoardPath(req.getJobBoardPath())) {
+            throw new CustomException(CustomExceptionType.DUPLICATE_JOB_BOARD_PATH);
+        }
         Tenant tenant = new Tenant();
         tenant.setCreatedByUserId(loggedInUser.getUserId());
         tenant.setCreatedByUserPublicId(loggedInUser.getPublicId());
@@ -81,6 +85,9 @@ public class TenantService {
         LoggedInUserDetails loggedInUser = AuthService.getLoggedInUser();
         this.assertUniqueWithinAllForUpdate(req.getName(), tenant.getId());
         tenantAccessService.assertWriteAccess(loggedInUser, tenant);
+        if (tenantRepository.existsByJobBoardPathAndIdNot(req.getJobBoardPath(), tenant.getId())) {
+            throw new CustomException(CustomExceptionType.DUPLICATE_JOB_BOARD_PATH);
+        }
         storeImages(tenant, logo, headerLogo, banner);
         return this.save(tenant, req);
     }

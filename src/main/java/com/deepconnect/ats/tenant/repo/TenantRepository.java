@@ -20,6 +20,10 @@ public interface TenantRepository extends OperatableBaseRepository<Tenant, Long>
 
     Boolean existsByDeactivatedFalseAndNameAndIdNot(String name, Long Id);
 
+    boolean existsByJobBoardPath(String jobBoardPath);
+
+    boolean existsByJobBoardPathAndIdNot(String jobBoardPath, Long id);
+
     java.util.Optional<Tenant> findByDeactivatedFalseAndPublicIdAndType(String publicId, TenantType type);
 
     @Query("SELECT ip FROM Tenant ip WHERE ip.deactivated = false AND ip.type IN :type")

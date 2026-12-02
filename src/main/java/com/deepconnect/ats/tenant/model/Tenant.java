@@ -28,6 +28,11 @@ public class Tenant extends OperatableBaseEntity {
     @Length(max = 300, message = "{field.common.description}{validation.lengthMax}")
     private String description;
 
+    @Column(length = 50, unique = true)
+    @Length(max = 50, message = "{field.tenant.jobBoardPath}{validation.lengthMax}")
+    @NotBlank(message = "{field.tenant.jobBoardPath}{validation.notBlank}")
+    private String jobBoardPath;
+
     @Column(length = 255)
     private String jobPostingLogoPath;
 
