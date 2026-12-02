@@ -49,7 +49,7 @@ class CandidateJobAccessTest {
         Tenant tenant = new Tenant();
         tenant.setName("Employer");
         String logoName = "12345678-1234-1234-1234-123456789abc.png";
-        tenant.setLogoPath(logoName);
+        tenant.setJobPostingLogoPath(logoName);
         JobPosition job = new JobPosition();
         job.setTenant(tenant);
         when(positions.findByPublicIdAndStatusAndDeactivatedFalse("job", JobStatus.OPEN)).thenReturn(Optional.of(job));

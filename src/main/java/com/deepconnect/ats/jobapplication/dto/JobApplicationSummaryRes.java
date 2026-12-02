@@ -23,7 +23,7 @@ public class JobApplicationSummaryRes {
     public JobApplicationSummaryRes(JobApplication application, String publicLogoBaseUrl) {
         JobPosition position = application.getJobPosition();
         this.job = JobPositionSummaryResForCandidate.from(position);
-        this.job.setCompanyLogoUrl(TenantLogoStorage.publicUrl(position.getTenant().getLogoPath(), publicLogoBaseUrl));
+        this.job.setCompanyLogoUrl(TenantLogoStorage.publicUrl(position.getTenant().getJobPostingLogoPath(), publicLogoBaseUrl));
         this.applicationId = application.getPublicId();
         this.appliedAt = application.getCreatedAt();
         this.canViewJob = !Boolean.TRUE.equals(position.getDeactivated()) && position.getStatus() == JobStatus.OPEN;

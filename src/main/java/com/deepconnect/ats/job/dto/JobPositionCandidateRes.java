@@ -28,8 +28,8 @@ public class JobPositionCandidateRes extends JobPositionResBase {
         JobPositionCandidateRes res = new JobPositionCandidateRes(entity);
         res.setCompanyName(entity.getTenant().getName());
         res.setCompanyId(entity.getTenant().getPublicId());
-        res.setCompanyHasLogo(entity.getTenant().getLogoPath() != null);
-        res.setCompanyLogoUrl(entity.getTenant().getLogoPath());
+        res.setCompanyHasLogo(entity.getTenant().getJobPostingLogoPath() != null);
+        res.setCompanyLogoUrl(entity.getTenant().getJobPostingLogoPath());
         res.setApplicationQuestionsDisplayMode(entity.getApplicationQuestionsDisplayMode());
         if(!CollectionUtils.isEmpty(entity.getScreeningQuestions())) {
             res.setScreeningQuestions(entity.getScreeningQuestions().stream().map(ScreeningQuestionReqRes::from).toList());

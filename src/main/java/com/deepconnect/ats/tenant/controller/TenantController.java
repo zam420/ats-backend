@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 
 import com.deepconnect.ats.tenant.service.TenantService;
+import com.deepconnect.ats.tenant.service.TenantLogoStorage.ImageType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import com.deepconnect.ats.dto.ApiResult;
@@ -55,21 +56,40 @@ public class TenantController {
     @PreAuthorize("hasAuthority('clnc')")
     @PostMapping(value = "/create", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResult<Map<String, String>> createWithLogo(@RequestPart("tenant") @Valid TenantReq req,
-            @RequestPart(value = "logo", required = false) MultipartFile logo) {
-        return ApiResult.success(Collections.singletonMap("id", tenantService.create(req, logo)));
+            @RequestPart(value = "logo", required = false) MultipartFile logo,
+            @RequestPart(value = "headerLogo", required = false) MultipartFile headerLogo,
+            @RequestPart(value = "banner", required = false) MultipartFile banner) {
+        return ApiResult.success(Collections.singletonMap("id", tenantService.create(req, logo, headerLogo, banner)));
     }
 
     @PreAuthorize("hasAuthority('clne')")
     @PostMapping(value = "/update", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResult<Map<String, String>> updateWithLogo(@RequestPart("tenant") @Valid TenantReq req,
-            @RequestPart(value = "logo", required = false) MultipartFile logo) {
-        return ApiResult.success(Collections.singletonMap("id", tenantService.update(req, logo)));
+            @RequestPart(value = "logo", required = false) MultipartFile logo,
+            @RequestPart(value = "headerLogo", required = false) MultipartFile headerLogo,
+            @RequestPart(value = "banner", required = false) MultipartFile banner) {
+        return ApiResult.success(Collections.singletonMap("id", tenantService.update(req, logo, headerLogo, banner)));
     }
 
     @PreAuthorize("hasAuthority('clns')")
     @GetMapping("/{id}/logo")
     public ResponseEntity<FileSystemResource> logo(@PathVariable @NotBlank String id) {
-        Path path = tenantService.findLogoByDeactivatedFalseAndPublicId(id);
+        return imageResponse(tenantService.findLogoByDeactivatedFalseAndPublicId(id));
+    }
+
+    @PreAuthorize("hasAuthority('clns')")
+    @GetMapping("/{id}/header-logo")
+    public ResponseEntity<FileSystemResource> headerLogo(@PathVariable @NotBlank String id) {
+        return imageResponse(tenantService.findImageByDeactivatedFalseAndPublicId(id, ImageType.HEADER));
+    }
+
+    @PreAuthorize("hasAuthority('clns')")
+    @GetMapping("/{id}/banner")
+    public ResponseEntity<FileSystemResource> banner(@PathVariable @NotBlank String id) {
+        return imageResponse(tenantService.findImageByDeactivatedFalseAndPublicId(id, ImageType.BANNER));
+    }
+
+    private ResponseEntity<FileSystemResource> imageResponse(Path path) {
         String fileName = path.getFileName().toString();
         MediaType type = fileName.endsWith(".svg") ? MediaType.parseMediaType("image/svg+xml")
                 : fileName.endsWith(".png") ? MediaType.IMAGE_PNG : MediaType.IMAGE_JPEG;

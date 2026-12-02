@@ -11,6 +11,7 @@ import com.deepconnect.ats.tenant.dto.TenantReq;
 import com.deepconnect.ats.tenant.dto.TenantRes;
 import com.deepconnect.ats.tenant.dto.TenantResBase;
 import com.deepconnect.ats.tenant.enums.TenantType;
+import com.deepconnect.ats.tenant.service.TenantLogoStorage.ImageType;
 import com.deepconnect.ats.tenant.dto.TenantDetailsRes;
 import com.deepconnect.ats.dto.AtsPageQuery;
 import com.deepconnect.ats.dto.AtsPageRsp;
@@ -48,11 +49,11 @@ public class TenantService {
 
     @Transactional
     public String create(TenantReq req) {
-        return create(req, null);
+        return create(req, null, null, null);
     }
 
     @Transactional
-    public String create(TenantReq req, MultipartFile logo) {
+    public String create(TenantReq req, MultipartFile logo, MultipartFile headerLogo, MultipartFile banner) {
         LoggedInUserDetails loggedInUser = AuthService.getLoggedInUser();
         this.assertUniqueWithinAllForCreation(req.getName());
         Tenant tenant = new Tenant();
@@ -60,17 +61,17 @@ public class TenantService {
         tenant.setCreatedByUserPublicId(loggedInUser.getPublicId());
         tenant.setOwnerId(loggedInUser.getUserId());
         tenant.setOwnerPublicId(loggedInUser.getPublicId());
-        if (logo != null) tenant.setLogoPath(logoStorage.store(logo, null));
+        storeImages(tenant, logo, headerLogo, banner);
         return this.save(tenant, req);
     }
 
     @Transactional
     public String update(TenantReq req) {        
-        return update(req, null);
+        return update(req, null, null, null);
     }
 
     @Transactional
-    public String update(TenantReq req, MultipartFile logo) {
+    public String update(TenantReq req, MultipartFile logo, MultipartFile headerLogo, MultipartFile banner) {
         if (req.getId() == null) 
             throw new InternalServerException(String.format("Invalid Tenant Id: User: %s, Tenant: %s", AuthService.getLoggedInUser().getPublicId(), req.getId()));
 
@@ -80,8 +81,14 @@ public class TenantService {
         LoggedInUserDetails loggedInUser = AuthService.getLoggedInUser();
         this.assertUniqueWithinAllForUpdate(req.getName(), tenant.getId());
         tenantAccessService.assertWriteAccess(loggedInUser, tenant);
-        if (logo != null) tenant.setLogoPath(logoStorage.store(logo, tenant.getLogoPath()));
+        storeImages(tenant, logo, headerLogo, banner);
         return this.save(tenant, req);
+    }
+
+    private void storeImages(Tenant tenant, MultipartFile logo, MultipartFile headerLogo, MultipartFile banner) {
+        if (logo != null) tenant.setJobPostingLogoPath(logoStorage.store(logo, tenant.getJobPostingLogoPath(), ImageType.JOB_POSTING));
+        if (headerLogo != null) tenant.setHeaderLogoPath(logoStorage.store(headerLogo, tenant.getHeaderLogoPath(), ImageType.HEADER));
+        if (banner != null) tenant.setBannerPath(logoStorage.store(banner, tenant.getBannerPath(), ImageType.BANNER));
     }
 
     @Transactional
@@ -109,7 +116,7 @@ public class TenantService {
 
     @Transactional(readOnly = true)
     public Path findCurrentLogo() {
-        return logoStorage.getPath(getCurrentTenant().getLogoPath());
+        return logoStorage.getPath(getCurrentTenant().getJobPostingLogoPath());
     }
 
     private Tenant getCurrentTenant() {
@@ -120,10 +127,19 @@ public class TenantService {
 
     @Transactional(readOnly = true)
     public Path findLogoByDeactivatedFalseAndPublicId(String tenantPublicId) {
+        return findImageByDeactivatedFalseAndPublicId(tenantPublicId, ImageType.JOB_POSTING);
+    }
+
+    @Transactional(readOnly = true)
+    public Path findImageByDeactivatedFalseAndPublicId(String tenantPublicId, ImageType type) {
         Tenant tenant = tenantRepository.findByDeactivatedFalseAndPublicIdAndType(tenantPublicId, TenantType.CLIENT)
                 .orElseThrow(() -> new InternalServerException("Tenant not found: " + tenantPublicId));
         tenantAccessService.assertReadAccess(AuthService.getLoggedInUser(), tenant);
-        return logoStorage.getPath(tenant.getLogoPath());
+        return logoStorage.getPath(switch (type) {
+            case JOB_POSTING -> tenant.getJobPostingLogoPath();
+            case HEADER -> tenant.getHeaderLogoPath();
+            case BANNER -> tenant.getBannerPath();
+        });
     }
 
     @Transactional(readOnly = true)

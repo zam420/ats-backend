@@ -12,6 +12,8 @@ public class TenantDetailsRes {
     private String name;
     private String description;
     private boolean hasLogo;
+    private boolean hasHeaderLogo;
+    private boolean hasBanner;
     private String ownerId;
     
     public static TenantDetailsRes from(Tenant entity) {
@@ -19,7 +21,9 @@ public class TenantDetailsRes {
         res.setId(entity.getPublicId());
         res.setName(entity.getName());
         res.setDescription(entity.getDescription());
-        res.setHasLogo(entity.getLogoPath() != null);
+        res.setHasLogo(entity.getJobPostingLogoPath() != null);
+        res.setHasHeaderLogo(entity.getHeaderLogoPath() != null);
+        res.setHasBanner(entity.getBannerPath() != null);
         res.setOwnerId(entity.getOwnerPublicId());
         return res;
     }

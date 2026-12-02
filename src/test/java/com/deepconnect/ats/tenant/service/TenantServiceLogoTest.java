@@ -12,6 +12,7 @@ import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
+import org.springframework.mock.web.MockMultipartFile;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -20,6 +21,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import static com.deepconnect.ats.tenant.service.TenantLogoStorage.ImageType.*;
 
 class TenantServiceLogoTest {
     private final TenantRepository repository = mock(TenantRepository.class);
@@ -32,7 +34,7 @@ class TenantServiceLogoTest {
     void logoReadRequiresTenantAccess() {
         Tenant tenant = new Tenant();
         tenant.setOwnerId(3L);
-        tenant.setLogoPath("logo.png");
+        tenant.setJobPostingLogoPath("logo.png");
         when(repository.findByDeactivatedFalseAndPublicIdAndType("tenant", TenantType.CLIENT)).thenReturn(Optional.of(tenant));
         try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
             auth.when(AuthService::getLoggedInUser).thenReturn(user);
@@ -50,18 +52,22 @@ class TenantServiceLogoTest {
         tenant.setId(5L);
         tenant.setPublicId("tenant");
         tenant.setOwnerId(2L);
-        tenant.setLogoPath("old-logo.png");
+        tenant.setJobPostingLogoPath("old-logo.png");
+        tenant.setHeaderLogoPath("header.png");
+        tenant.setBannerPath("banner.png");
         TenantReq req = new TenantReq();
         req.setId("tenant");
         req.setName("New name");
-        when(repository.findByDeactivatedFalseAndPublicIdAndType("tenant", TenantType.CLIENT)).thenReturn(Optional.of(tenant));
+        when(repository.findByDeactivatedFalseAndPublicId("tenant")).thenReturn(Optional.of(tenant));
         when(repository.save(any(Tenant.class))).thenAnswer(invocation -> invocation.getArgument(0));
         try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
             auth.when(AuthService::getLoggedInUser).thenReturn(user);
-            assertEquals("tenant", service.update(req, null));
+            assertEquals("tenant", service.update(req, null, null, null));
         }
 
-        assertEquals("old-logo.png", tenant.getLogoPath());
+        assertEquals("old-logo.png", tenant.getJobPostingLogoPath());
+        assertEquals("header.png", tenant.getHeaderLogoPath());
+        assertEquals("banner.png", tenant.getBannerPath());
         verifyNoInteractions(logos);
     }
 
@@ -69,7 +75,7 @@ class TenantServiceLogoTest {
     void currentLogoUsesAuthenticatedUsersActiveTenant() {
         Tenant tenant = new Tenant();
         tenant.setOwnerId(99L);
-        tenant.setLogoPath("current-logo.png");
+        tenant.setJobPostingLogoPath("current-logo.png");
         when(repository.findByDeactivatedFalseAndId(1L)).thenReturn(Optional.of(tenant));
         when(logos.getPath("current-logo.png")).thenReturn(Path.of("current-logo.png"));
         try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
@@ -104,10 +110,64 @@ class TenantServiceLogoTest {
     @Test
     void detailUsesSnakeCaseLogoFlagWithoutExposingPath() throws Exception {
         Tenant tenant = new Tenant();
-        tenant.setLogoPath("secret-path.png");
+        tenant.setJobPostingLogoPath("secret-path.png");
+        tenant.setHeaderLogoPath("header-secret.png");
+        tenant.setBannerPath("banner-secret.png");
         String json = new ObjectMapper().setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
                 .writeValueAsString(com.deepconnect.ats.tenant.dto.TenantDetailsRes.from(tenant));
         assertTrue(json.contains("\"has_logo\":true"));
+        assertTrue(json.contains("\"has_header_logo\":true"));
+        assertTrue(json.contains("\"has_banner\":true"));
         assertFalse(json.contains("secret-path"));
+        assertFalse(json.contains("header-secret"));
+        assertFalse(json.contains("banner-secret"));
+    }
+
+    @Test
+    void updateStoresEachImageSeparatelyAndPreservesPreviousPathsForReplacement() {
+        Tenant tenant = new Tenant();
+        tenant.setId(5L);
+        tenant.setPublicId("tenant");
+        tenant.setOwnerId(2L);
+        tenant.setJobPostingLogoPath("old-job.png");
+        tenant.setHeaderLogoPath("old-header.png");
+        tenant.setBannerPath("old-banner.png");
+        TenantReq req = new TenantReq();
+        req.setId("tenant");
+        req.setName("Example");
+        MockMultipartFile job = new MockMultipartFile("logo", new byte[] {1});
+        MockMultipartFile header = new MockMultipartFile("headerLogo", new byte[] {2});
+        MockMultipartFile banner = new MockMultipartFile("banner", new byte[] {3});
+        when(repository.findByDeactivatedFalseAndPublicId("tenant")).thenReturn(Optional.of(tenant));
+        when(repository.save(any(Tenant.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(logos.store(job, "old-job.png", JOB_POSTING)).thenReturn("new-job.png");
+        when(logos.store(header, "old-header.png", HEADER)).thenReturn("new-header.png");
+        when(logos.store(banner, "old-banner.png", BANNER)).thenReturn("new-banner.png");
+        try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
+            auth.when(AuthService::getLoggedInUser).thenReturn(user);
+            service.update(req, job, header, banner);
+        }
+        assertEquals("new-job.png", tenant.getJobPostingLogoPath());
+        assertEquals("new-header.png", tenant.getHeaderLogoPath());
+        assertEquals("new-banner.png", tenant.getBannerPath());
+    }
+
+    @Test
+    void newImagesRequireTenantReadAccess() {
+        Tenant tenant = new Tenant();
+        tenant.setOwnerId(3L);
+        tenant.setHeaderLogoPath("header.png");
+        tenant.setBannerPath("banner.png");
+        when(repository.findByDeactivatedFalseAndPublicIdAndType("tenant", TenantType.CLIENT)).thenReturn(Optional.of(tenant));
+        try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
+            auth.when(AuthService::getLoggedInUser).thenReturn(user);
+            assertThrows(InternalServerException.class, () -> service.findImageByDeactivatedFalseAndPublicId("tenant", HEADER));
+            assertThrows(InternalServerException.class, () -> service.findImageByDeactivatedFalseAndPublicId("tenant", BANNER));
+            tenant.setOwnerId(2L);
+            when(logos.getPath("header.png")).thenReturn(Path.of("header.png"));
+            when(logos.getPath("banner.png")).thenReturn(Path.of("banner.png"));
+            assertEquals(Path.of("header.png"), service.findImageByDeactivatedFalseAndPublicId("tenant", HEADER));
+            assertEquals(Path.of("banner.png"), service.findImageByDeactivatedFalseAndPublicId("tenant", BANNER));
+        }
     }
 }

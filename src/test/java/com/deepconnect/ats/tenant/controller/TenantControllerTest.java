@@ -48,25 +48,27 @@ class TenantControllerTest {
 
     @Test
     void multipartCreateMapsJsonAndOptionalLogo() throws Exception {
-        when(service.create(any(TenantReq.class), any())).thenReturn("tenant-id");
+        when(service.create(any(TenantReq.class), any(), any(), any())).thenReturn("tenant-id");
         MockMultipartFile tenant = new MockMultipartFile("tenant", "blob", "application/json",
                 "{\"name\":\"Example\",\"description\":\"Description\"}".getBytes(StandardCharsets.UTF_8));
         MockMultipartFile logo = new MockMultipartFile("logo", "logo.svg", "image/svg+xml", "<svg/>".getBytes(StandardCharsets.UTF_8));
-        mvc.perform(multipart("/api/tenant/create").file(tenant).file(logo))
+        MockMultipartFile header = new MockMultipartFile("headerLogo", "header.svg", "image/svg+xml", "<svg/>".getBytes(StandardCharsets.UTF_8));
+        MockMultipartFile banner = new MockMultipartFile("banner", "banner.svg", "image/svg+xml", "<svg/>".getBytes(StandardCharsets.UTF_8));
+        mvc.perform(multipart("/api/tenant/create").file(tenant).file(logo).file(header).file(banner))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.id", is("tenant-id")));
-        verify(service).create(argThat(req -> req.getName().equals("Example") && req.getDescription().equals("Description")), any());
+        verify(service).create(argThat(req -> req.getName().equals("Example") && req.getDescription().equals("Description")), any(), any(), any());
     }
 
     @Test
     void multipartUpdateWithoutLogoPreservesExistingLogo() throws Exception {
-        when(service.update(any(TenantReq.class), isNull())).thenReturn("tenant-id");
+        when(service.update(any(TenantReq.class), isNull(), isNull(), isNull())).thenReturn("tenant-id");
         MockMultipartFile tenant = new MockMultipartFile("tenant", "blob", "application/json",
                 "{\"id\":\"tenant-id\",\"name\":\"Example\"}".getBytes(StandardCharsets.UTF_8));
         mvc.perform(multipart("/api/tenant/update").file(tenant))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.id", is("tenant-id")));
-        verify(service).update(argThat(req -> req.getId().equals("tenant-id")), isNull());
+        verify(service).update(argThat(req -> req.getId().equals("tenant-id")), isNull(), isNull(), isNull());
     }
 
     @Test

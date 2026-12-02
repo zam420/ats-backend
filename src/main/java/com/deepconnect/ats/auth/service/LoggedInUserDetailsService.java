@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import com.deepconnect.ats.common.enums.CustomExceptionType;
 
 import com.deepconnect.ats.user.service.UserService;
+import com.deepconnect.ats.user.service.UserServiceV2;
 import com.deepconnect.ats.auth.dto.LoggedInUserDetails;
 import com.deepconnect.ats.common.exception.UnauthorizedException;
 import com.deepconnect.ats.user.model.User;
@@ -29,17 +30,13 @@ public class LoggedInUserDetailsService implements UserDetailsService {
     private String authoritiesRolePrefix;
     
     private final UserService userService;
+    private final UserServiceV2 userServiceV2;
 
     @Override
     public UserDetails loadUserByUsername(String email) {
-        User user = userService.findByEmail(email).orElseThrow(() -> new UnauthorizedException(CustomExceptionType.AUTH_INVALID, email));
+        User user = userServiceV2.findByEmailIgnoreCase(email).orElseThrow(() -> new UnauthorizedException(CustomExceptionType.AUTH_INVALID, email));
         return from(user);
     }
-
-    // public UserDetails loadUserByUserId(Long userId) {
-    //     User user = userService.findByUserId(userId).orElseThrow(() -> new UnauthorizedException(CustomExceptionType.AUTH_INVALID, userId.toString()));
-    //     return from(user);
-    // }
 
     public UserDetails from(User user) {
         Set<Role> roles = userService.getRolesByUserId(user.getId());

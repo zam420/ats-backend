@@ -21,7 +21,13 @@ import javax.imageio.stream.ImageInputStream;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
+import javax.xml.transform.OutputKeys;
+import javax.xml.transform.TransformerException;
+import javax.xml.transform.TransformerFactory;
+import javax.xml.transform.dom.DOMSource;
+import javax.xml.transform.stream.StreamResult;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
@@ -35,8 +41,24 @@ import java.util.regex.Pattern;
 @Slf4j
 @Service
 public class TenantLogoStorage {
-    private static final long MAX_BYTES = 1024 * 1024;
-    private static final int MAX_DIMENSION = 280;
+    public enum ImageType {
+        JOB_POSTING(500 * 1024L, 64, 200, 64, 200, true),
+        HEADER(500 * 1024L, 60, 140, 20, 45, false),
+        BANNER(1536 * 1024L, 1400, 1500, 300, 350, false);
+
+        private final long maxBytes;
+        private final int minWidth, maxWidth, minHeight, maxHeight;
+        private final boolean square;
+
+        ImageType(long maxBytes, int minWidth, int maxWidth, int minHeight, int maxHeight, boolean square) {
+            this.maxBytes = maxBytes;
+            this.minWidth = minWidth;
+            this.maxWidth = maxWidth;
+            this.minHeight = minHeight;
+            this.maxHeight = maxHeight;
+            this.square = square;
+        }
+    }
     private static final Pattern FILE_NAME = Pattern.compile("[0-9a-f-]{36}\\.(png|jpg|svg)");
     private static final Pattern SVG_LENGTH = Pattern.compile("(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:px)?");
     private final Path directory;
@@ -45,12 +67,12 @@ public class TenantLogoStorage {
         this.directory = Path.of(root).toAbsolutePath().normalize().resolve("tenant-logos");
     }
 
-    public String store(MultipartFile file, String oldPath) {
+    public String store(MultipartFile file, String oldPath, ImageType type) {
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
             throw new IllegalStateException("Logo storage requires an active transaction");
         }
-        if (file.isEmpty() || file.getSize() > MAX_BYTES) {
-            throw new IllegalArgumentException("Logo must be non-empty and no larger than 1 MB");
+        if (file.isEmpty() || file.getSize() > type.maxBytes) {
+            throw new IllegalArgumentException("Image exceeds the allowed size or is empty");
         }
         String original = file.getOriginalFilename();
         String lower = original == null ? "" : original.toLowerCase(Locale.ROOT);
@@ -60,9 +82,9 @@ public class TenantLogoStorage {
         Path previous = oldPath == null ? null : resolve(oldPath);
         try {
             byte[] data = file.getBytes();
-            if (data.length == 0 || data.length > MAX_BYTES) throw new IllegalArgumentException("Logo must be no larger than 1 MB");
-            if (extension.equals("svg")) validateSvg(data);
-            else validateRaster(data, extension);
+            if (data.length == 0 || data.length > type.maxBytes) throw new IllegalArgumentException("Image exceeds the allowed size or is empty");
+            if (extension.equals("svg")) data = validateSvg(data, type);
+            else validateRaster(data, extension, type);
             Files.createDirectories(directory);
             String name = UUID.randomUUID() + "." + extension;
             Path target = directory.resolve(name);
@@ -120,7 +142,7 @@ public class TenantLogoStorage {
         }
     }
 
-    private void validateRaster(byte[] data, String extension) throws IOException {
+    private void validateRaster(byte[] data, String extension, ImageType type) throws IOException {
         try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
             Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
             if (!readers.hasNext()) throw new IllegalArgumentException("Invalid image file");
@@ -131,7 +153,7 @@ public class TenantLogoStorage {
                     throw new IllegalArgumentException("Logo file content does not match its format");
                 }
                 reader.setInput(input);
-                checkDimensions(reader.getWidth(0), reader.getHeight(0));
+                checkDimensions(reader.getWidth(0), reader.getHeight(0), type);
                 if (reader.read(0) == null) throw new IllegalArgumentException("Invalid image file");
             } finally {
                 reader.dispose();
@@ -141,7 +163,7 @@ public class TenantLogoStorage {
         }
     }
 
-    private void validateSvg(byte[] data) {
+    private byte[] validateSvg(byte[] data, ImageType type) {
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             factory.setNamespaceAware(true);
@@ -156,6 +178,7 @@ public class TenantLogoStorage {
             }
             double width;
             double height;
+            boolean normalizeDimensions = false;
             if (root.hasAttribute("width") && root.hasAttribute("height")) {
                 width = svgLength(root.getAttribute("width"));
                 height = svgLength(root.getAttribute("height"));
@@ -167,13 +190,40 @@ public class TenantLogoStorage {
                 }
                 width = Double.parseDouble(viewBox[2]);
                 height = Double.parseDouble(viewBox[3]);
+                if (Double.isFinite(width) && Double.isFinite(height) && width > 0 && height > 0) {
+                    if (type == ImageType.HEADER) {
+                        double scale = Math.min(type.maxWidth / width, type.maxHeight / height);
+                        width = Math.min(type.maxWidth, width * scale);
+                        height = Math.min(type.maxHeight, height * scale);
+                        normalizeDimensions = true;
+                    } else if (type == ImageType.JOB_POSTING) {
+                        width = type.maxWidth;
+                        height = type.maxHeight;
+                        normalizeDimensions = true;
+                    }
+                }
             } else {
                 throw new IllegalArgumentException("SVG must specify both width and height");
             }
-            checkDimensions(width, height);
+            checkDimensions(width, height, type);
             validateSvgNode(doc, 0);
+            if (!normalizeDimensions) return data;
+            root.setAttribute("width", Double.toString(width));
+            root.setAttribute("height", Double.toString(height));
+            if (type == ImageType.JOB_POSTING) root.setAttribute("preserveAspectRatio", "xMidYMid meet");
+            TransformerFactory transformerFactory = TransformerFactory.newInstance();
+            transformerFactory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            transformerFactory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+            transformerFactory.setAttribute(XMLConstants.ACCESS_EXTERNAL_STYLESHEET, "");
+            var transformer = transformerFactory.newTransformer();
+            transformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            transformer.transform(new DOMSource(doc), new StreamResult(output));
+            return output.toByteArray();
         } catch (ParserConfigurationException | SAXException | IOException e) {
             throw new IllegalArgumentException("Invalid SVG logo", e);
+        } catch (TransformerException e) {
+            throw new InternalServerException("Failed to resize SVG logo: " + e.getMessage());
         }
     }
 
@@ -182,10 +232,11 @@ public class TenantLogoStorage {
         return Double.parseDouble(value.replace("px", ""));
     }
 
-    private void checkDimensions(double width, double height) {
-        if (!Double.isFinite(width) || !Double.isFinite(height) || width <= 0 || height <= 0
-                || width > MAX_DIMENSION || height > MAX_DIMENSION) {
-            throw new IllegalArgumentException("Logo dimensions must not exceed 280 x 280 pixels");
+    private void checkDimensions(double width, double height, ImageType type) {
+        if (!Double.isFinite(width) || !Double.isFinite(height)
+                || width < type.minWidth || width > type.maxWidth
+                || height < type.minHeight || height > type.maxHeight || (type.square && width != height)) {
+            throw new IllegalArgumentException("Invalid dimensions for " + type.name());
         }
     }
 

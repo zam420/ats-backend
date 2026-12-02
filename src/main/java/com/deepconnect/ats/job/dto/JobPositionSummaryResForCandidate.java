@@ -30,7 +30,7 @@ public class JobPositionSummaryResForCandidate {
         res.setId(entity.getPublicId());
         res.setTitle(entity.getTitle());
         res.setCompanyName(entity.getTenant().getName());
-        res.setCompanyHasLogo(entity.getTenant().getLogoPath() != null);
+        res.setCompanyHasLogo(entity.getTenant().getJobPostingLogoPath() != null);
         res.setPublishedAt(entity.getPublishedAt());
         res.setShortDescription(entity.getShortDescription());
         res.setEmploymentType(entity.getEmploymentType());

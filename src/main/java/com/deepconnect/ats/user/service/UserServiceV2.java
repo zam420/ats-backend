@@ -330,6 +330,10 @@ public class UserServiceV2 {
         return userRepository.findByPublicIdInAndDeactivatedFalseAndLockedFalse(publicIds);
     }
 
+    public Set<String> findRoleCodesByUserId(Long userId) {
+       return new HashSet<>(userRepository.findRoleCodesByUserId(userId));
+    }
+
     public Set<String> findRoleCodesByUserPublicId(String userPublicId) {
        return new HashSet<>(userRepository.findRoleCodesByUserPublicId(userPublicId));
     }

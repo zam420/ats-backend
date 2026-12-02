@@ -9,6 +9,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import javax.imageio.ImageIO;
+import javax.xml.parsers.DocumentBuilderFactory;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -16,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static com.deepconnect.ats.tenant.service.TenantLogoStorage.ImageType.*;
 
 class TenantLogoStorageTest {
     @TempDir Path root;
@@ -61,9 +63,9 @@ class TenantLogoStorageTest {
 
     @Test
     void acceptsBoundaryAndDeletesReplacementOnlyAfterCommit() throws Exception {
-        String old = storage.store(raster("logo.png", "png", 200, 200), null);
+        String old = storage.store(raster("logo.png", "png", 200, 200), null, JOB_POSTING);
         complete(TransactionSynchronization.STATUS_COMMITTED);
-        String next = storage.store(raster("logo.jpg", "jpg", 1, 200), old);
+        String next = storage.store(raster("logo.jpg", "jpg", 64, 64), old, JOB_POSTING);
         assertTrue(Files.exists(storage.getPath(old)));
         assertTrue(Files.exists(storage.getPath(next)));
         complete(TransactionSynchronization.STATUS_COMMITTED);
@@ -73,9 +75,9 @@ class TenantLogoStorageTest {
 
     @Test
     void rollbackRemovesNewLogoAndKeepsPrevious() throws Exception {
-        String old = storage.store(raster("logo.png", "png", 1, 1), null);
+        String old = storage.store(raster("logo.png", "png", 64, 64), null, JOB_POSTING);
         complete(TransactionSynchronization.STATUS_COMMITTED);
-        String next = storage.store(raster("logo.png", "png", 1, 1), old);
+        String next = storage.store(raster("logo.png", "png", 64, 64), old, JOB_POSTING);
         complete(TransactionSynchronization.STATUS_ROLLED_BACK);
         assertTrue(Files.exists(storage.getPath(old)));
         assertFalse(Files.exists(root.resolve("tenant-logos").resolve(next)));
@@ -83,32 +85,96 @@ class TenantLogoStorageTest {
 
     @Test
     void rejectsOversizeWrongTypeAndInvalidContent() throws Exception {
-        assertThrows(IllegalArgumentException.class, () -> storage.store(raster("large.png", "png", 141, 200), null));
-        assertThrows(IllegalArgumentException.class, () -> storage.store(raster("wrong.jpg", "png", 1, 1), null));
-        assertThrows(IllegalArgumentException.class, () -> storage.store(new MockMultipartFile("logo", "x.png", "image/png", new byte[1024 * 1024 + 1]), null));
-        assertThrows(IllegalArgumentException.class, () -> storage.store(new MockMultipartFile("logo", "x.gif", "image/gif", new byte[]{1}), null));
-        assertThrows(IllegalArgumentException.class, () -> storage.store(new MockMultipartFile("logo", "x.jpg", "image/jpeg", new byte[]{1, 2}), null));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(raster("large.png", "png", 201, 201), null, JOB_POSTING));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(raster("wrong.jpg", "png", 64, 64), null, JOB_POSTING));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(new MockMultipartFile("logo", "x.png", "image/png", new byte[500 * 1024 + 1]), null, JOB_POSTING));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(new MockMultipartFile("logo", "x.gif", "image/gif", new byte[]{1}), null, JOB_POSTING));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(new MockMultipartFile("logo", "x.jpg", "image/jpeg", new byte[]{1, 2}), null, JOB_POSTING));
     }
 
     @Test
-    void acceptsExactlyOneMebibyteAndRejectsOneByteMore() {
-        String start = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1\" height=\"1\">";
+    void acceptsExactSizeLimitAndRejectsOneByteMore() {
+        String start = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\">";
         String end = "</svg>";
-        String content = start + " ".repeat(1024 * 1024 - start.length() - end.length()) + end;
-        assertDoesNotThrow(() -> storage.store(svg(content), null));
-        assertThrows(IllegalArgumentException.class, () -> storage.store(svg(content + " "), null));
+        String content = start + " ".repeat(500 * 1024 - start.length() - end.length()) + end;
+        assertDoesNotThrow(() -> storage.store(svg(content), null, JOB_POSTING));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(svg(content + " "), null, JOB_POSTING));
+        String bannerStart = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1400\" height=\"300\">";
+        String banner = bannerStart + " ".repeat(1536 * 1024 - bannerStart.length() - end.length()) + end;
+        assertDoesNotThrow(() -> storage.store(svg(banner), null, BANNER));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(svg(banner + " "), null, BANNER));
     }
 
     @Test
     void validatesSvgDimensionsAndUnsafeContent() {
         String prefix = "<svg xmlns=\"http://www.w3.org/2000/svg\" ";
-        String valid = storage.store(svg(prefix + "width=\"200\" height=\"200\"><style>.a{fill:red}</style><rect class=\"a\" width=\"10\" height=\"10\"/></svg>"), null);
+        String valid = storage.store(svg(prefix + "width=\"200\" height=\"200\"><style>.a{fill:red}</style><rect class=\"a\" width=\"10\" height=\"10\"/></svg>"), null, JOB_POSTING);
         assertTrue(Files.exists(storage.getPath(valid)));
-        assertDoesNotThrow(() -> storage.store(svg(prefix + "viewBox=\"0 0 200 200\"/>"), null));
-        assertThrows(IllegalArgumentException.class, () -> storage.store(svg(prefix + "width=\"141\" height=\"1\"/>"), null));
-        assertThrows(IllegalArgumentException.class, () -> storage.store(svg(prefix + "height=\"500\" viewBox=\"0 0 1 1\"/>"), null));
-        assertThrows(IllegalArgumentException.class, () -> storage.store(svg(prefix + "width=\"1\" height=\"1\"><script>alert(1)</script></svg>"), null));
-        assertThrows(IllegalArgumentException.class, () -> storage.store(svg(prefix + "width=\"1\" height=\"1\"><image href=\"https://example.com/a.png\"/></svg>"), null));
-        assertThrows(IllegalArgumentException.class, () -> storage.store(svg("<!DOCTYPE svg [<!ENTITY x SYSTEM \"file:///etc/passwd\">]>" + prefix + "width=\"1\" height=\"1\">&x;</svg>"), null));
+        assertDoesNotThrow(() -> storage.store(svg(prefix + "viewBox=\"0 0 200 200\"/>"), null, JOB_POSTING));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(svg(prefix + "width=\"141\" height=\"64\"/>"), null, JOB_POSTING));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(svg(prefix + "height=\"500\" viewBox=\"0 0 1 1\"/>"), null, JOB_POSTING));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(svg(prefix + "width=\"64\" height=\"64\"><script>alert(1)</script></svg>"), null, JOB_POSTING));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(svg(prefix + "width=\"64\" height=\"64\"><image href=\"https://example.com/a.png\"/></svg>"), null, JOB_POSTING));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(svg("<!DOCTYPE svg [<!ENTITY x SYSTEM \"file:///etc/passwd\">]>" + prefix + "width=\"64\" height=\"64\">&x;</svg>"), null, JOB_POSTING));
+    }
+
+    @Test
+    void checksAllImageDimensionBoundaries() throws Exception {
+        assertDoesNotThrow(() -> storage.store(raster("x.png", "png", 60, 20), null, HEADER));
+        assertDoesNotThrow(() -> storage.store(raster("x.png", "png", 140, 45), null, HEADER));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(raster("x.png", "png", 59, 20), null, HEADER));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(raster("x.png", "png", 60, 19), null, HEADER));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(raster("x.png", "png", 141, 45), null, HEADER));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(raster("x.png", "png", 140, 46), null, HEADER));
+        assertDoesNotThrow(() -> storage.store(raster("x.png", "png", 1400, 300), null, BANNER));
+        assertDoesNotThrow(() -> storage.store(raster("x.png", "png", 1500, 350), null, BANNER));
+        for (int[] size : new int[][] {{1399, 300}, {1501, 300}, {1400, 299}, {1400, 351}}) {
+            assertThrows(IllegalArgumentException.class, () -> storage.store(raster("x.png", "png", size[0], size[1]), null, BANNER));
+        }
+        assertThrows(IllegalArgumentException.class, () -> storage.store(raster("x.png", "png", 63, 63), null, JOB_POSTING));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(raster("x.png", "png", 64, 65), null, JOB_POSTING));
+    }
+
+    @Test
+    void scalesViewBoxOnlyHeaderSvgAndPersistsPixelDimensions() throws Exception {
+        String content = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 294.78 100\"><path d=\"M0 0\"/></svg>";
+        String name = storage.store(svg(content), null, HEADER);
+        var root = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+                .parse(storage.getPath(name).toFile()).getDocumentElement();
+        double width = Double.parseDouble(root.getAttribute("width"));
+        double height = Double.parseDouble(root.getAttribute("height"));
+        assertTrue(width >= 60 && width <= 140);
+        assertEquals(45.0, height, 0.000001);
+        assertEquals(294.78 / 100, width / height, 0.000001);
+        assertEquals("0 0 294.78 100", root.getAttribute("viewBox"));
+    }
+
+    @Test
+    void rejectsUnscalableAndUnsafeHeaderSvgsAndPreservesExplicitDimensionRules() {
+        String prefix = "<svg xmlns=\"http://www.w3.org/2000/svg\" ";
+        assertThrows(IllegalArgumentException.class, () -> storage.store(svg(prefix + "viewBox=\"0 0 1000 1\"/>"), null, HEADER));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(svg(prefix + "viewBox=\"0 0 0 100\"/>"), null, HEADER));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(svg(prefix + "width=\"200\" height=\"40\"/>"), null, HEADER));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(svg(prefix + "viewBox=\"0 0 294.78 100\"><script>alert(1)</script></svg>"), null, HEADER));
+    }
+
+    @Test
+    void fitsViewBoxOnlyJobLogoInSquareWithoutDistortingArtwork() throws Exception {
+        String content = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 292.89 100\" preserveAspectRatio=\"none\"><path d=\"M0 0\"/></svg>";
+        String name = storage.store(svg(content), null, JOB_POSTING);
+        var root = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+                .parse(storage.getPath(name).toFile()).getDocumentElement();
+        assertEquals(200.0, Double.parseDouble(root.getAttribute("width")));
+        assertEquals(200.0, Double.parseDouble(root.getAttribute("height")));
+        assertEquals("0 0 292.89 100", root.getAttribute("viewBox"));
+        assertEquals("xMidYMid meet", root.getAttribute("preserveAspectRatio"));
+    }
+
+    @Test
+    void rejectsInvalidViewBoxAndExplicitNonSquareJobLogo() {
+        String prefix = "<svg xmlns=\"http://www.w3.org/2000/svg\" ";
+        assertThrows(IllegalArgumentException.class, () -> storage.store(svg(prefix + "viewBox=\"0 0 0 100\"/>"), null, JOB_POSTING));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(svg(prefix + "width=\"200\" height=\"100\" viewBox=\"0 0 200 100\"/>"), null, JOB_POSTING));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(svg(prefix + "viewBox=\"0 0 292.89 100\"><script>alert(1)</script></svg>"), null, JOB_POSTING));
     }
 }

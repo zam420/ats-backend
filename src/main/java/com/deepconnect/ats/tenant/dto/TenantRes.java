@@ -20,7 +20,7 @@ public class TenantRes extends TenantResBase {
     public static TenantRes from(Tenant entity) {
         TenantRes res = new TenantRes(entity);
         res.setDescription(entity.getDescription());
-        res.setHasLogo(entity.getLogoPath() != null);
+        res.setHasLogo(entity.getJobPostingLogoPath() != null);
         res.setOwnerId(entity.getOwnerPublicId());
         return res;
     }

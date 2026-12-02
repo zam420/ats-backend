@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <p th:text="|Sie wurden eingeladen, ${applicationName} beizutreten. Legen Sie Ihr Passwort innerhalb von ${validHours} Stunden über den folgenden Link fest.|"></p>
+  <p><a th:href="${invitationLink}">Einladung annehmen</a></p>
+</body>
+</html>

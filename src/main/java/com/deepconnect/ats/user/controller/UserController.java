@@ -47,8 +47,8 @@ public class UserController {
         return ApiResult.success(userServiceV2.getFilters());
     }
     
-    @PreAuthorize("hasAuthority('aus')")
-    @GetMapping("/getUserInfo")
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/")
     public ApiResult<UserInfoRsp> getUserInfo() {
         LoggedInUserDetails userDetails = AuthService.getLoggedInUser();
         if (userDetails == null) {

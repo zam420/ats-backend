@@ -29,7 +29,13 @@ public class Tenant extends OperatableBaseEntity {
     private String description;
 
     @Column(length = 255)
-    private String logoPath;
+    private String jobPostingLogoPath;
+
+    @Column(length = 255)
+    private String headerLogoPath;
+
+    @Column(length = 255)
+    private String bannerPath;
 
     @Column(columnDefinition = "tinyint(1) default false")
     @Builder.Default

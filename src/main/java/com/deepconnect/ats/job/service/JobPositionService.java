@@ -516,7 +516,7 @@ public class JobPositionService {
             JobPositionSearchSpecification.forCandidate(query), query.toPageable());
         return AtsPageRsp.of(page.map(position -> {
             JobPositionSummaryResForCandidate result = JobPositionSummaryResForCandidate.from(position);
-            result.setCompanyLogoUrl(TenantLogoStorage.publicUrl(position.getTenant().getLogoPath(), publicLogoBaseUrl));
+            result.setCompanyLogoUrl(TenantLogoStorage.publicUrl(position.getTenant().getJobPostingLogoPath(), publicLogoBaseUrl));
             return result;
         }));
     }
@@ -527,20 +527,20 @@ public class JobPositionService {
             enumsResService.from(position.getEmploymentType()).getName(),
             enumsResService.from(position.getWorkArrangementType()).getName(),
             position.getWorkLocation(), position.getPublishedAt(), position.getTenant().getName(),
-            TenantLogoStorage.publicUrl(position.getTenant().getLogoPath(), publicLogoBaseUrl));
+            TenantLogoStorage.publicUrl(position.getTenant().getJobPostingLogoPath(), publicLogoBaseUrl));
     }
 
     @Transactional(readOnly = true)
     public JobPositionCandidateRes findByPublicIdForCandidate(String publicId) {
         JobPosition position = findOpenPositionForCandidate(publicId);
         JobPositionCandidateRes result = JobPositionCandidateRes.from(position);
-        result.setCompanyLogoUrl(TenantLogoStorage.publicUrl(position.getTenant().getLogoPath(), publicLogoBaseUrl));
+        result.setCompanyLogoUrl(TenantLogoStorage.publicUrl(position.getTenant().getJobPostingLogoPath(), publicLogoBaseUrl));
         return result;
     }
 
     @Transactional(readOnly = true)
     public String findLogoForCandidate(String publicId) {
-        return findOpenPositionForCandidate(publicId).getTenant().getLogoPath();
+        return findOpenPositionForCandidate(publicId).getTenant().getJobPostingLogoPath();
     }
 
     private JobPosition findOpenPositionForCandidate(String publicId) {
