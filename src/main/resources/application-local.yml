@@ -11,7 +11,7 @@
   mail:
     host: sh00063.hostgator.com
     port: 465
-    username: no-reply@fsworkpaper.ai
+    username: no-reply@feelsphere.com
     password: fee!$ph3r3
     properties:
       mail:

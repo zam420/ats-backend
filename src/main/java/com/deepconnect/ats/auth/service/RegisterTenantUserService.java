@@ -48,7 +48,6 @@ public class RegisterTenantUserService {
 
     private static final long INVITATION_VALID_HOURS = 72;
     private static final String APPLICATION_NAME = "RemotePeople";
-    private static final Set<String> TENANT_ROLES = Set.of("hra", "rec", "hm", "itv");
     private final UserRepository userRepo;
     private final TenantRepository tenantRepo;
     private final UserRoleService roleRepo;
