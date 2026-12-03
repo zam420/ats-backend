@@ -1,6 +1,7 @@
 package com.deepconnect.ats.tenant.controller;
 
 import com.deepconnect.ats.tenant.dto.TenantReq;
+import com.deepconnect.ats.tenant.dto.TenantDetailsRes;
 import com.deepconnect.ats.tenant.service.TenantService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
@@ -106,12 +107,16 @@ class BrandSetupSecurityTest {
         Path logo = tempDir.resolve("header.png");
         Files.write(logo, new byte[] {1, 2, 3});
         when(service.findCurrentBrandImage(HEADER)).thenReturn(logo);
+        TenantDetailsRes details = new TenantDetailsRes();
+        details.setCustomizeSidebar(true);
+        when(service.findCurrentBrand()).thenReturn(details);
         when(service.updateCurrentBrand(any(TenantReq.class), isNull(), isNull(), isNull(), isNull(), isNull(), isNull())).thenReturn("tenant-id");
         MockMultipartFile tenant = new MockMultipartFile("tenant", "tenant.json", "application/json",
                 "{\"id\":\"tenant-id\",\"name\":\"Example\",\"remove_favicon\":true,\"remove_login_sidebar\":true}".getBytes(StandardCharsets.UTF_8));
 
         mvc.perform(get("/api/brand")).andExpect(status().isOk())
-                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"));
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(jsonPath("$.result.customize_sidebar").value(true));
         mvc.perform(multipart("/api/brand").file(tenant)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.id").value("tenant-id"));
         verify(service).updateCurrentBrand(argThat(req -> req.isRemoveFavicon() && req.isRemoveLoginSidebar()),

@@ -263,6 +263,12 @@ public class TenantService {
         return TenantDetailsRes.fromWithSmtp(getCurrentTenant());
     }
 
+    @Transactional(readOnly = true)
+    public String findCurrentJobBoardPath() {
+        Tenant tenant = getCurrentTenant();
+        return tenant.getType() == TenantType.CLIENT ? tenant.getJobBoardPath() : null;
+    }
+
     public record SidebarBranding(SubscriptionTier subscriptionTier, String headerLogoUrl, String faviconUrl) {}
 
     @Transactional(readOnly = true)

@@ -47,7 +47,8 @@ public class PublicJobBoardController {
     @Value("${ats.logo.public-base-url:}")
     private String publicLogoBaseUrl;
 
-    public record Board(String name, String headerLogoUrl, String bannerUrl, String faviconUrl, SubscriptionTier subscriptionTier) {}
+    public record Board(String name, String headerLogoUrl, String bannerUrl, String faviconUrl,
+            SubscriptionTier subscriptionTier, String menubarLogoUrl, String loginSidebarUrl) {}
 
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ErrorRsp> status(ResponseStatusException exception) {
@@ -64,10 +65,13 @@ public class PublicJobBoardController {
     @Transactional(readOnly = true)
     public ApiResult<Board> board(@PathVariable String path) {
         Tenant tenant = tenant(path);
+        boolean advancedBranding = tenant.getSubscriptionTier() != SubscriptionTier.CORE;
         return ApiResult.success(new Board(tenant.getName(),
                 TenantLogoStorage.publicUrl(tenant.getHeaderLogoPath(), publicLogoBaseUrl),
                 TenantLogoStorage.publicUrl(tenant.getBannerPath(), publicLogoBaseUrl),
-                TenantLogoStorage.publicUrl(tenant.getFaviconPath(), publicLogoBaseUrl), tenant.getSubscriptionTier()));
+                TenantLogoStorage.publicUrl(tenant.getFaviconPath(), publicLogoBaseUrl), tenant.getSubscriptionTier(),
+                advancedBranding ? TenantLogoStorage.publicUrl(tenant.getMenubarLogoPath(), publicLogoBaseUrl) : null,
+                advancedBranding ? TenantLogoStorage.publicUrl(tenant.getLoginSidebarPath(), publicLogoBaseUrl) : null));
     }
 
     @GetMapping("/filters")

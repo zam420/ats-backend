@@ -1,8 +1,10 @@
 package com.deepconnect.ats.user.service;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.util.List;
 
@@ -13,6 +15,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -44,8 +47,8 @@ class UserManagementSecurityTest {
         @Bean UserController controller(UserService users, UserServiceV2 usersV2) {
             return new UserController(users, usersV2);
         }
-        @Bean AuthController authController(UserServiceV2 usersV2, AuthService auth, RegisterTenantUserService invitations, RegisterCandidateService registerCandidateService) {
-            return new AuthController(usersV2, auth, invitations, registerCandidateService);
+        @Bean AuthController authController(UserServiceV2 usersV2, AuthService auth, RegisterTenantUserService invitations, RegisterCandidateService registerCandidateService, TenantService tenants) {
+            return new AuthController(usersV2, auth, invitations, registerCandidateService, tenants);
         }
         @Bean TenantController tenantController(TenantService tenants) { return new TenantController(tenants); }
     }
@@ -91,6 +94,27 @@ class UserManagementSecurityTest {
                     "user", null, List.of(new SimpleGrantedAuthority("clns"))));
             tenantController.findAllAsList();
             verify(context.getBean(TenantService.class)).findAllAsList();
+        }
+
+    }
+
+    @Test
+    void tenantLoginPathRequiresAuthenticationButNotTenantAdminPermission() {
+        try (var context = new AnnotationConfigApplicationContext()) {
+            context.getEnvironment().getPropertySources().addFirst(new MapPropertySource("test",
+                    java.util.Map.of("account.activationCodeLength", "8", "jwt.authoritiesRolePrefix", "ROLE_",
+                            "jwt.refreshExpirationMs", "60000", "auth.refreshCookieName", "refresh_token")));
+            context.register(Config.class);
+            context.refresh();
+            var controller = context.getBean(AuthController.class);
+            assertThrows(AuthenticationCredentialsNotFoundException.class, controller::tenantLoginPath);
+            SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                    "user", null, List.of(new SimpleGrantedAuthority("ROLE_RECRUITER"))));
+            when(context.getBean(TenantService.class).findCurrentJobBoardPath()).thenReturn("own-board");
+            var response = controller.tenantLoginPath();
+            assertEquals("own-board", response.getBody().getResult());
+            assertEquals("no-store", response.getHeaders().getCacheControl());
+            verify(context.getBean(TenantService.class)).findCurrentJobBoardPath();
         }
     }
 }

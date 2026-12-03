@@ -161,6 +161,26 @@ class CurrentBrandServiceTest {
     }
 
     @Test
+    void logoutPathUsesOnlyTheAuthenticatedActiveClientTenant() {
+        Tenant own = new Tenant();
+        own.setType(TenantType.CLIENT);
+        own.setJobBoardPath("own-board");
+        when(repository.findByDeactivatedFalseAndId(1L)).thenReturn(Optional.of(own));
+        try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
+            auth.when(AuthService::getLoggedInUser).thenReturn(user);
+            assertEquals("own-board", service.findCurrentJobBoardPath());
+            own.setJobBoardPath(null);
+            assertNull(service.findCurrentJobBoardPath());
+            own.setJobBoardPath("not-a-client");
+            own.setType(TenantType.OWNER);
+            assertNull(service.findCurrentJobBoardPath());
+            when(repository.findByDeactivatedFalseAndId(1L)).thenReturn(Optional.empty());
+            assertThrows(InternalServerException.class, service::findCurrentJobBoardPath);
+            verify(repository, never()).findByDeactivatedFalseAndId(3L);
+        }
+    }
+
+    @Test
     void paidTiersAllowDefaultOrRequireBothCustomizedImages() {
         Tenant own = new Tenant();
         own.setId(1L);

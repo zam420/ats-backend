@@ -74,10 +74,18 @@ class PublicJobBoardControllerTest {
         tenant.setName("Acme");
         tenant.setSubscriptionTier(SubscriptionTier.PLUS);
         tenant.setFaviconPath("12345678-1234-1234-1234-123456789abc.ico");
+        tenant.setMenubarLogoPath("12345678-1234-1234-1234-123456789def.svg");
+        tenant.setLoginSidebarPath("12345678-1234-1234-1234-123456789aaa.png");
         when(tenants.findByJobBoardPathAndDeactivatedFalseAndType("acme", TenantType.CLIENT)).thenReturn(Optional.of(tenant));
         ReflectionTestUtils.setField(controller, "publicLogoBaseUrl", "");
         var result = controller.board("acme").getResult();
         assertEquals(SubscriptionTier.PLUS, result.subscriptionTier());
         assertEquals("/api/public/tenant-logos/12345678-1234-1234-1234-123456789abc.ico", result.faviconUrl());
+        assertEquals("/api/public/tenant-logos/12345678-1234-1234-1234-123456789def.svg", result.menubarLogoUrl());
+        assertEquals("/api/public/tenant-logos/12345678-1234-1234-1234-123456789aaa.png", result.loginSidebarUrl());
+        tenant.setSubscriptionTier(SubscriptionTier.CORE);
+        result = controller.board("acme").getResult();
+        assertNull(result.menubarLogoUrl());
+        assertNull(result.loginSidebarUrl());
     }
 }

@@ -47,7 +47,7 @@ public class TenantLogoStorage {
         MENUBAR(500 * 1024L, 60, 150, 20, 45, false),
         BANNER(1536 * 1024L, 1400, 1500, 300, 500, false),
         FAVICON(256 * 1024L, 1, 100, 1, 100, true),
-        LOGIN_SIDEBAR(2 * 1024 * 1024L, 740, 760, 800, 850, false);
+        LOGIN_SIDEBAR(2 * 1024 * 1024L, 700, 800, 800, 900, false);
 
         private final long maxBytes;
         private final int minWidth, maxWidth, minHeight, maxHeight;

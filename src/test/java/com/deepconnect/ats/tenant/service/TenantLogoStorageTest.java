@@ -165,9 +165,11 @@ class TenantLogoStorageTest {
             String icon = start + " ".repeat(256 * 1024 - start.length() - end.length()) + end;
             assertDoesNotThrow(() -> storage.store(svg(icon), null, FAVICON));
             assertThrows(IllegalArgumentException.class, () -> storage.store(svg(icon + " "), null, FAVICON));
-            assertDoesNotThrow(() -> storage.store(raster("sidebar.png", "png", 740, 800), null, LOGIN_SIDEBAR));
-            assertDoesNotThrow(() -> storage.store(raster("sidebar.png", "png", 760, 850), null, LOGIN_SIDEBAR));
-            for (int[] size : new int[][] {{739, 800}, {761, 800}, {740, 799}, {740, 851}})
+            assertDoesNotThrow(() -> storage.store(raster("sidebar.png", "png", 700, 800), null, LOGIN_SIDEBAR));
+            assertDoesNotThrow(() -> storage.store(raster("sidebar.png", "png", 800, 900), null, LOGIN_SIDEBAR));
+            assertDoesNotThrow(() -> storage.store(svg("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 700 800\"/>"), null, LOGIN_SIDEBAR));
+            assertThrows(IllegalArgumentException.class, () -> storage.store(svg("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"801\" height=\"900\"/>"), null, LOGIN_SIDEBAR));
+            for (int[] size : new int[][] {{699, 800}, {801, 800}, {700, 799}, {700, 901}})
                 assertThrows(IllegalArgumentException.class, () -> storage.store(raster("sidebar.png", "png", size[0], size[1]), null, LOGIN_SIDEBAR));
             assertThrows(IllegalArgumentException.class, () -> storage.store(new MockMultipartFile("sidebar", "sidebar.png", "image/png", new byte[2 * 1024 * 1024 + 1]), null, LOGIN_SIDEBAR));
     }

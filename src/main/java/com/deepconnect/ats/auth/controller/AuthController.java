@@ -1,6 +1,7 @@
 package com.deepconnect.ats.auth.controller;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.CacheControl;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,6 +19,7 @@ import com.deepconnect.ats.auth.service.AuthService;
 import com.deepconnect.ats.auth.service.RegisterCandidateService;
 import com.deepconnect.ats.auth.service.RegisterTenantUserService;
 import com.deepconnect.ats.dto.ApiResult;
+import com.deepconnect.ats.tenant.service.TenantService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +33,7 @@ public class AuthController {
     private final AuthService authService;
     private final RegisterTenantUserService invitationService;
     private final RegisterCandidateService registerCandidateService;
+    private final TenantService tenantService;
 
     @PreAuthorize("hasAuthority('uc')")
     @PostMapping("/invite")
@@ -81,6 +84,13 @@ public class AuthController {
     @PostMapping("/logout")
     public ResponseEntity<?> logout(@CookieValue(name = "refresh_token", required = false) String refreshToken) {
         return authService.logout(refreshToken);
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/tenant-login-path")
+    public ResponseEntity<ApiResult<String>> tenantLoginPath() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(ApiResult.success(tenantService.findCurrentJobBoardPath()));
     }
 
     @PostMapping("/forgotPassword")
