@@ -8,10 +8,12 @@ import com.deepconnect.ats.job.repo.JobPositionRepository;
 import com.deepconnect.ats.job.service.JobPositionService;
 import com.deepconnect.ats.jobapplication.service.JobApplicationService;
 import com.deepconnect.ats.tenant.enums.TenantType;
+import com.deepconnect.ats.tenant.enums.SubscriptionTier;
 import com.deepconnect.ats.tenant.model.Tenant;
 import com.deepconnect.ats.tenant.repo.TenantRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
@@ -64,5 +66,18 @@ class PublicJobBoardControllerTest {
         when(positions.findByPublicIdAndStatusAndDeactivatedFalse("job", JobStatus.OPEN)).thenReturn(Optional.of(job));
         when(jobs.findByPublicIdForCandidate("job")).thenReturn(mock(JobPositionCandidateRes.class));
         assertEquals("no-store", controller.job("acme", "job").getHeaders().getCacheControl());
+    }
+
+    @Test
+    void boardExposesSubscriptionAndFavicon() {
+        Tenant tenant = new Tenant();
+        tenant.setName("Acme");
+        tenant.setSubscriptionTier(SubscriptionTier.PLUS);
+        tenant.setFaviconPath("12345678-1234-1234-1234-123456789abc.ico");
+        when(tenants.findByJobBoardPathAndDeactivatedFalseAndType("acme", TenantType.CLIENT)).thenReturn(Optional.of(tenant));
+        ReflectionTestUtils.setField(controller, "publicLogoBaseUrl", "");
+        var result = controller.board("acme").getResult();
+        assertEquals(SubscriptionTier.PLUS, result.subscriptionTier());
+        assertEquals("/api/public/tenant-logos/12345678-1234-1234-1234-123456789abc.ico", result.faviconUrl());
     }
 }

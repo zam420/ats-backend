@@ -3,8 +3,10 @@ package com.deepconnect.ats.tenant.service;
 import com.deepconnect.ats.auth.dto.LoggedInUserDetails;
 import com.deepconnect.ats.auth.service.AuthService;
 import com.deepconnect.ats.common.exception.InternalServerException;
+import com.deepconnect.ats.common.exception.CustomException;
 import com.deepconnect.ats.tenant.dto.TenantReq;
 import com.deepconnect.ats.tenant.enums.TenantType;
+import com.deepconnect.ats.tenant.enums.SubscriptionTier;
 import com.deepconnect.ats.tenant.model.Tenant;
 import com.deepconnect.ats.tenant.repo.TenantRepository;
 import org.junit.jupiter.api.Test;
@@ -54,13 +56,90 @@ class CurrentBrandServiceTest {
             auth.when(AuthService::getLoggedInUser).thenReturn(user);
             assertEquals("own", service.findCurrentBrand().getId());
             assertEquals("account@example.test", service.findCurrentBrand().getSmtpSettings().getUsername());
-            assertThrows(InternalServerException.class, () -> service.update(req, null, null, null));
+            assertThrows(InternalServerException.class, () -> service.updateCurrentBrand(req, null, null, null, null, null));
             verify(repository, never()).save(any());
             req.setId("own");
-            assertEquals("own", service.update(req, null, null, null));
+            req.setSubscriptionTier(SubscriptionTier.PRO);
+            assertThrows(IllegalArgumentException.class, () -> service.updateCurrentBrand(req, null, null, null, null, null));
+            assertEquals(SubscriptionTier.CORE, own.getSubscriptionTier());
+            req.setSubscriptionTier(null);
+            assertEquals("own", service.updateCurrentBrand(req, null, null, null, null, null));
         }
         assertEquals("Changed", own.getName());
         assertEquals(TenantType.OWNER, own.getType());
+    }
+
+    @Test
+    void downgradingClearsAdvancedImagesAndBrandCannotUploadOnCore() {
+            Tenant own = new Tenant();
+            own.setId(1L);
+            own.setPublicId("own");
+            own.setOwnerId(2L);
+            own.setSubscriptionTier(SubscriptionTier.PLUS);
+            own.setFaviconPath("favicon.png");
+            own.setLoginSidebarPath("sidebar.png");
+            own.setMenubarLogoPath("menubar.png");
+            own.setCustomizeSidebar(true);
+            when(repository.findByDeactivatedFalseAndId(1L)).thenReturn(Optional.of(own));
+            when(repository.findByDeactivatedFalseAndPublicId("own")).thenReturn(Optional.of(own));
+            when(repository.save(any(Tenant.class))).thenAnswer(invocation -> invocation.getArgument(0));
+            TenantReq req = new TenantReq();
+            req.setId("own");
+            req.setName("Example");
+            req.setSubscriptionTier(SubscriptionTier.CORE);
+            try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
+                auth.when(AuthService::getLoggedInUser).thenReturn(user);
+                service.update(req, null, null, null, null, null);
+                assertNull(own.getFaviconPath());
+                assertNull(own.getLoginSidebarPath());
+                assertNull(own.getMenubarLogoPath());
+                verify(logos).deleteAfterCommit("favicon.png");
+                verify(logos).deleteAfterCommit("sidebar.png");
+                verify(logos).deleteAfterCommit("menubar.png");
+                assertThrows(IllegalArgumentException.class, () -> service.updateCurrentBrand(req, null, null, null,
+                        new org.springframework.mock.web.MockMultipartFile("favicon", new byte[] {1}), null));
+            }
+    }
+
+    @Test
+    void clearingAdvancedImagesIsExplicitAndRejectsConflictingUploads() {
+                Tenant own = new Tenant();
+                own.setId(1L);
+                own.setPublicId("own");
+                own.setOwnerId(2L);
+                own.setSubscriptionTier(SubscriptionTier.PLUS);
+                own.setFaviconPath("favicon.png");
+                own.setLoginSidebarPath("sidebar.png");
+                own.setMenubarLogoPath("menubar.png");
+                own.setCustomizeSidebar(true);
+                when(repository.findByDeactivatedFalseAndId(1L)).thenReturn(Optional.of(own));
+                when(repository.findByDeactivatedFalseAndPublicId("own")).thenReturn(Optional.of(own));
+                when(repository.save(any(Tenant.class))).thenAnswer(invocation -> invocation.getArgument(0));
+                TenantReq req = new TenantReq();
+                req.setId("own");
+                req.setName("Example");
+                try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
+                    auth.when(AuthService::getLoggedInUser).thenReturn(user);
+                    service.updateCurrentBrand(req, null, null, null, null, null);
+                    assertEquals("favicon.png", own.getFaviconPath());
+                    assertEquals("sidebar.png", own.getLoginSidebarPath());
+                    req.setRemoveFavicon(true);
+                    assertThrows(IllegalArgumentException.class, () -> service.updateCurrentBrand(req, null, null, null,
+                            new org.springframework.mock.web.MockMultipartFile("favicon", new byte[] {1}), null));
+                    verify(logos, never()).deleteAfterCommit(any());
+                    assertThrows(CustomException.class, () -> service.updateCurrentBrand(req, null, null, null, null, null));
+                    assertEquals("favicon.png", own.getFaviconPath());
+                    assertEquals("sidebar.png", own.getLoginSidebarPath());
+                    verify(logos, never()).deleteAfterCommit("favicon.png");
+                    req.setRemoveFavicon(false);
+                    req.setRemoveMenubarLogo(true);
+                    assertThrows(CustomException.class, () -> service.updateCurrentBrand(req, null, null, null, null, null));
+                    req.setRemoveMenubarLogo(false);
+                    req.setRemoveLoginSidebar(true);
+                    service.update(req, null, null, null, null, null);
+                    assertNull(own.getLoginSidebarPath());
+                    verify(logos).deleteAfterCommit("sidebar.png");
+            }
     }
 
     @Test
@@ -78,6 +157,82 @@ class CurrentBrandServiceTest {
             assertEquals(Path.of("banner.png"), service.findCurrentBrandImage(BANNER));
             when(repository.findByDeactivatedFalseAndId(1L)).thenReturn(Optional.empty());
             assertThrows(InternalServerException.class, service::findCurrentBrand);
+        }
+    }
+
+    @Test
+    void paidTiersAllowDefaultOrRequireBothCustomizedImages() {
+        Tenant own = new Tenant();
+        own.setId(1L);
+        own.setPublicId("own");
+        own.setOwnerId(2L);
+        when(repository.findByDeactivatedFalseAndId(1L)).thenReturn(Optional.of(own));
+        when(repository.findByDeactivatedFalseAndPublicId("own")).thenReturn(Optional.of(own));
+        when(repository.save(any(Tenant.class))).thenAnswer(invocation -> {
+            Tenant saved = invocation.getArgument(0);
+            if (saved.getPublicId() == null) saved.setPublicId("created");
+            return saved;
+        });
+        var icon = new org.springframework.mock.web.MockMultipartFile("favicon", "icon.png", "image/png", new byte[] {1});
+        var menubar = new org.springframework.mock.web.MockMultipartFile("menubarLogo", "logo.png", "image/png", new byte[] {1});
+        when(logos.store(eq(icon), any(), eq(FAVICON))).thenReturn("favicon.png");
+        when(logos.store(eq(menubar), any(), eq(MENUBAR))).thenReturn("menubar.png");
+        TenantReq req = new TenantReq();
+        req.setId("own");
+        req.setName("Example");
+        try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
+            auth.when(AuthService::getLoggedInUser).thenReturn(user);
+            for (SubscriptionTier tier : List.of(SubscriptionTier.PLUS, SubscriptionTier.PRO)) {
+                req.setSubscriptionTier(tier);
+                assertEquals("created", service.create(req, null, null, null, null, null));
+                assertThrows(CustomException.class, () -> service.create(req, null, null, null, icon, null));
+                assertThrows(CustomException.class, () -> service.create(req, null, null, null, null, null, menubar));
+                req.setCustomizeSidebar(true);
+                assertThrows(CustomException.class, () -> service.create(req, null, null, null, null, null));
+                assertEquals("created", service.create(req, null, null, null, icon, null, menubar));
+                assertThrows(CustomException.class, () -> service.update(req, null, null, null, null, null));
+                own.setSubscriptionTier(SubscriptionTier.CORE);
+                assertEquals("own", service.update(req, null, null, null, icon, null, menubar));
+                own.setFaviconPath(null);
+                req.setSubscriptionTier(null);
+                assertThrows(CustomException.class, () -> service.updateCurrentBrand(req, null, null, null, null, null));
+                assertEquals("own", service.updateCurrentBrand(req, null, null, null, icon, null));
+                assertEquals("own", service.updateCurrentBrand(req, null, null, null, null, null));
+                req.setCustomizeSidebar(false);
+                assertEquals("own", service.updateCurrentBrand(req, null, null, null, null, null));
+                assertEquals("favicon.png", own.getFaviconPath());
+                assertEquals("menubar.png", own.getMenubarLogoPath());
+                assertFalse(own.isCustomizeSidebar());
+                verify(logos, never()).deleteAfterCommit(any());
+                own.setFaviconPath(null);
+                own.setMenubarLogoPath(null);
+                own.setSubscriptionTier(SubscriptionTier.CORE);
+                req.setCustomizeSidebar(null);
+            }
+        }
+    }
+
+    @Test
+    void sidebarBrandingUsesAuthenticatedTenantAndOnlyPaidImages() {
+        Tenant own = new Tenant();
+        own.setSubscriptionTier(SubscriptionTier.PRO);
+        own.setCustomizeSidebar(true);
+        own.setHeaderLogoPath("12345678-1234-1234-1234-123456789abc.svg");
+        own.setMenubarLogoPath("12345678-1234-1234-1234-123456789aaa.svg");
+        own.setFaviconPath("12345678-1234-1234-1234-123456789def.png");
+        when(repository.findByDeactivatedFalseAndId(1L)).thenReturn(Optional.of(own));
+        try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
+            auth.when(AuthService::getLoggedInUser).thenReturn(user);
+            var branding = service.findCurrentSidebarBranding("");
+            assertEquals(SubscriptionTier.PRO, branding.subscriptionTier());
+            assertTrue(branding.headerLogoUrl().endsWith(own.getMenubarLogoPath()));
+            assertTrue(branding.faviconUrl().endsWith(own.getFaviconPath()));
+            own.setCustomizeSidebar(false);
+            assertNull(service.findCurrentSidebarBranding("").headerLogoUrl());
+            assertNull(service.findCurrentSidebarBranding("").faviconUrl());
+            own.setSubscriptionTier(SubscriptionTier.CORE);
+            assertNull(service.findCurrentSidebarBranding("").headerLogoUrl());
+            assertNull(service.findCurrentSidebarBranding("").faviconUrl());
         }
     }
 }

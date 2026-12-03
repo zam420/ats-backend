@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import com.deepconnect.ats.common.model.OperatableBaseEntity;
 import com.deepconnect.ats.user.model.User;
 import com.deepconnect.ats.tenant.enums.TenantType;
+import com.deepconnect.ats.tenant.enums.SubscriptionTier;
 
 import jakarta.persistence.*;
 import lombok.*;
@@ -40,6 +41,24 @@ public class Tenant extends OperatableBaseEntity {
 
     @Column(length = 255)
     private String bannerPath;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    @Builder.Default
+    private SubscriptionTier subscriptionTier = SubscriptionTier.CORE;
+
+    @Column(length = 255)
+    private String faviconPath;
+
+    @Column(length = 255)
+    private String menubarLogoPath;
+
+    @Column(nullable = false, columnDefinition = "tinyint(1) default false")
+    @Builder.Default
+    private boolean customizeSidebar = false;
+
+    @Column(length = 255)
+    private String loginSidebarPath;
 
     @Column(length = 255)
     private String smtpHost;

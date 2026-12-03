@@ -43,8 +43,11 @@ public class BrandController {
     public ApiResult<Map<String, String>> updateCurrentBrand(@RequestPart("tenant") @Valid TenantReq req,
             @RequestPart(value = "logo", required = false) MultipartFile logo,
             @RequestPart(value = "headerLogo", required = false) MultipartFile headerLogo,
-            @RequestPart(value = "banner", required = false) MultipartFile banner) {
-        return ApiResult.success(Collections.singletonMap("id", tenantService.update(req, logo, headerLogo, banner)));
+            @RequestPart(value = "banner", required = false) MultipartFile banner,
+            @RequestPart(value = "favicon", required = false) MultipartFile favicon,
+            @RequestPart(value = "loginSidebar", required = false) MultipartFile sidebar,
+            @RequestPart(value = "menubarLogo", required = false) MultipartFile menubarLogo) {
+        return ApiResult.success(Collections.singletonMap("id", tenantService.updateCurrentBrand(req, logo, headerLogo, banner, favicon, sidebar, menubarLogo)));
     }
 
     @PreAuthorize("hasAuthority('clncure')")
@@ -53,7 +56,10 @@ public class BrandController {
         ImageType type = switch (image) {
             case "logo" -> ImageType.JOB_POSTING;
             case "header-logo" -> ImageType.HEADER;
+            case "menubar-logo" -> ImageType.MENUBAR;
             case "banner" -> ImageType.BANNER;
+            case "favicon" -> ImageType.FAVICON;
+            case "login-sidebar" -> ImageType.LOGIN_SIDEBAR;
             default -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         };
         ResponseEntity<FileSystemResource> response = TenantImageResponse.of(tenantService.findCurrentBrandImage(type));

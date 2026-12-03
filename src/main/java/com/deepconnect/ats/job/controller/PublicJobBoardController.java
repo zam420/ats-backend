@@ -13,6 +13,7 @@ import com.deepconnect.ats.job.service.JobPositionService;
 import com.deepconnect.ats.jobapplication.dto.JobApplicationReq;
 import com.deepconnect.ats.jobapplication.service.JobApplicationService;
 import com.deepconnect.ats.tenant.enums.TenantType;
+import com.deepconnect.ats.tenant.enums.SubscriptionTier;
 import com.deepconnect.ats.tenant.model.Tenant;
 import com.deepconnect.ats.tenant.repo.TenantRepository;
 import com.deepconnect.ats.tenant.service.TenantLogoStorage;
@@ -46,7 +47,7 @@ public class PublicJobBoardController {
     @Value("${ats.logo.public-base-url:}")
     private String publicLogoBaseUrl;
 
-    public record Board(String name, String headerLogoUrl, String bannerUrl) {}
+    public record Board(String name, String headerLogoUrl, String bannerUrl, String faviconUrl, SubscriptionTier subscriptionTier) {}
 
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ErrorRsp> status(ResponseStatusException exception) {
@@ -65,7 +66,8 @@ public class PublicJobBoardController {
         Tenant tenant = tenant(path);
         return ApiResult.success(new Board(tenant.getName(),
                 TenantLogoStorage.publicUrl(tenant.getHeaderLogoPath(), publicLogoBaseUrl),
-                TenantLogoStorage.publicUrl(tenant.getBannerPath(), publicLogoBaseUrl)));
+                TenantLogoStorage.publicUrl(tenant.getBannerPath(), publicLogoBaseUrl),
+                TenantLogoStorage.publicUrl(tenant.getFaviconPath(), publicLogoBaseUrl), tenant.getSubscriptionTier()));
     }
 
     @GetMapping("/filters")

@@ -23,7 +23,8 @@ public class PublicTenantLogoController {
     @GetMapping("/{name}")
     public ResponseEntity<FileSystemResource> logo(@PathVariable String name) {
         Path path = storage.getPath(name);
-        MediaType type = name.endsWith(".svg") ? MediaType.parseMediaType("image/svg+xml")
+        MediaType type = name.endsWith(".ico") ? MediaType.parseMediaType("image/x-icon")
+            : name.endsWith(".svg") ? MediaType.parseMediaType("image/svg+xml")
             : name.endsWith(".png") ? MediaType.IMAGE_PNG : MediaType.IMAGE_JPEG;
         return ResponseEntity.ok()
             .contentType(type)

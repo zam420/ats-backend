@@ -44,7 +44,10 @@ public class TenantLogoStorage {
     public enum ImageType {
         JOB_POSTING(500 * 1024L, 64, 200, 64, 200, true),
         HEADER(500 * 1024L, 60, 150, 20, 45, false),
-        BANNER(1536 * 1024L, 1400, 1500, 300, 500, false);
+        MENUBAR(500 * 1024L, 60, 150, 20, 45, false),
+        BANNER(1536 * 1024L, 1400, 1500, 300, 500, false),
+        FAVICON(256 * 1024L, 1, 100, 1, 100, true),
+        LOGIN_SIDEBAR(2 * 1024 * 1024L, 740, 760, 800, 850, false);
 
         private final long maxBytes;
         private final int minWidth, maxWidth, minHeight, maxHeight;
@@ -59,7 +62,7 @@ public class TenantLogoStorage {
             this.square = square;
         }
     }
-    private static final Pattern FILE_NAME = Pattern.compile("[0-9a-f-]{36}\\.(png|jpg|svg)");
+    private static final Pattern FILE_NAME = Pattern.compile("[0-9a-f-]{36}\\.(png|jpg|svg|ico)");
     private static final Pattern SVG_LENGTH = Pattern.compile("(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:px)?");
     private final Path directory;
 
@@ -78,7 +81,7 @@ public class TenantLogoStorage {
         String lower = original == null ? "" : original.toLowerCase(Locale.ROOT);
         String extension = lower.endsWith(".png") ? "png" : lower.endsWith(".jpg") || lower.endsWith(".jpeg") ? "jpg"
                 : lower.endsWith(".svg") ? "svg" : "";
-        if (extension.isEmpty()) throw new IllegalArgumentException("Logo must be JPG, PNG or SVG");
+        if (extension.isEmpty()) throw new IllegalArgumentException("Unsupported image format");
         Path previous = oldPath == null ? null : resolve(oldPath);
         try {
             byte[] data = file.getBytes();
@@ -113,6 +116,17 @@ public class TenantLogoStorage {
         Path path = resolve(name);
         if (!Files.isRegularFile(path)) throw new InternalServerException("Tenant logo not found");
         return path;
+    }
+
+    public void deleteAfterCommit(String name) {
+        if (name == null) return;
+        if (!TransactionSynchronizationManager.isSynchronizationActive())
+            throw new IllegalStateException("Image deletion requires an active transaction");
+        Path path = resolve(name);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() { deleteQuietly(path); }
+        });
     }
 
     public static String publicUrl(String name, String baseUrl) {
@@ -191,7 +205,7 @@ public class TenantLogoStorage {
                 width = Double.parseDouble(viewBox[2]);
                 height = Double.parseDouble(viewBox[3]);
                 if (Double.isFinite(width) && Double.isFinite(height) && width > 0 && height > 0) {
-                    if (type == ImageType.HEADER) {
+                    if (type == ImageType.HEADER || type == ImageType.MENUBAR) {
                         double scale = Math.min(type.maxWidth / width, type.maxHeight / height);
                         width = Math.min(type.maxWidth, width * scale);
                         height = Math.min(type.maxHeight, height * scale);

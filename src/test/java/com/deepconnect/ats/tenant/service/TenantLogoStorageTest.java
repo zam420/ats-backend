@@ -133,8 +133,62 @@ class TenantLogoStorageTest {
         for (int[] size : new int[][] {{1399, 300}, {1501, 300}, {1400, 299}, {1400, 501}}) {
             assertThrows(IllegalArgumentException.class, () -> storage.store(raster("x.png", "png", size[0], size[1]), null, BANNER));
         }
+
         assertThrows(IllegalArgumentException.class, () -> storage.store(raster("x.png", "png", 63, 63), null, JOB_POSTING));
         assertThrows(IllegalArgumentException.class, () -> storage.store(raster("x.png", "png", 64, 65), null, JOB_POSTING));
+    }
+
+    @Test
+    void menubarLogoUsesHeaderLimitsAndKeepsFilesIndependent() throws Exception {
+        var image = raster("logo.png", "png", 150, 45);
+        String header = storage.store(image, null, HEADER);
+        String menubar = storage.store(image, null, MENUBAR);
+        complete(TransactionSynchronization.STATUS_COMMITTED);
+        String replacement = storage.store(raster("logo.png", "png", 60, 20), menubar, MENUBAR);
+        complete(TransactionSynchronization.STATUS_COMMITTED);
+        assertTrue(Files.exists(storage.getPath(header)));
+        assertTrue(Files.exists(storage.getPath(replacement)));
+        assertFalse(Files.exists(root.resolve("tenant-logos").resolve(menubar)));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(raster("x.png", "png", 151, 45), null, MENUBAR));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(new MockMultipartFile("logo", "x.png", "image/png", new byte[500 * 1024 + 1]), null, MENUBAR));
+        assertDoesNotThrow(() -> storage.store(svg("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 294.78 100\"/>"), null, MENUBAR));
+    }
+
+    @Test
+    void advancedImagesEnforceDimensionsAndFileSizes() throws Exception {
+            assertDoesNotThrow(() -> storage.store(raster("icon.png", "png", 100, 100), null, FAVICON));
+            assertThrows(IllegalArgumentException.class, () -> storage.store(raster("icon.png", "png", 101, 101), null, FAVICON));
+            assertThrows(IllegalArgumentException.class, () -> storage.store(raster("icon.png", "png", 50, 51), null, FAVICON));
+            assertThrows(IllegalArgumentException.class, () -> storage.store(new MockMultipartFile("favicon", "icon.png", "image/png", new byte[256 * 1024 + 1]), null, FAVICON));
+            String start = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\">";
+            String end = "</svg>";
+            String icon = start + " ".repeat(256 * 1024 - start.length() - end.length()) + end;
+            assertDoesNotThrow(() -> storage.store(svg(icon), null, FAVICON));
+            assertThrows(IllegalArgumentException.class, () -> storage.store(svg(icon + " "), null, FAVICON));
+            assertDoesNotThrow(() -> storage.store(raster("sidebar.png", "png", 740, 800), null, LOGIN_SIDEBAR));
+            assertDoesNotThrow(() -> storage.store(raster("sidebar.png", "png", 760, 850), null, LOGIN_SIDEBAR));
+            for (int[] size : new int[][] {{739, 800}, {761, 800}, {740, 799}, {740, 851}})
+                assertThrows(IllegalArgumentException.class, () -> storage.store(raster("sidebar.png", "png", size[0], size[1]), null, LOGIN_SIDEBAR));
+            assertThrows(IllegalArgumentException.class, () -> storage.store(new MockMultipartFile("sidebar", "sidebar.png", "image/png", new byte[2 * 1024 * 1024 + 1]), null, LOGIN_SIDEBAR));
+    }
+
+    @Test
+    void rejectsIcoUploads() {
+        assertThrows(IllegalArgumentException.class, () -> storage.store(
+                new MockMultipartFile("favicon", "icon.ico", "image/x-icon", new byte[] {1}), null, FAVICON));
+    }
+
+    @Test
+    void deletingAdvancedImagesWaitsForCommit() throws Exception {
+        String icon = storage.store(raster("icon.png", "png", 32, 32), null, FAVICON);
+        complete(TransactionSynchronization.STATUS_COMMITTED);
+        Path path = storage.getPath(icon);
+        storage.deleteAfterCommit(icon);
+        complete(TransactionSynchronization.STATUS_ROLLED_BACK);
+        assertTrue(Files.exists(path));
+        storage.deleteAfterCommit(icon);
+        TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
+        assertFalse(Files.exists(path));
     }
 
     @Test

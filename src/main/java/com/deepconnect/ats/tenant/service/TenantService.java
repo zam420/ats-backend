@@ -13,6 +13,7 @@ import com.deepconnect.ats.tenant.dto.TenantSmtpReq;
 import com.deepconnect.ats.tenant.dto.TenantRes;
 import com.deepconnect.ats.tenant.dto.TenantResBase;
 import com.deepconnect.ats.tenant.enums.TenantType;
+import com.deepconnect.ats.tenant.enums.SubscriptionTier;
 import com.deepconnect.ats.tenant.service.TenantLogoStorage.ImageType;
 import com.deepconnect.ats.tenant.dto.TenantDetailsRes;
 import com.deepconnect.ats.dto.AtsPageQuery;
@@ -69,6 +70,18 @@ public class TenantService {
 
     @Transactional
     public String create(TenantReq req, MultipartFile logo, MultipartFile headerLogo, MultipartFile banner) {
+        return create(req, logo, headerLogo, banner, null, null);
+    }
+
+    @Transactional
+    public String create(TenantReq req, MultipartFile logo, MultipartFile headerLogo, MultipartFile banner,
+            MultipartFile favicon, MultipartFile sidebar) {
+        return create(req, logo, headerLogo, banner, favicon, sidebar, null);
+    }
+
+    @Transactional
+    public String create(TenantReq req, MultipartFile logo, MultipartFile headerLogo, MultipartFile banner,
+            MultipartFile favicon, MultipartFile sidebar, MultipartFile menubarLogo) {
         LoggedInUserDetails loggedInUser = AuthService.getLoggedInUser();
         this.assertUniqueWithinAllForCreation(req.getName());
         if (req.getJobBoardPath() != null && tenantRepository.existsByJobBoardPath(req.getJobBoardPath())) {
@@ -76,13 +89,17 @@ public class TenantService {
         }
         Tenant tenant = new Tenant();
         tenant.setType(TenantType.CLIENT);
+        tenant.setSubscriptionTier(req.getSubscriptionTier() == null ? SubscriptionTier.CORE : req.getSubscriptionTier());
+        tenant.setCustomizeSidebar(tenant.getSubscriptionTier() != SubscriptionTier.CORE && Boolean.TRUE.equals(req.getCustomizeSidebar()));
         tenant.setCreatedByUserId(loggedInUser.getUserId());
         tenant.setCreatedByUserPublicId(loggedInUser.getPublicId());
         tenant.setOwnerId(loggedInUser.getUserId());
         tenant.setOwnerPublicId(loggedInUser.getPublicId());
         validateBoardImages(req, tenant, headerLogo, banner);
         validateSmtp(req, tenant);
+        validateSidebarImages(req, tenant, favicon, menubarLogo);
         storeImages(tenant, logo, headerLogo, banner);
+        storeAdvancedImages(req, tenant, favicon, sidebar, menubarLogo);
         return this.save(tenant, req);
     }
 
@@ -93,6 +110,18 @@ public class TenantService {
 
     @Transactional
     public String update(TenantReq req, MultipartFile logo, MultipartFile headerLogo, MultipartFile banner) {
+        return update(req, logo, headerLogo, banner, null, null);
+    }
+
+    @Transactional
+    public String update(TenantReq req, MultipartFile logo, MultipartFile headerLogo, MultipartFile banner,
+            MultipartFile favicon, MultipartFile sidebar) {
+        return update(req, logo, headerLogo, banner, favicon, sidebar, null);
+    }
+
+    @Transactional
+    public String update(TenantReq req, MultipartFile logo, MultipartFile headerLogo, MultipartFile banner,
+            MultipartFile favicon, MultipartFile sidebar, MultipartFile menubarLogo) {
         if (req.getId() == null) 
             throw new InternalServerException(String.format("Invalid Tenant Id: User: %s, Tenant: %s", AuthService.getLoggedInUser().getPublicId(), req.getId()));
 
@@ -101,14 +130,87 @@ public class TenantService {
 
         LoggedInUserDetails loggedInUser = AuthService.getLoggedInUser();
         tenantAccessService.assertWriteAccess(loggedInUser, tenant);
+        if (req.getSubscriptionTier() != null) tenant.setSubscriptionTier(req.getSubscriptionTier());
+        if (tenant.getSubscriptionTier() == SubscriptionTier.CORE) tenant.setCustomizeSidebar(false);
+        else if (req.getCustomizeSidebar() != null) tenant.setCustomizeSidebar(req.getCustomizeSidebar());
+        return updateTenant(req, tenant, logo, headerLogo, banner, favicon, sidebar, menubarLogo);
+    }
+
+    @Transactional
+    public String updateCurrentBrand(TenantReq req, MultipartFile logo, MultipartFile headerLogo, MultipartFile banner,
+            MultipartFile favicon, MultipartFile sidebar) {
+        return updateCurrentBrand(req, logo, headerLogo, banner, favicon, sidebar, null);
+    }
+
+    @Transactional
+    public String updateCurrentBrand(TenantReq req, MultipartFile logo, MultipartFile headerLogo, MultipartFile banner,
+            MultipartFile favicon, MultipartFile sidebar, MultipartFile menubarLogo) {
+        Tenant tenant = getCurrentTenant();
+        if (req.getId() == null || !req.getId().equals(tenant.getPublicId()))
+            throw new InternalServerException("Invalid tenant for current brand update");
+        if (req.getSubscriptionTier() != null && req.getSubscriptionTier() != tenant.getSubscriptionTier())
+            throw new IllegalArgumentException("Subscription tier cannot be changed through brand setup");
+        if (tenant.getSubscriptionTier() != SubscriptionTier.CORE && req.getCustomizeSidebar() != null)
+            tenant.setCustomizeSidebar(req.getCustomizeSidebar());
+        return updateTenant(req, tenant, logo, headerLogo, banner, favicon, sidebar, menubarLogo);
+    }
+
+    private String updateTenant(TenantReq req, Tenant tenant, MultipartFile logo, MultipartFile headerLogo,
+            MultipartFile banner, MultipartFile favicon, MultipartFile sidebar, MultipartFile menubarLogo) {
         this.assertUniqueWithinAllForUpdate(req.getName(), tenant.getId());
         if (req.getJobBoardPath() != null && tenantRepository.existsByJobBoardPathAndIdNot(req.getJobBoardPath(), tenant.getId())) {
             throw new CustomException(CustomExceptionType.DUPLICATE_JOB_BOARD_PATH);
         }
         validateBoardImages(req, tenant, headerLogo, banner);
         validateSmtp(req, tenant);
+        validateSidebarImages(req, tenant, favicon, menubarLogo);
         storeImages(tenant, logo, headerLogo, banner);
+        storeAdvancedImages(req, tenant, favicon, sidebar, menubarLogo);
         return this.save(tenant, req);
+    }
+
+    private void storeAdvancedImages(TenantReq req, Tenant tenant, MultipartFile favicon, MultipartFile sidebar, MultipartFile menubarLogo) {
+        if ((req.isRemoveFavicon() && favicon != null) || (req.isRemoveMenubarLogo() && menubarLogo != null)
+                || (req.isRemoveLoginSidebar() && sidebar != null))
+            throw new IllegalArgumentException("Cannot upload and remove the same image");
+        if (tenant.getSubscriptionTier() == SubscriptionTier.CORE) {
+            if (favicon != null || sidebar != null || menubarLogo != null)
+                throw new IllegalArgumentException("Advanced branding requires Plus or Pro");
+            if (tenant.getFaviconPath() != null) logoStorage.deleteAfterCommit(tenant.getFaviconPath());
+            if (tenant.getLoginSidebarPath() != null) logoStorage.deleteAfterCommit(tenant.getLoginSidebarPath());
+            if (tenant.getMenubarLogoPath() != null) logoStorage.deleteAfterCommit(tenant.getMenubarLogoPath());
+            tenant.setFaviconPath(null);
+            tenant.setLoginSidebarPath(null);
+            tenant.setMenubarLogoPath(null);
+            return;
+        }
+
+        if (req.isRemoveFavicon() && tenant.getFaviconPath() != null) {
+            logoStorage.deleteAfterCommit(tenant.getFaviconPath());
+            tenant.setFaviconPath(null);
+        }
+        if (req.isRemoveLoginSidebar() && tenant.getLoginSidebarPath() != null) {
+            logoStorage.deleteAfterCommit(tenant.getLoginSidebarPath());
+            tenant.setLoginSidebarPath(null);
+        }
+        if (req.isRemoveMenubarLogo() && tenant.getMenubarLogoPath() != null) {
+            logoStorage.deleteAfterCommit(tenant.getMenubarLogoPath());
+            tenant.setMenubarLogoPath(null);
+        }
+        if (favicon != null) tenant.setFaviconPath(logoStorage.store(favicon, tenant.getFaviconPath(), ImageType.FAVICON));
+        if (sidebar != null) tenant.setLoginSidebarPath(logoStorage.store(sidebar, tenant.getLoginSidebarPath(), ImageType.LOGIN_SIDEBAR));
+        if (menubarLogo != null) tenant.setMenubarLogoPath(logoStorage.store(menubarLogo, tenant.getMenubarLogoPath(), ImageType.MENUBAR));
+    }
+
+    private void validateSidebarImages(TenantReq req, Tenant tenant, MultipartFile favicon, MultipartFile menubarLogo) {
+        if ((req.isRemoveFavicon() && favicon != null) || (req.isRemoveMenubarLogo() && menubarLogo != null))
+            throw new IllegalArgumentException("Cannot upload and remove the same image");
+        if (tenant.getSubscriptionTier() == SubscriptionTier.CORE) return;
+        if (!tenant.isCustomizeSidebar() && favicon == null && menubarLogo == null) return;
+        if (favicon == null && (req.isRemoveFavicon() || tenant.getFaviconPath() == null))
+            throw new CustomException(CustomExceptionType.FAVICON_REQUIRED);
+        if (menubarLogo == null && (req.isRemoveMenubarLogo() || tenant.getMenubarLogoPath() == null))
+            throw new CustomException(CustomExceptionType.MENUBAR_LOGO_REQUIRED);
     }
 
     private void validateBoardImages(TenantReq req, Tenant tenant, MultipartFile headerLogo, MultipartFile banner) {
@@ -161,6 +263,18 @@ public class TenantService {
         return TenantDetailsRes.fromWithSmtp(getCurrentTenant());
     }
 
+    public record SidebarBranding(SubscriptionTier subscriptionTier, String headerLogoUrl, String faviconUrl) {}
+
+    @Transactional(readOnly = true)
+    public SidebarBranding findCurrentSidebarBranding(String publicBaseUrl) {
+        Tenant tenant = getCurrentTenant();
+        if (tenant.getSubscriptionTier() == SubscriptionTier.CORE || !tenant.isCustomizeSidebar())
+            return new SidebarBranding(tenant.getSubscriptionTier(), null, null);
+        return new SidebarBranding(tenant.getSubscriptionTier(),
+                TenantLogoStorage.publicUrl(tenant.getMenubarLogoPath(), publicBaseUrl),
+                TenantLogoStorage.publicUrl(tenant.getFaviconPath(), publicBaseUrl));
+    }
+
     @Transactional(readOnly = true)
     public Path findCurrentBrandImage(ImageType type) {
         return logoStorage.getPath(imagePath(getCurrentTenant(), type));
@@ -194,7 +308,10 @@ public class TenantService {
         return switch (type) {
             case JOB_POSTING -> tenant.getJobPostingLogoPath();
             case HEADER -> tenant.getHeaderLogoPath();
+            case MENUBAR -> tenant.getMenubarLogoPath();
             case BANNER -> tenant.getBannerPath();
+            case FAVICON -> tenant.getFaviconPath();
+            case LOGIN_SIDEBAR -> tenant.getLoginSidebarPath();
         };
     }
 

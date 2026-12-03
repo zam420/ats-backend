@@ -2,6 +2,8 @@ package com.deepconnect.ats.tenant.controller;
 
 import com.deepconnect.ats.tenant.dto.TenantReq;
 import com.deepconnect.ats.tenant.service.TenantService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -9,9 +11,13 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.converter.ByteArrayHttpMessageConverter;
+import org.springframework.http.converter.ResourceHttpMessageConverter;
+import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -37,11 +43,28 @@ class BrandSetupSecurityTest {
     static class Config {
         @Bean TenantService tenantService() { return mock(TenantService.class); }
         @Bean BrandController brandController(TenantService service) { return new BrandController(service); }
+        @Bean TenantController tenantController(TenantService service) { return new TenantController(service); }
     }
 
     @AfterEach
     void clearAuthentication() {
         SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void sidebarBrandingRequiresAuthenticationButNotTenantPermissions() {
+        try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext(Config.class)) {
+            TenantService service = context.getBean(TenantService.class);
+            TenantController controller = context.getBean(TenantController.class);
+            SecurityContextHolder.getContext().setAuthentication(new AnonymousAuthenticationToken(
+                    "key", "anonymous", List.of(new SimpleGrantedAuthority("ROLE_ANONYMOUS"))));
+            assertThrows(AccessDeniedException.class, controller::currentSidebarBranding);
+            verifyNoInteractions(service);
+            SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                    "user", "n/a", List.of(new SimpleGrantedAuthority("custom-role"))));
+            assertEquals("no-store", controller.currentSidebarBranding().getHeaders().getCacheControl());
+            verify(service).findCurrentSidebarBranding(any());
+        }
     }
 
     @Test
@@ -54,40 +77,45 @@ class BrandSetupSecurityTest {
                     "user", "n/a", List.of(new SimpleGrantedAuthority("clne"), new SimpleGrantedAuthority("clns"),
                             new SimpleGrantedAuthority("clncur"))));
             assertThrows(AccessDeniedException.class, controller::currentBrand);
-            assertThrows(AccessDeniedException.class, () -> controller.updateCurrentBrand(req, null, null, null));
+            assertThrows(AccessDeniedException.class, () -> controller.updateCurrentBrand(req, null, null, null, null, null, null));
             assertThrows(AccessDeniedException.class, () -> controller.currentBrandImage("header-logo"));
             verifyNoInteractions(service);
 
             Path logo = tempDir.resolve("header.png");
             Files.write(logo, new byte[] {1, 2, 3});
             when(service.findCurrentBrandImage(HEADER)).thenReturn(logo);
-            when(service.update(req, null, null, null)).thenReturn("tenant-id");
+            when(service.updateCurrentBrand(req, null, null, null, null, null, null)).thenReturn("tenant-id");
             SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
                     "user", "n/a", List.of(new SimpleGrantedAuthority("clncure"))));
             assertEquals("no-store", controller.currentBrand().getHeaders().getCacheControl());
-            assertEquals("tenant-id", controller.updateCurrentBrand(req, null, null, null).getResult().get("id"));
+            assertEquals("tenant-id", controller.updateCurrentBrand(req, null, null, null, null, null, null).getResult().get("id"));
             assertEquals("no-store", controller.currentBrandImage("header-logo").getHeaders().getCacheControl());
             verify(service).findCurrentBrand();
             verify(service).findCurrentBrandImage(HEADER);
-            verify(service).update(req, null, null, null);
+            verify(service).updateCurrentBrand(req, null, null, null, null, null, null);
         }
     }
 
     @Test
     void brandEndpointsUseNewPaths() throws Exception {
         TenantService service = mock(TenantService.class);
-        var mvc = MockMvcBuilders.standaloneSetup(new BrandController(service)).build();
+        ObjectMapper mapper = new ObjectMapper().setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
+        var mvc = MockMvcBuilders.standaloneSetup(new BrandController(service))
+                .setMessageConverters(new ByteArrayHttpMessageConverter(), new ResourceHttpMessageConverter(),
+                        new MappingJackson2HttpMessageConverter(mapper)).build();
         Path logo = tempDir.resolve("header.png");
         Files.write(logo, new byte[] {1, 2, 3});
         when(service.findCurrentBrandImage(HEADER)).thenReturn(logo);
-        when(service.update(any(TenantReq.class), isNull(), isNull(), isNull())).thenReturn("tenant-id");
+        when(service.updateCurrentBrand(any(TenantReq.class), isNull(), isNull(), isNull(), isNull(), isNull(), isNull())).thenReturn("tenant-id");
         MockMultipartFile tenant = new MockMultipartFile("tenant", "tenant.json", "application/json",
-                "{\"id\":\"tenant-id\",\"name\":\"Example\"}".getBytes(StandardCharsets.UTF_8));
+                "{\"id\":\"tenant-id\",\"name\":\"Example\",\"remove_favicon\":true,\"remove_login_sidebar\":true}".getBytes(StandardCharsets.UTF_8));
 
         mvc.perform(get("/api/brand")).andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"));
         mvc.perform(multipart("/api/brand").file(tenant)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.id").value("tenant-id"));
+        verify(service).updateCurrentBrand(argThat(req -> req.isRemoveFavicon() && req.isRemoveLoginSidebar()),
+                isNull(), isNull(), isNull(), isNull(), isNull(), isNull());
         mvc.perform(get("/api/brand/image/header-logo")).andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"));

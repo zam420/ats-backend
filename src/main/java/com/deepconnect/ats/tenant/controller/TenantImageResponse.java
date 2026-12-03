@@ -11,7 +11,8 @@ final class TenantImageResponse {
 
     static ResponseEntity<FileSystemResource> of(Path path) {
         String fileName = path.getFileName().toString();
-        MediaType type = fileName.endsWith(".svg") ? MediaType.parseMediaType("image/svg+xml")
+        MediaType type = fileName.endsWith(".ico") ? MediaType.parseMediaType("image/x-icon")
+                : fileName.endsWith(".svg") ? MediaType.parseMediaType("image/svg+xml")
                 : fileName.endsWith(".png") ? MediaType.IMAGE_PNG : MediaType.IMAGE_JPEG;
         return ResponseEntity.ok().contentType(type)
                 .header("Content-Security-Policy", "default-src 'none'; sandbox")

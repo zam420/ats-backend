@@ -5,11 +5,18 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.Valid;
 import lombok.Data;
 import org.hibernate.validator.constraints.Length;
+import com.deepconnect.ats.tenant.enums.SubscriptionTier;
 
 @Data
 public class TenantReq {
 
     private String id;
+
+    private SubscriptionTier subscriptionTier;
+    private Boolean customizeSidebar;
+    private boolean removeFavicon;
+    private boolean removeMenubarLogo;
+    private boolean removeLoginSidebar;
 
     @Length(max = 100, message = "{field.common.name}{validation.lengthMax}")
     @NotBlank(message = "{field.common.name}{validation.notBlank}")

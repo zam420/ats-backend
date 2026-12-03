@@ -21,6 +21,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import org.springframework.core.io.FileSystemResource;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -41,6 +42,16 @@ public class TenantController {
 
     private final TenantService tenantService;
 
+    @Value("${ats.logo.public-base-url:}")
+    private String publicLogoBaseUrl;
+
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/current/sidebar-branding")
+    public ResponseEntity<ApiResult<TenantService.SidebarBranding>> currentSidebarBranding() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(ApiResult.success(tenantService.findCurrentSidebarBranding(publicLogoBaseUrl)));
+    }
+
     @PreAuthorize("hasAuthority('clnc')")
     @PostMapping(value = "/create", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ApiResult<Map<String, String>> create(@RequestBody @Valid TenantReq req) {
@@ -58,8 +69,11 @@ public class TenantController {
     public ApiResult<Map<String, String>> createWithLogo(@RequestPart("tenant") @Valid TenantReq req,
             @RequestPart(value = "logo", required = false) MultipartFile logo,
             @RequestPart(value = "headerLogo", required = false) MultipartFile headerLogo,
-            @RequestPart(value = "banner", required = false) MultipartFile banner) {
-        return ApiResult.success(Collections.singletonMap("id", tenantService.create(req, logo, headerLogo, banner)));
+            @RequestPart(value = "banner", required = false) MultipartFile banner,
+            @RequestPart(value = "favicon", required = false) MultipartFile favicon,
+            @RequestPart(value = "loginSidebar", required = false) MultipartFile sidebar,
+            @RequestPart(value = "menubarLogo", required = false) MultipartFile menubarLogo) {
+        return ApiResult.success(Collections.singletonMap("id", tenantService.create(req, logo, headerLogo, banner, favicon, sidebar, menubarLogo)));
     }
 
     @PreAuthorize("hasAuthority('clne')")
@@ -67,8 +81,29 @@ public class TenantController {
     public ApiResult<Map<String, String>> updateWithLogo(@RequestPart("tenant") @Valid TenantReq req,
             @RequestPart(value = "logo", required = false) MultipartFile logo,
             @RequestPart(value = "headerLogo", required = false) MultipartFile headerLogo,
-            @RequestPart(value = "banner", required = false) MultipartFile banner) {
-        return ApiResult.success(Collections.singletonMap("id", tenantService.update(req, logo, headerLogo, banner)));
+            @RequestPart(value = "banner", required = false) MultipartFile banner,
+            @RequestPart(value = "favicon", required = false) MultipartFile favicon,
+            @RequestPart(value = "loginSidebar", required = false) MultipartFile sidebar,
+            @RequestPart(value = "menubarLogo", required = false) MultipartFile menubarLogo) {
+        return ApiResult.success(Collections.singletonMap("id", tenantService.update(req, logo, headerLogo, banner, favicon, sidebar, menubarLogo)));
+    }
+
+    @PreAuthorize("hasAuthority('clns')")
+    @GetMapping("/{id}/menubar-logo")
+    public ResponseEntity<FileSystemResource> menubarLogo(@PathVariable @NotBlank String id) {
+        return TenantImageResponse.of(tenantService.findImageByDeactivatedFalseAndPublicId(id, ImageType.MENUBAR));
+    }
+
+    @PreAuthorize("hasAuthority('clns')")
+    @GetMapping("/{id}/favicon")
+    public ResponseEntity<FileSystemResource> favicon(@PathVariable @NotBlank String id) {
+        return TenantImageResponse.of(tenantService.findImageByDeactivatedFalseAndPublicId(id, ImageType.FAVICON));
+    }
+
+    @PreAuthorize("hasAuthority('clns')")
+    @GetMapping("/{id}/login-sidebar")
+    public ResponseEntity<FileSystemResource> loginSidebar(@PathVariable @NotBlank String id) {
+        return TenantImageResponse.of(tenantService.findImageByDeactivatedFalseAndPublicId(id, ImageType.LOGIN_SIDEBAR));
     }
 
     @PreAuthorize("hasAuthority('clns')")
