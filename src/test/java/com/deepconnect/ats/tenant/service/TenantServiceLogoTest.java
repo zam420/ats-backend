@@ -5,6 +5,8 @@ import com.deepconnect.ats.auth.service.AuthService;
 import com.deepconnect.ats.common.exception.InternalServerException;
 import com.deepconnect.ats.common.exception.CustomException;
 import com.deepconnect.ats.tenant.dto.TenantReq;
+import com.deepconnect.ats.tenant.dto.TenantSmtpReq;
+import com.deepconnect.ats.tenant.dto.TenantDetailsRes;
 import com.deepconnect.ats.tenant.model.Tenant;
 import com.deepconnect.ats.tenant.enums.TenantType;
 import com.deepconnect.ats.tenant.repo.TenantRepository;
@@ -27,7 +29,8 @@ import static com.deepconnect.ats.tenant.service.TenantLogoStorage.ImageType.*;
 class TenantServiceLogoTest {
     private final TenantRepository repository = mock(TenantRepository.class);
     private final TenantLogoStorage logos = mock(TenantLogoStorage.class);
-    private final TenantService service = new TenantService(repository, new TenantAccessService(), logos);
+    private final TenantSmtpSecret smtpSecret = mock(TenantSmtpSecret.class);
+    private final TenantService service = new TenantService(repository, new TenantAccessService(), logos, smtpSecret);
     private final LoggedInUserDetails user = new LoggedInUserDetails(
             1L, 2L, "user-id", "user@example.test", "user name", false, false, List.of());
 
@@ -164,6 +167,8 @@ class TenantServiceLogoTest {
         TenantReq req = new TenantReq();
         req.setName("Example");
         req.setJobBoardPath("example");
+        MockMultipartFile header = new MockMultipartFile("headerLogo", new byte[] {1});
+        MockMultipartFile banner = new MockMultipartFile("banner", new byte[] {2});
         when(repository.save(any(Tenant.class))).thenAnswer(invocation -> {
             Tenant tenant = invocation.getArgument(0);
             assertEquals("example", tenant.getJobBoardPath());
@@ -172,7 +177,7 @@ class TenantServiceLogoTest {
         });
         try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
             auth.when(AuthService::getLoggedInUser).thenReturn(user);
-            assertEquals("new-tenant", service.create(req));
+            assertEquals("new-tenant", service.create(req, null, header, banner));
             when(repository.existsByJobBoardPath("example")).thenReturn(true);
             assertThrows(CustomException.class, () -> service.create(req));
         }
@@ -218,5 +223,94 @@ class TenantServiceLogoTest {
             assertEquals(Path.of("header.png"), service.findImageByDeactivatedFalseAndPublicId("tenant", HEADER));
             assertEquals(Path.of("banner.png"), service.findImageByDeactivatedFalseAndPublicId("tenant", BANNER));
         }
+    }
+
+    @Test
+        void disablingBoardClearsPathAndKeepsExistingImages() {
+            Tenant tenant = new Tenant();
+            tenant.setId(5L);
+            tenant.setPublicId("tenant");
+            tenant.setOwnerId(2L);
+            tenant.setJobBoardPath("example");
+            tenant.setHeaderLogoPath("header.png");
+            tenant.setBannerPath("banner.png");
+            TenantReq req = new TenantReq();
+            req.setId("tenant");
+            req.setName("Example");
+            when(repository.findByDeactivatedFalseAndPublicId("tenant")).thenReturn(Optional.of(tenant));
+            when(repository.save(any(Tenant.class))).thenAnswer(invocation -> invocation.getArgument(0));
+            try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
+                auth.when(AuthService::getLoggedInUser).thenReturn(user);
+                service.update(req);
+            }
+            assertNull(tenant.getJobBoardPath());
+            assertEquals("header.png", tenant.getHeaderLogoPath());
+            assertEquals("banner.png", tenant.getBannerPath());
+            verify(repository, never()).existsByJobBoardPathAndIdNot(any(), any());
+        }
+
+        @Test
+        void enabledBoardRequiresHeaderAndBannerBeforeSaving() {
+            TenantReq req = new TenantReq();
+            req.setName("Example");
+            req.setJobBoardPath("example");
+            try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
+                auth.when(AuthService::getLoggedInUser).thenReturn(user);
+                assertThrows(CustomException.class, () -> service.create(req));
+                assertThrows(CustomException.class, () -> service.create(req, null, new MockMultipartFile("headerLogo", new byte[] {1}), null));
+            }
+            verify(repository, never()).save(any(Tenant.class));
+            verifyNoInteractions(logos);
+        }
+
+        @Test
+        void smtpPasswordIsEncryptedPreservedAndNotReturned() throws Exception {
+            Tenant tenant = new Tenant();
+            tenant.setId(5L);
+            tenant.setPublicId("tenant");
+            tenant.setOwnerId(2L);
+            TenantReq req = new TenantReq();
+            req.setId("tenant");
+            req.setName("Example");
+            TenantSmtpReq smtp = new TenantSmtpReq();
+            smtp.setHost("smtp.example.test");
+            smtp.setPort(587);
+            smtp.setUsername("account@example.test");
+            smtp.setSecurity("STARTTLS");
+            smtp.setPassword("test-password");
+            req.setSmtpSettings(smtp);
+            when(smtpSecret.encrypt("test-password")).thenReturn("encrypted-value");
+            when(repository.findByDeactivatedFalseAndPublicId("tenant")).thenReturn(Optional.of(tenant));
+            when(repository.save(any(Tenant.class))).thenAnswer(invocation -> invocation.getArgument(0));
+            try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
+                auth.when(AuthService::getLoggedInUser).thenReturn(user);
+                service.update(req);
+                assertEquals("encrypted-value", tenant.getSmtpPasswordEncrypted());
+                smtp.setPassword("");
+                service.update(req);
+                assertEquals("encrypted-value", tenant.getSmtpPasswordEncrypted());
+            }
+            verify(smtpSecret, times(1)).encrypt(any());
+            String details = new ObjectMapper().setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
+                    .writeValueAsString(TenantDetailsRes.fromWithSmtp(tenant));
+            assertTrue(details.contains("\"has_password\":true"));
+            assertTrue(details.contains("\"username\":\"account@example.test\""));
+            assertFalse(details.contains("sender_email"));
+            assertFalse(details.contains("encrypted-value"));
+            assertFalse(details.contains("test-password"));
+            assertNull(TenantDetailsRes.from(tenant).getSmtpSettings());
+        }
+
+        @Test
+        void newSmtpConfigurationRequiresPassword() {
+            TenantReq req = new TenantReq();
+            req.setName("Example");
+            req.setSmtpSettings(new TenantSmtpReq());
+            try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
+                auth.when(AuthService::getLoggedInUser).thenReturn(user);
+                assertThrows(CustomException.class, () -> service.create(req));
+            }
+            verify(repository, never()).save(any(Tenant.class));
+            verifyNoInteractions(smtpSecret);
     }
 }

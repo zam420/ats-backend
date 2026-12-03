@@ -18,6 +18,7 @@ INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('VwStGFN8_Z5b'
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('uzpRGBH8_Anw','clne','Client Edit'); 
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V9YtXRG8_Z5n','clns','Client Search');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('VpTtXRG8_Z5n','clncur','Client Current');#get logged in user's tenant's own logo-available to all roles except Candidate
+INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('i3TtXRG8_Z5n','clncure','Edit Current Current');#to allow tenant admin (HRA) to edit their own tenant
 -- job position
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V2xtPos8_Z5r','jpa','Job position Admin');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StPos8_Z5r','jpm','Job position menu');
@@ -108,6 +109,7 @@ INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'clne', `id` FROM `rbac_permission` WHERE `code` = 'clne'; #Only available to Client Admin and System Admin - Client edit
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'clns', `id` FROM `rbac_permission` WHERE `code` = 'clns'; #Only available to Client Admin and System Admin - Client search
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'clncur', `id` FROM `rbac_permission` WHERE `code` = 'clncur'; #available to all roles except Candidate
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'clncure', `id` FROM `rbac_permission` WHERE `code` = 'clncure'; #only available to System admin and  HRA roles - edit current tenant
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'rpm', `id` FROM `rbac_permission` WHERE `code` = 'rpm'; #not available to HR Recruiter-Recruitment project menu
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'rpe', `id` FROM `rbac_permission` WHERE `code` = 'rpe'; #not available to HR Recruiter-Recruitment project edit
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'rps', `id` FROM `rbac_permission` WHERE `code` = 'rps';
@@ -185,6 +187,7 @@ INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id
 
 -- HR Admin
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'clncur', `id` FROM `rbac_permission` WHERE `code` = 'clncur'; #available to all roles except Candidate
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'clncure', `id` FROM `rbac_permission` WHERE `code` = 'clncure'; #only available to System admin and HRA roles - edit current tenant
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'rpm', `id` FROM `rbac_permission` WHERE `code` = 'rpm'; #not available to HR Recruiter-Recruitment project menu
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'rpe', `id` FROM `rbac_permission` WHERE `code` = 'rpe'; #not available to HR Recruiter-Recruitment project edit
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'rps', `id` FROM `rbac_permission` WHERE `code` = 'rps';

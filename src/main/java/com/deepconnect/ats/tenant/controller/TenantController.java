@@ -74,29 +74,19 @@ public class TenantController {
     @PreAuthorize("hasAuthority('clns')")
     @GetMapping("/{id}/logo")
     public ResponseEntity<FileSystemResource> logo(@PathVariable @NotBlank String id) {
-        return imageResponse(tenantService.findLogoByDeactivatedFalseAndPublicId(id));
+        return TenantImageResponse.of(tenantService.findLogoByDeactivatedFalseAndPublicId(id));
     }
 
     @PreAuthorize("hasAuthority('clns')")
     @GetMapping("/{id}/header-logo")
     public ResponseEntity<FileSystemResource> headerLogo(@PathVariable @NotBlank String id) {
-        return imageResponse(tenantService.findImageByDeactivatedFalseAndPublicId(id, ImageType.HEADER));
+        return TenantImageResponse.of(tenantService.findImageByDeactivatedFalseAndPublicId(id, ImageType.HEADER));
     }
 
     @PreAuthorize("hasAuthority('clns')")
     @GetMapping("/{id}/banner")
     public ResponseEntity<FileSystemResource> banner(@PathVariable @NotBlank String id) {
-        return imageResponse(tenantService.findImageByDeactivatedFalseAndPublicId(id, ImageType.BANNER));
-    }
-
-    private ResponseEntity<FileSystemResource> imageResponse(Path path) {
-        String fileName = path.getFileName().toString();
-        MediaType type = fileName.endsWith(".svg") ? MediaType.parseMediaType("image/svg+xml")
-                : fileName.endsWith(".png") ? MediaType.IMAGE_PNG : MediaType.IMAGE_JPEG;
-        return ResponseEntity.ok().contentType(type)
-                .header("Content-Security-Policy", "default-src 'none'; sandbox")
-                .header("X-Content-Type-Options", "nosniff")
-                .body(new FileSystemResource(path));
+        return TenantImageResponse.of(tenantService.findImageByDeactivatedFalseAndPublicId(id, ImageType.BANNER));
     }
 
     @PreAuthorize("hasAuthority('clne')")
@@ -118,12 +108,6 @@ public class TenantController {
     public ApiResult<TenantDetailsRes> findById(
         @PathVariable @NotBlank(message = "{field.common.id}{validation.notBlank}")String id) {
         return ApiResult.success(tenantService.findByDeactivatedFalseAndPublicId(id));
-    }
-
-    @PreAuthorize("hasAuthority('clncur')")
-    @GetMapping("/current")
-    public ApiResult<TenantDetailsRes> findCurrent() {
-        return ApiResult.success(tenantService.findCurrent());
     }
 
     @PreAuthorize("hasAuthority('clncur')")

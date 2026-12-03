@@ -29,6 +29,8 @@ public class TenantAccessService {
         if(user.getUserId() != null){
             if(Objects.equals(user.getUserId(), tenant.getOwnerId()))
                 return AccessType.WRITE;
+            else if (user.hasPermission(PermissionType.TENANT_EDIT_OWN) && tenant.getId().equals(user.getTenantId()))
+                return AccessType.WRITE;
             else if(user.hasPermission(PermissionType.TENANT_SYSTEM_ADMIN))
                 return AccessType.SYSTEM_ADMIN;
         }

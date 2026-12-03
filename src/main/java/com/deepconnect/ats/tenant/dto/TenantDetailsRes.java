@@ -16,6 +16,30 @@ public class TenantDetailsRes {
     private boolean hasHeaderLogo;
     private boolean hasBanner;
     private String ownerId;
+    private SmtpSettings smtpSettings;
+
+    @Data
+    public static class SmtpSettings {
+        private String host;
+        private Integer port;
+        private String username;
+        private String security;
+        private boolean hasPassword;
+    }
+
+    public static TenantDetailsRes fromWithSmtp(Tenant entity) {
+        TenantDetailsRes res = from(entity);
+        if (entity.getSmtpHost() != null) {
+            SmtpSettings smtp = new SmtpSettings();
+            smtp.setHost(entity.getSmtpHost());
+            smtp.setPort(entity.getSmtpPort());
+            smtp.setUsername(entity.getSmtpUsername());
+            smtp.setSecurity(entity.getSmtpSecurity());
+            smtp.setHasPassword(entity.getSmtpPasswordEncrypted() != null);
+            res.setSmtpSettings(smtp);
+        }
+        return res;
+    }
     
     public static TenantDetailsRes from(Tenant entity) {
         TenantDetailsRes res = new TenantDetailsRes();

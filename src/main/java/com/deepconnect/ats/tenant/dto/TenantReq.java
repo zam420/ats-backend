@@ -2,6 +2,7 @@ package com.deepconnect.ats.tenant.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.Valid;
 import lombok.Data;
 import org.hibernate.validator.constraints.Length;
 
@@ -18,9 +19,10 @@ public class TenantReq {
     private String description;
 
     @Length(min = 3, max = 50, message = "{field.tenant.jobBoardPath}{validation.length}")
-    @NotBlank(message = "{field.tenant.jobBoardPath}{validation.notBlank}")
     @Pattern(regexp = "[a-z0-9-]+", message = "{field.tenant.jobBoardPath}{validation.jobBoardPath}")
     @Pattern(regexp = "^(?!(?:account|activate|accept-invitation|api|applications|assets|cvmanagement|demo|demo1|demo2|forgot-password|interviews|job|jobs|layout|login|register|settings|talentpool|403|404|500)$).*$", message = "{field.tenant.jobBoardPath}{validation.reservedJobBoardPath}")
     private String jobBoardPath;
 
+    @Valid
+    private TenantSmtpReq smtpSettings;
 }

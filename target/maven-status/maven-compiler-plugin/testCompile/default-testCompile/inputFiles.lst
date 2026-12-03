@@ -21,6 +21,7 @@ C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\servic
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\service\JobScreeningQuestionVersionTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\jobapplication\dto\JobApplicationSummaryResTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\jobapplication\JobApplicationValidationTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\jobapplication\repo\JobApplicationDateQueryTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\jobapplication\service\CandidatePipelineApplicationTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\jobapplication\service\CandidatePipelineEditingTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\jobapplication\service\CandidatePipelineServiceTest.java
@@ -31,11 +32,14 @@ C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\screeningq
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\screeningquestionsform\service\ScreeningQuestionsFormAccessServiceTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\screeningquestionsform\service\ScreeningQuestionsFormServiceAccessTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\screeningquestiontemplate\service\ScreeningQuestionTemplateServiceTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\controller\BrandSetupSecurityTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\controller\CurrentLogoSecurityTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\controller\PublicTenantLogoControllerTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\controller\TenantControllerTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\service\CurrentBrandServiceTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\service\TenantLogoStorageTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\service\TenantServiceLogoTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\service\TenantSmtpSecretTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\user\controller\SelfProfileControllerTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\user\repo\UserManagementSpecificationTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\user\service\InvitationServiceTest.java

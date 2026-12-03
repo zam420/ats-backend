@@ -102,7 +102,30 @@ class TenantControllerTest {
             mvc.perform(multipart("/api/tenant/update").file(tenant)).andExpect(status().isBadRequest());
         }
         mvc.perform(post("/api/tenant/create").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Example\"}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void smtpSettingsAreValidatedForCreateAndUpdate() throws Exception {
+        when(service.create(any(TenantReq.class))).thenReturn("tenant-id");
+        when(service.update(any(TenantReq.class))).thenReturn("tenant-id");
+        String smtp = "\"smtp_settings\":{\"host\":\"smtp.example.test\",\"port\":587,\"username\":\"user@example.test\",\"security\":\"STARTTLS\",\"password\":\"secret\"}";
+        for (String endpoint : new String[] { "create", "update" }) {
+            String json = "{\"name\":\"Example\"," + smtp + "}";
+            mvc.perform(post("/api/tenant/" + endpoint).contentType(MediaType.APPLICATION_JSON).content(json))
+                    .andExpect(status().isOk());
+            for (String invalid : new String[] {
+                    smtp.replace("\"port\":587", "\"port\":0"),
+                    smtp.replace("\"port\":587", "\"port\":65536"),
+                    smtp.replace("user@example.test", "invalid-email"),
+                    smtp.replace("STARTTLS", "invalid"),
+                    smtp.replace("smtp.example.test", "")
+            }) {
+                mvc.perform(post("/api/tenant/" + endpoint).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Example\"," + invalid + "}"))
+                        .andExpect(status().isBadRequest());
+            }
+        }
     }
 
     @Test

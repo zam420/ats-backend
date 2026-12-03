@@ -30,7 +30,6 @@ public class Tenant extends OperatableBaseEntity {
 
     @Column(length = 50, unique = true)
     @Length(max = 50, message = "{field.tenant.jobBoardPath}{validation.lengthMax}")
-    @NotBlank(message = "{field.tenant.jobBoardPath}{validation.notBlank}")
     private String jobBoardPath;
 
     @Column(length = 255)
@@ -41,6 +40,20 @@ public class Tenant extends OperatableBaseEntity {
 
     @Column(length = 255)
     private String bannerPath;
+
+    @Column(length = 255)
+    private String smtpHost;
+
+    private Integer smtpPort;
+
+    @Column(length = 255)
+    private String smtpUsername;
+
+    @Column(length = 20)
+    private String smtpSecurity;
+
+    @Column(length = 1500)
+    private String smtpPasswordEncrypted;
 
     @Column(columnDefinition = "tinyint(1) default false")
     @Builder.Default

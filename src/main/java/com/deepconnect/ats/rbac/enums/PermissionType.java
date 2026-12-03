@@ -4,6 +4,7 @@ public enum PermissionType {
 
     TENANT_SYSTEM_ADMIN("clnsa"),
     TENANT_ADMIN("clna"),
+    TENANT_EDIT_OWN("clncure"),
 
     INTERVIEW_PLAN_TEMPLATE_SYSTEM_ADMIN("iptsa"),
     INTERVIEW_PLAN_TEMPLATE_ADMIN("ipta"),
