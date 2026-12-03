@@ -329,11 +329,13 @@ class UserManagementTenantTest {
         var tokens = mock(RefreshTokenService.class);
         var jwt = mock(JwtManager.class);
         var auth = new AuthService(jwt, mock(LoggedInUserDetailsService.class), tokens,
-                mock(AuthenticationManager.class), google, registerCandidateService);
+                mock(AuthenticationManager.class), google, registerCandidateService,
+                mock(com.deepconnect.ats.jobapplication.repo.JobApplicationRepository.class));
         var request = new LoginGoogleReq();
         request.setToken("token");
         var payload = new GoogleIdToken.Payload();
         payload.setEmail("jane@example.com");
+        payload.setEmailVerified(true);
         when(google.verifyGoogleToken("token")).thenReturn(payload);
         User user = new User();
         user.setEmail("jane@example.com");

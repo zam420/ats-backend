@@ -1,3 +1,4 @@
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\auth\service\GuestApplicationClaimTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\candidatepipeline\CandidateApplicationControllerTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\candidatepipeline\CandidateApplicationServiceTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\candidatepipeline\CandidateEvaluationControllerTest.java
@@ -7,6 +8,7 @@ C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\candidatep
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\candidatepipeline\MyInterviewSecurityTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\candidatepipeline\MyInterviewServiceTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\evaluationplan\service\EvaluationPlanFiltersTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\controller\PublicJobBoardControllerTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\dto\JobPositionResTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\dto\JobPositionSearchQueryTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\model\JobScreeningQuestionTest.java
@@ -34,6 +36,7 @@ C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\con
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\controller\TenantControllerTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\service\TenantLogoStorageTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\service\TenantServiceLogoTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\user\controller\SelfProfileControllerTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\user\repo\UserManagementSpecificationTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\user\service\InvitationServiceTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\user\service\UserManagementSecurityTest.java

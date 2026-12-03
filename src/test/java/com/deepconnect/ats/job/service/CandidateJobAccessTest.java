@@ -16,6 +16,7 @@ import com.deepconnect.ats.user.service.UserServiceV2;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -24,6 +25,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 import java.util.Optional;
+import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -31,12 +33,13 @@ import static org.mockito.Mockito.*;
 
 class CandidateJobAccessTest {
     private final JobPositionRepository positions = mock(JobPositionRepository.class);
+    private final JobApplicationRepository applications = mock(JobApplicationRepository.class);
     private final JobPositionService service = new JobPositionService(
         mock(EvaluationPlanService.class), mock(RecruitmentPipelineService.class), mock(JobPositionAccessService.class),
         mock(ScreeningQuestionsFormService.class), mock(JobApplicationService.class),
         mock(UserServiceV2.class), mock(EnumsResService.class),
         positions, mock(JobEvaluationPlanRoundRepository.class), mock(JobRecruitmentPipelineRoundRepository.class), 
-        mock(JobScreeningQuestionRepository.class), mock(JobApplicationRepository.class)
+        mock(JobScreeningQuestionRepository.class), applications
         );
 
     @AfterEach
@@ -51,6 +54,7 @@ class CandidateJobAccessTest {
         String logoName = "12345678-1234-1234-1234-123456789abc.png";
         tenant.setJobPostingLogoPath(logoName);
         JobPosition job = new JobPosition();
+        job.setId(11L);
         job.setTenant(tenant);
         when(positions.findByPublicIdAndStatusAndDeactivatedFalse("job", JobStatus.OPEN)).thenReturn(Optional.of(job));
 
@@ -64,6 +68,60 @@ class CandidateJobAccessTest {
         ReflectionTestUtils.setField(service, "publicLogoBaseUrl", "https://cdn.example.com/");
         var summary = service.findAllForCandidate(new JobPositionSearchQuery()).getDataList().get(0);
         assertEquals("https://cdn.example.com/api/public/tenant-logos/" + logoName, summary.getCompanyLogoUrl());
+    }
+
+    @Test
+    void showsOnlyTheAuthenticatedCandidatesApplicationDateOnListsAndDetails() {
+        var permission = new SimpleGrantedAuthority("jpsc");
+        var user = new LoggedInUserDetails(2L, 7L, "user", "user@example.com", "user", false, false, List.of(permission));
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities()));
+        Tenant tenant = new Tenant();
+        tenant.setName("Employer");
+        JobPosition applied = new JobPosition();
+        applied.setId(11L);
+        applied.setPublicId("applied");
+        applied.setTenant(tenant);
+        JobPosition other = new JobPosition();
+        other.setId(12L);
+        other.setTenant(tenant);
+        LocalDateTime date = LocalDateTime.of(2026, 12, 1, 10, 30);
+        var row = mock(JobApplicationRepository.PositionApplicationDate.class);
+        when(row.getJobPositionId()).thenReturn(11L);
+        when(row.getAppliedAt()).thenReturn(date);
+        when(applications.findApplicationDates(eq(7L), anyCollection())).thenReturn(List.of(row));
+        when(positions.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(applied, other)));
+        when(positions.findByPublicIdAndStatusAndDeactivatedFalse("applied", JobStatus.OPEN))
+                .thenReturn(Optional.of(applied));
+
+        var list = service.findAllForCandidate(new JobPositionSearchQuery()).getDataList();
+        assertEquals(date, list.get(0).getAppliedAt());
+        assertNull(list.get(1).getAppliedAt());
+        assertEquals(date, service.findByPublicIdForCandidate("applied").getAppliedAt());
+        verify(applications).findApplicationDates(7L, List.of(11L, 12L));
+        verify(applications).findApplicationDates(7L, List.of(11L));
+
+        var anotherUser = new LoggedInUserDetails(2L, 8L, "other", "other@example.com", "other", false, false, List.of(permission));
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(anotherUser, null, anotherUser.getAuthorities()));
+        assertNull(service.findByPublicIdForCandidate("applied").getAppliedAt());
+        verify(applications).findApplicationDates(8L, List.of(11L));
+    }
+
+    @Test
+    void doesNotLookUpApplicationDatesForAnonymousOrNonCandidateUsers() {
+        Tenant tenant = new Tenant();
+        tenant.setName("Employer");
+        JobPosition job = new JobPosition();
+        job.setId(11L);
+        job.setTenant(tenant);
+        when(positions.findByPublicIdAndStatusAndDeactivatedFalse("job", JobStatus.OPEN)).thenReturn(Optional.of(job));
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("anonymousUser", null, List.of()));
+        assertNull(service.findByPublicIdForCandidate("job").getAppliedAt());
+        var user = new LoggedInUserDetails(2L, 7L, "user", "user@example.com", "user", false, false, List.of());
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(user, null, List.of()));
+        assertNull(service.findByPublicIdForCandidate("job").getAppliedAt());
+        verifyNoInteractions(applications);
     }
 
     @Test

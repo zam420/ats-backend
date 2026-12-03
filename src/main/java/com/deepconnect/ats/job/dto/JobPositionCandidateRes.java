@@ -3,6 +3,7 @@ package com.deepconnect.ats.job.dto;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.util.CollectionUtils;
 import com.deepconnect.ats.job.model.JobPosition;
@@ -17,6 +18,7 @@ public class JobPositionCandidateRes extends JobPositionResBase {
     private String companyId;
     private boolean companyHasLogo;
     private String companyLogoUrl;
+    private LocalDateTime appliedAt;
     private JobQuestionsDisplayMode applicationQuestionsDisplayMode;
     private List<ScreeningQuestionReqRes> screeningQuestions;
 

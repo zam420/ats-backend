@@ -9,6 +9,7 @@ public enum ValidationFieldType {
     LAST_NAME("user.lastName"),
     EMAIL("user.email"),
     JOB_REQUISITION_ID("job.requisitionId"),
+    JOB_BOARD_PATH("tenant.jobBoardPath"),
     
     RECRUITMENT_PIPELINE_STAGE("recruitmentPipelineRound.fieldDescription"),
     EVALUATION_PLAN_ROUND("evaluationPlanRound.fieldDescription"),

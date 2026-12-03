@@ -19,8 +19,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import com.deepconnect.ats.auth.service.AuthService;
+import com.deepconnect.ats.auth.dto.LoggedInUserDetails;
 import com.deepconnect.ats.common.enums.CustomExceptionType;
 import com.deepconnect.ats.common.exception.CustomException;
 import com.deepconnect.ats.common.exception.InternalServerException;
@@ -73,8 +75,25 @@ public class JobApplicationService {
 
     @Transactional
     public String submit(String publicId, JobApplicationReq request, MultipartFile resume) {
+        return submitForCandidate(publicId, request, resume, AuthService.getLoggedInUser().getUserId(), null);
+    }
+
+    @Transactional
+    public String submitPublic(String publicId, Long tenantId, JobApplicationReq request, MultipartFile resume) {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        Long candidateId = null;
+        if (authentication != null && authentication.getPrincipal() instanceof LoggedInUserDetails user
+                && !user.isDeactivated() && user.hasPermission("jpsc")
+                && user.getEmail().equalsIgnoreCase(request.getEmail().trim())) {
+            candidateId = user.getUserId();
+        }
+        return submitForCandidate(publicId, request, resume, candidateId, tenantId);
+    }
+
+    private String submitForCandidate(String publicId, JobApplicationReq request, MultipartFile resume, Long candidateUserId, Long tenantId) {
         JobPosition job = jobPositionRepository.findForApplication(publicId)
-                .filter(position -> position.getStatus() == JobStatus.OPEN)
+                .filter(position -> position.getStatus() == JobStatus.OPEN
+                        && (tenantId == null || tenantId.equals(position.getTenantId())))
                 .orElseThrow(() -> new CustomException(CustomExceptionType.JOB_APPLICATION_CLOSED));
         String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
         if (jobApplicationRepository.existsByJobPositionIdAndEmail(job.getId(), email)) {
@@ -137,7 +156,7 @@ public class JobApplicationService {
         application.setJobPositionPublicId(job.getPublicId());
         application.setEvaluationPlanVersion(plan.get(0).getPlanVersion());
         application.setRecruitmentPipelineStage(rounds.get(0).getId());
-        application.setCandidateUserId(AuthService.getLoggedInUser().getUserId());
+        application.setCandidateUserId(candidateUserId);
         application.setFirstName(request.getFirstName().trim());
         application.setLastName(request.getLastName().trim());
         application.setPreferredName(request.getPreferredName() == null ? null : request.getPreferredName().trim());

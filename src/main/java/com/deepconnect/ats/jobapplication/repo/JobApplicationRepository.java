@@ -12,17 +12,34 @@ import org.springframework.data.repository.query.Param;
 import com.deepconnect.ats.jobapplication.interfaces.PositionCount;
 
 import com.deepconnect.ats.jobapplication.model.JobApplication;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 public interface JobApplicationRepository extends JpaRepository<JobApplication, Long>, JpaSpecificationExecutor<JobApplication> {
 
+    interface PositionApplicationDate {
+        Long getJobPositionId();
+        LocalDateTime getAppliedAt();
+    }
+
     @Override
     @EntityGraph(attributePaths = {"jobPosition", "jobPosition.tenant"})
     Page<JobApplication> findAll(Specification<JobApplication> specification, Pageable pageable);
 
     boolean existsByJobPositionIdAndEmail(Long jobPositionId, String email);
+
+    @Query("select a.jobPositionId as jobPositionId, min(a.createdAt) as appliedAt from JobApplication a "
+            + "where a.candidateUserId = :candidateUserId and a.jobPositionId in :positionIds "
+            + "group by a.jobPositionId")
+    List<PositionApplicationDate> findApplicationDates(@Param("candidateUserId") Long candidateUserId,
+            @Param("positionIds") Collection<Long> positionIds);
+
+    @Modifying
+    @Query("update JobApplication a set a.candidateUserId = :userId "
+            + "where a.candidateUserId is null and lower(a.email) = lower(:email)")
+    int claimGuestApplications(@Param("userId") Long userId, @Param("email") String email);
 
     boolean existsByRecruitmentPipelineStageAndClosedFalse(Long stageId);
 

@@ -121,14 +121,16 @@ class TenantLogoStorageTest {
     @Test
     void checksAllImageDimensionBoundaries() throws Exception {
         assertDoesNotThrow(() -> storage.store(raster("x.png", "png", 60, 20), null, HEADER));
-        assertDoesNotThrow(() -> storage.store(raster("x.png", "png", 140, 45), null, HEADER));
+        assertDoesNotThrow(() -> storage.store(raster("x.png", "png", 141, 45), null, HEADER));
+        assertDoesNotThrow(() -> storage.store(raster("x.png", "png", 150, 45), null, HEADER));
         assertThrows(IllegalArgumentException.class, () -> storage.store(raster("x.png", "png", 59, 20), null, HEADER));
         assertThrows(IllegalArgumentException.class, () -> storage.store(raster("x.png", "png", 60, 19), null, HEADER));
-        assertThrows(IllegalArgumentException.class, () -> storage.store(raster("x.png", "png", 141, 45), null, HEADER));
-        assertThrows(IllegalArgumentException.class, () -> storage.store(raster("x.png", "png", 140, 46), null, HEADER));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(raster("x.png", "png", 151, 45), null, HEADER));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(raster("x.png", "png", 150, 46), null, HEADER));
         assertDoesNotThrow(() -> storage.store(raster("x.png", "png", 1400, 300), null, BANNER));
         assertDoesNotThrow(() -> storage.store(raster("x.png", "png", 1500, 350), null, BANNER));
-        for (int[] size : new int[][] {{1399, 300}, {1501, 300}, {1400, 299}, {1400, 351}}) {
+        assertDoesNotThrow(() -> storage.store(raster("x.png", "png", 1500, 500), null, BANNER));
+        for (int[] size : new int[][] {{1399, 300}, {1501, 300}, {1400, 299}, {1400, 501}}) {
             assertThrows(IllegalArgumentException.class, () -> storage.store(raster("x.png", "png", size[0], size[1]), null, BANNER));
         }
         assertThrows(IllegalArgumentException.class, () -> storage.store(raster("x.png", "png", 63, 63), null, JOB_POSTING));
@@ -143,7 +145,7 @@ class TenantLogoStorageTest {
                 .parse(storage.getPath(name).toFile()).getDocumentElement();
         double width = Double.parseDouble(root.getAttribute("width"));
         double height = Double.parseDouble(root.getAttribute("height"));
-        assertTrue(width >= 60 && width <= 140);
+        assertTrue(width >= 60 && width <= 150);
         assertEquals(45.0, height, 0.000001);
         assertEquals(294.78 / 100, width / height, 0.000001);
         assertEquals("0 0 294.78 100", root.getAttribute("viewBox"));
@@ -152,6 +154,8 @@ class TenantLogoStorageTest {
     @Test
     void rejectsUnscalableAndUnsafeHeaderSvgsAndPreservesExplicitDimensionRules() {
         String prefix = "<svg xmlns=\"http://www.w3.org/2000/svg\" ";
+        assertDoesNotThrow(() -> storage.store(svg(prefix + "width=\"150\" height=\"40\"/>"), null, HEADER));
+        assertThrows(IllegalArgumentException.class, () -> storage.store(svg(prefix + "width=\"151\" height=\"40\"/>"), null, HEADER));
         assertThrows(IllegalArgumentException.class, () -> storage.store(svg(prefix + "viewBox=\"0 0 1000 1\"/>"), null, HEADER));
         assertThrows(IllegalArgumentException.class, () -> storage.store(svg(prefix + "viewBox=\"0 0 0 100\"/>"), null, HEADER));
         assertThrows(IllegalArgumentException.class, () -> storage.store(svg(prefix + "width=\"200\" height=\"40\"/>"), null, HEADER));

@@ -80,15 +80,26 @@ class TenantControllerTest {
     @Test
     void jobBoardPathValidationAppliesToJsonAndMultipart() throws Exception {
         when(service.create(any(TenantReq.class))).thenReturn("tenant-id");
-        String valid = "{\"name\":\"Example\",\"job_board_path\":\"" + "a".repeat(50) + "\"}";
-        mvc.perform(post("/api/tenant/create").contentType(MediaType.APPLICATION_JSON).content(valid))
-                .andExpect(status().isOk());
-        for (String value : new String[] { "", "Upper", "a_b", "a/b", "a b", "a".repeat(51) }) {
-            String json = "{\"name\":\"Example\",\"job_board_path\":\"" + value + "\"}";
+        when(service.update(any(TenantReq.class))).thenReturn("tenant-id");
+        when(service.create(any(TenantReq.class), isNull(), isNull(), isNull())).thenReturn("tenant-id");
+        when(service.update(any(TenantReq.class), isNull(), isNull(), isNull())).thenReturn("tenant-id");
+        for (String value : new String[] { "a-1", "a".repeat(50) }) {
+            String json = "{\"id\":\"tenant-id\",\"name\":\"Example\",\"job_board_path\":\"" + value + "\"}";
+            MockMultipartFile tenant = new MockMultipartFile("tenant", "blob", "application/json", json.getBytes(StandardCharsets.UTF_8));
+            mvc.perform(post("/api/tenant/create").contentType(MediaType.APPLICATION_JSON).content(json)).andExpect(status().isOk());
+            mvc.perform(post("/api/tenant/update").contentType(MediaType.APPLICATION_JSON).content(json)).andExpect(status().isOk());
+            mvc.perform(multipart("/api/tenant/create").file(tenant)).andExpect(status().isOk());
+            mvc.perform(multipart("/api/tenant/update").file(tenant)).andExpect(status().isOk());
+        }
+        for (String value : new String[] { "", "a", "ab", "Upper", "a_b", "a/b", "a b", "a".repeat(51), "jobs", "login", "settings" }) {
+            String json = "{\"id\":\"tenant-id\",\"name\":\"Example\",\"job_board_path\":\"" + value + "\"}";
             mvc.perform(post("/api/tenant/create").contentType(MediaType.APPLICATION_JSON).content(json))
+                    .andExpect(status().isBadRequest());
+            mvc.perform(post("/api/tenant/update").contentType(MediaType.APPLICATION_JSON).content(json))
                     .andExpect(status().isBadRequest());
             MockMultipartFile tenant = new MockMultipartFile("tenant", "blob", "application/json", json.getBytes(StandardCharsets.UTF_8));
             mvc.perform(multipart("/api/tenant/create").file(tenant)).andExpect(status().isBadRequest());
+            mvc.perform(multipart("/api/tenant/update").file(tenant)).andExpect(status().isBadRequest());
         }
         mvc.perform(post("/api/tenant/create").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Example\"}"))
                 .andExpect(status().isBadRequest());

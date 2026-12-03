@@ -89,6 +89,35 @@ class CandidatePipelineApplicationTest {
     }
 
     @Test
+    void guestApplicationIsUnlinkedAndScopedToBoardTenant() {
+        var job = positions.findForApplication("job").orElseThrow();
+        job.setTenantId(22L);
+        var stage = new JobRecruitmentPipelineRound();
+        stage.setRoundType(RecruitmentPipelineRoundType.APPLIED);
+        when(stages.findByJobPositionIdOrderByOrderAsc(5L)).thenReturn(List.of(stage));
+        SecurityContextHolder.clearContext();
+        var resume = new MockMultipartFile("resume", "resume.pdf", "application/pdf", new byte[] {1});
+        assertThrows(CustomException.class, () -> service.submitPublic("job", 23L, request, resume));
+        verify(applications, never()).saveAndFlush(any());
+        service.submitPublic("job", 22L, request, resume);
+        verify(applications).saveAndFlush(argThat(application -> application.getCandidateUserId() == null));
+    }
+
+    @Test
+    void publicApplicationLinksOnlyMatchingSignedInCandidateEmail() {
+        var job = positions.findForApplication("job").orElseThrow();
+        job.setTenantId(22L);
+        var stage = new JobRecruitmentPipelineRound();
+        stage.setRoundType(RecruitmentPipelineRoundType.APPLIED);
+        when(stages.findByJobPositionIdOrderByOrderAsc(5L)).thenReturn(List.of(stage));
+        var permission = new org.springframework.security.core.authority.SimpleGrantedAuthority("jpsc");
+        var user = new LoggedInUserDetails(1L, 7L, "user", "ada@example.com", "Ada", false, false, List.of(permission));
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(user, null, List.of(permission)));
+        service.submitPublic("job", 22L, request, new MockMultipartFile("resume", "resume.pdf", "application/pdf", new byte[] {1}));
+        verify(applications).saveAndFlush(argThat(application -> Long.valueOf(7).equals(application.getCandidateUserId())));
+    }
+
+    @Test
     void rejectsApplicationWhenEvaluationPlanHasNoVersion() {
         var stage = new JobRecruitmentPipelineRound();
         stage.setId(10L);

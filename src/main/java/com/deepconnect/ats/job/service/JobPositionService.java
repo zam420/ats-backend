@@ -55,6 +55,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
@@ -514,9 +515,12 @@ public class JobPositionService {
     public AtsPageRsp<JobPositionSummaryResForCandidate> findAllForCandidate(JobPositionSearchQuery query) {
         Page<JobPosition> page = jobPositionRepository.findAll(
             JobPositionSearchSpecification.forCandidate(query), query.toPageable());
+        Map<Long, LocalDateTime> appliedDates = candidateApplicationDates(
+            page.getContent().stream().map(JobPosition::getId).toList());
         return AtsPageRsp.of(page.map(position -> {
             JobPositionSummaryResForCandidate result = JobPositionSummaryResForCandidate.from(position);
             result.setCompanyLogoUrl(TenantLogoStorage.publicUrl(position.getTenant().getJobPostingLogoPath(), publicLogoBaseUrl));
+            result.setAppliedAt(appliedDates.get(position.getId()));
             return result;
         }));
     }
@@ -535,7 +539,22 @@ public class JobPositionService {
         JobPosition position = findOpenPositionForCandidate(publicId);
         JobPositionCandidateRes result = JobPositionCandidateRes.from(position);
         result.setCompanyLogoUrl(TenantLogoStorage.publicUrl(position.getTenant().getJobPostingLogoPath(), publicLogoBaseUrl));
+        result.setAppliedAt(candidateApplicationDates(List.of(position.getId())).get(position.getId()));
         return result;
+    }
+
+    private Map<Long, LocalDateTime> candidateApplicationDates(List<Long> positionIds) {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (positionIds.isEmpty() || authentication == null || !authentication.isAuthenticated()
+                || !(authentication.getPrincipal() instanceof LoggedInUserDetails user)
+                || user.isDeactivated() || user.isLocked() || !user.hasPermission("jpsc")) {
+            return Map.of();
+        }
+        Map<Long, LocalDateTime> dates = new HashMap<>();
+        for (var date : jobApplicationRepository.findApplicationDates(user.getUserId(), positionIds)) {
+            dates.put(date.getJobPositionId(), date.getAppliedAt());
+        }
+        return dates;
     }
 
     @Transactional(readOnly = true)

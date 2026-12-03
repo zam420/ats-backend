@@ -24,6 +24,8 @@ import com.deepconnect.ats.common.enums.JwtType;
 import com.deepconnect.ats.common.exception.CustomException;
 import com.deepconnect.ats.common.security.JwtManager;
 import com.deepconnect.ats.common.exception.UnauthorizedException;
+import com.deepconnect.ats.jobapplication.repo.JobApplicationRepository;
+import com.deepconnect.ats.tenant.enums.TenantType;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,6 +43,7 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final GoogleAuthService googleAuthService;
     private final RegisterCandidateService registerCandidateService;
+    private final JobApplicationRepository jobApplicationRepository;
 
     @Value("${jwt.refreshExpirationMs}")
     private long refreshExpirationMs;
@@ -100,6 +103,7 @@ public class AuthService {
 
         //loadUserByUsername in CustomUserDetailsService.java returns data of type UserDetails so authenticaion.getPrincipal is of type UserDetails 
         LoggedInUserDetails userDetails = (LoggedInUserDetails) authentication.getPrincipal();
+        claimGuestApplications(userDetails);
 
         String jwt = jwtManager.generateToken(JwtType.ENCRYPTED, userDetails);
         RefreshToken refreshToken = refreshTokenService.createRefreshToken(userDetails.getUserId(), userDetails.getEmail(), request.isRememberMe());
@@ -110,11 +114,16 @@ public class AuthService {
     public ResponseEntity<?> loginGoogle(LoginGoogleReq request){
         try {
             var payload = googleAuthService.verifyGoogleToken(request.getToken());
+            if (!Boolean.TRUE.equals(payload.getEmailVerified())) {
+                throw new UnauthorizedException(CustomExceptionType.AUTH_INVALID, "Google email is not verified");
+            }
             User user = registerCandidateService.registerOrLoginGoogle(payload.getEmail(), (String) payload.get("given_name"), (String) payload.get("family_name"));
             if (Boolean.TRUE.equals(user.getLocked())) {
                 throw new UnauthorizedException(CustomExceptionType.AUTH_ACCOUNT_LOCKED, user.getEmail());
             }
-            String jwt = jwtManager.generateToken(JwtType.ENCRYPTED, (LoggedInUserDetails)loggedInUserDetailsService.from(user));
+            LoggedInUserDetails userDetails = (LoggedInUserDetails) loggedInUserDetailsService.from(user);
+            claimGuestApplications(userDetails);
+            String jwt = jwtManager.generateToken(JwtType.ENCRYPTED, userDetails);
             RefreshToken refreshToken = refreshTokenService.createRefreshToken(user.getId(), user.getEmail());
             return withRefreshCookie(new LoginRes(user.getEmail(), jwt, refreshToken.getToken(), user.getDeactivated()), refreshToken);
         } catch (UnauthorizedException ex) {
@@ -125,6 +134,7 @@ public class AuthService {
         }
     }
 
+    @Transactional
     public ResponseEntity<?> refreshToken(String requestRefreshToken) {
         if (requestRefreshToken == null || requestRefreshToken.isBlank()) {
             throw new UnauthorizedException(CustomExceptionType.AUTH_INVALID_TOKEN, "Refresh token missing");
@@ -145,6 +155,7 @@ public class AuthService {
             //don't issue new tokens for deactivated accounts. drop the session
             throw new UnauthorizedException(CustomExceptionType.AUTH_ACCOUNT_NOT_ACTIVATED, userDetails.getEmail());
         }
+        claimGuestApplications(userDetails);
         String newToken = jwtManager.generateToken(JwtType.ENCRYPTED, userDetails);
         return withRefreshCookie(new LoginRes(userDetails.getEmail(), newToken, requestRefreshToken, userDetails.isDeactivated()), token);
     }
@@ -156,6 +167,13 @@ public class AuthService {
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, refreshCookie("", 0).toString())
                 .body("");
+    }
+
+    private void claimGuestApplications(LoggedInUserDetails user) {
+        if (!user.isDeactivated() && TenantType.PUBLIC.getValue().equals(user.getTenantId())
+                && user.hasPermission("jpsc")) {
+            jobApplicationRepository.claimGuestApplications(user.getUserId(), user.getEmail());
+        }
     }
 
 }

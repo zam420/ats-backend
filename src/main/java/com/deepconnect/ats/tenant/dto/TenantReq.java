@@ -17,9 +17,10 @@ public class TenantReq {
     @Length(max = 300, message = "{field.common.description}{validation.lengthMax}")
     private String description;
 
-    @Length(max = 50, message = "{field.tenant.jobBoardPath}{validation.lengthMax}")
+    @Length(min = 3, max = 50, message = "{field.tenant.jobBoardPath}{validation.length}")
     @NotBlank(message = "{field.tenant.jobBoardPath}{validation.notBlank}")
     @Pattern(regexp = "[a-z0-9-]+", message = "{field.tenant.jobBoardPath}{validation.jobBoardPath}")
+    @Pattern(regexp = "^(?!(?:account|activate|accept-invitation|api|applications|assets|cvmanagement|demo|demo1|demo2|forgot-password|interviews|job|jobs|layout|login|register|settings|talentpool|403|404|500)$).*$", message = "{field.tenant.jobBoardPath}{validation.reservedJobBoardPath}")
     private String jobBoardPath;
 
 }

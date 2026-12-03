@@ -19,6 +19,7 @@ public class JobPositionSummaryResForCandidate {
     private boolean companyHasLogo;
     private String companyLogoUrl;
     private LocalDateTime publishedAt;
+    private LocalDateTime appliedAt;
     private String shortDescription;
     private JobEmploymentType employmentType;
     private JobWorkArrangementType workArrangementType;
@@ -52,6 +53,7 @@ public class JobPositionSummaryResForCandidate {
         res.setCompanyHasLogo(entity.isCompanyHasLogo());
         res.setCompanyLogoUrl(entity.getCompanyLogoUrl());
         res.setPublishedAt(entity.getPublishedAt());
+        res.setAppliedAt(entity.getAppliedAt());
         res.setShortDescription(JobRichTextSanitizer.shortDescription(entity.getDescription(), maxWords));
         res.setEmploymentType(entity.getEmploymentType());
         res.setWorkArrangementType(entity.getWorkArrangementType());

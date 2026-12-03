@@ -187,6 +187,7 @@ C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\evaluation
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\evaluationplan\service\EvaluationPlanService.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\controller\JobPositionController.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\controller\JobsController.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\controller\PublicJobBoardController.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\dto\JobFiltersRes.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\dto\JobFiltersResForCandidate.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\dto\JobPositionCandidatePipelineRes.java
@@ -394,6 +395,7 @@ C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\rep
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\service\TenantAccessService.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\service\TenantLogoStorage.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\service\TenantService.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\user\controller\SelfProfileController.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\user\controller\UserController.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\user\dto\LockUserReq.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\user\dto\UnlockUserReq.java

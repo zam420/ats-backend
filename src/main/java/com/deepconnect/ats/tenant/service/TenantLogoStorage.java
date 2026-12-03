@@ -43,8 +43,8 @@ import java.util.regex.Pattern;
 public class TenantLogoStorage {
     public enum ImageType {
         JOB_POSTING(500 * 1024L, 64, 200, 64, 200, true),
-        HEADER(500 * 1024L, 60, 140, 20, 45, false),
-        BANNER(1536 * 1024L, 1400, 1500, 300, 350, false);
+        HEADER(500 * 1024L, 60, 150, 20, 45, false),
+        BANNER(1536 * 1024L, 1400, 1500, 300, 500, false);
 
         private final long maxBytes;
         private final int minWidth, maxWidth, minHeight, maxHeight;

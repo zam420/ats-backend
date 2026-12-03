@@ -86,8 +86,7 @@ public class JobApplication extends BaseEntity {
     @Length(max = 30, message = "{field.jobApplication.closedAtStageType}{validation.lengthMax}")
     private String closedAtStageType;
 
-    @Column(name = "candidate_user_id", nullable = false)
-    @NotNull(message = "{field.jobApplication.candidate}{validation.notBlank}")
+    @Column(name = "candidate_user_id")
     private Long candidateUserId;
 
     @Column(name = "first_name", nullable = false, length = 50)

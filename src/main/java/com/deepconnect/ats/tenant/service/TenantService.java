@@ -7,6 +7,7 @@ import com.deepconnect.ats.tenant.repo.TenantRepository;
 import com.deepconnect.ats.auth.service.AuthService;
 import com.deepconnect.ats.auth.dto.LoggedInUserDetails;
 import com.deepconnect.ats.common.exception.InternalServerException;
+import com.deepconnect.ats.common.utils.Validation;
 import com.deepconnect.ats.tenant.dto.TenantReq;
 import com.deepconnect.ats.tenant.dto.TenantRes;
 import com.deepconnect.ats.tenant.dto.TenantResBase;
@@ -16,6 +17,7 @@ import com.deepconnect.ats.tenant.dto.TenantDetailsRes;
 import com.deepconnect.ats.dto.AtsPageQuery;
 import com.deepconnect.ats.dto.AtsPageRsp;
 import com.deepconnect.ats.common.enums.CustomExceptionType;
+import com.deepconnect.ats.common.enums.ValidationFieldType;
 import com.deepconnect.ats.common.exception.CustomException;
 
 import org.springframework.transaction.annotation.Transactional;
@@ -38,12 +40,14 @@ public class TenantService {
     private final TenantLogoStorage logoStorage;
 
     private String save(Tenant plan, TenantReq req) {
+        String jobBoardPath = req.getJobBoardPath().trim();
+        Validation.validateLength(ValidationFieldType.JOB_BOARD_PATH, 3, 50, jobBoardPath.length());
         LoggedInUserDetails loggedInUser = AuthService.getLoggedInUser();
         plan.setModifiedByUserId(loggedInUser.getUserId());
         plan.setModifiedByUserPublicId(loggedInUser.getPublicId());
-        plan.setName(req.getName());
+        plan.setName(req.getName().trim());
         plan.setDescription(req.getDescription());
-        plan.setJobBoardPath(req.getJobBoardPath());
+        plan.setJobBoardPath(jobBoardPath);
         plan.setType(TenantType.CLIENT);
         return tenantRepository.save(plan).getPublicId();
     }
