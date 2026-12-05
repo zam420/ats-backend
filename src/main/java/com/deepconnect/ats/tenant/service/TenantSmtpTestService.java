@@ -2,6 +2,7 @@ package com.deepconnect.ats.tenant.service;
 
 import com.deepconnect.ats.auth.service.AuthService;
 import com.deepconnect.ats.tenant.dto.TenantSmtpReq;
+import com.deepconnect.ats.tenant.dto.TenantSmtpTestReq;
 import com.deepconnect.ats.tenant.model.Tenant;
 import com.deepconnect.ats.tenant.model.TenantSmtpAccount;
 import com.deepconnect.ats.tenant.repo.TenantRepository;
@@ -10,12 +11,16 @@ import jakarta.mail.AuthenticationFailedException;
 import jakarta.mail.SendFailedException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.InputStreamSource;
 import org.springframework.mail.MailAuthenticationException;
 import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Objects;
 import java.net.ConnectException;
@@ -30,12 +35,13 @@ public class TenantSmtpTestService {
     private final TenantRepository tenants;
     private final TenantAccessService access;
     private final TenantSmtpSecret secrets;
+    private final TenantLogoStorage logos;
 
     public record TestResult(boolean sent, String reason) {}
 
     @Transactional(readOnly = true)
     public TestResult testForNewTenant(TenantSmtpReq request) {
-        return test(request, null);
+        return test(request, null, null, null, null);
     }
 
     @Transactional(readOnly = true)
@@ -43,17 +49,57 @@ public class TenantSmtpTestService {
         Tenant tenant = tenants.findByDeactivatedFalseAndPublicId(tenantId)
                 .orElseThrow(() -> new IllegalArgumentException("Tenant not found"));
         access.assertWriteAccess(AuthService.getLoggedInUser(), tenant);
-        return test(request, tenant);
+        return test(request, tenant, null, null, null);
     }
 
     @Transactional(readOnly = true)
     public TestResult testForCurrentBrand(TenantSmtpReq request) {
         Tenant tenant = tenants.findByDeactivatedFalseAndId(AuthService.getLoggedInUser().getTenantId())
                 .orElseThrow(() -> new IllegalArgumentException("Tenant not found"));
-        return test(request, tenant);
+        return test(request, tenant, null, null, null);
     }
 
-    private TestResult test(TenantSmtpReq request, Tenant tenant) {
+    @Transactional(readOnly = true)
+    public TestResult testForTenant(String tenantId, TenantSmtpTestReq request, MultipartFile header, MultipartFile footer) {
+        Tenant tenant = tenants.findByDeactivatedFalseAndPublicId(tenantId)
+                .orElseThrow(() -> new IllegalArgumentException("Tenant not found"));
+        access.assertWriteAccess(AuthService.getLoggedInUser(), tenant);
+        return test(request.getAccount(), tenant, request, header, footer);
+    }
+
+    @Transactional(readOnly = true)
+    public TestResult testForCurrentBrand(TenantSmtpTestReq request, MultipartFile header, MultipartFile footer) {
+        Tenant tenant = tenants.findByDeactivatedFalseAndId(AuthService.getLoggedInUser().getTenantId())
+                .orElseThrow(() -> new IllegalArgumentException("Tenant not found"));
+        return test(request.getAccount(), tenant, request, header, footer);
+    }
+
+    private record InlineBanner(InputStreamSource source, String contentType) {}
+
+    private InlineBanner banner(boolean enabled, boolean removed, MultipartFile upload, String savedPath,
+            TenantLogoStorage.ImageType type) {
+        if (removed && upload != null) throw new IllegalArgumentException("Cannot upload and remove the same email banner");
+        if (!enabled) return null;
+        if (upload != null) {
+            var image = logos.validateImage(upload, type);
+            return new InlineBanner(new ByteArrayResource(image.data()), imageContentType(image.extension()));
+        }
+        if (removed || savedPath == null) throw new IllegalArgumentException("An enabled email banner needs an image");
+        return new InlineBanner(new FileSystemResource(logos.getPath(savedPath)),
+                imageContentType(savedPath.substring(savedPath.lastIndexOf('.') + 1)));
+    }
+
+    private String imageContentType(String extension) {
+        return switch (extension) {
+            case "png" -> "image/png";
+            case "jpg" -> "image/jpeg";
+            case "svg" -> "image/svg+xml";
+            default -> throw new IllegalArgumentException("Unsupported email banner format");
+        };
+    }
+
+    private TestResult test(TenantSmtpReq request, Tenant tenant, TenantSmtpTestReq banners,
+            MultipartFile headerUpload, MultipartFile footerUpload) {
         TenantSmtpAccount account = null;
         if (request.getId() != null) {
             if (tenant == null) throw new IllegalArgumentException("SMTP account does not belong to tenant");
@@ -71,6 +117,12 @@ public class TenantSmtpTestService {
             }
             password = secrets.decrypt(account.getPasswordEncrypted());
         }
+        InlineBanner header = banners == null ? null : banner(banners.isEmailHeaderBannerEnabled(),
+                banners.isRemoveEmailHeaderBanner(), headerUpload, tenant.getEmailHeaderBannerPath(),
+                TenantLogoStorage.ImageType.EMAIL_HEADER_BANNER);
+        InlineBanner footer = banners == null ? null : banner(banners.isEmailFooterBannerEnabled(),
+                banners.isRemoveEmailFooterBanner(), footerUpload, tenant.getEmailFooterBannerPath(),
+                TenantLogoStorage.ImageType.EMAIL_FOOTER_BANNER);
         JavaMailSenderImpl sender = createSender();
         sender.setHost(request.getHost().trim());
         sender.setPort(request.getPort());
@@ -92,11 +144,24 @@ public class TenantSmtpTestService {
         }
         try {
             var message = sender.createMimeMessage();
-            var helper = new MimeMessageHelper(message);
+            var helper = new MimeMessageHelper(message, header != null || footer != null, "UTF-8");
             helper.setFrom(request.getUsername().trim());
             helper.setTo(AuthService.getLoggedInUser().getEmail());
             helper.setSubject("SMTP test email");
-            helper.setText("This is a test of your configured email account.");
+            String text = "This is a test of your configured email account.";
+            if (header == null && footer == null) {
+                helper.setText(text);
+            } else {
+                String imageStyle = "max-width:600px;max-height:250px;width:auto;height:auto;";
+                String html = "<html><body>"
+                        + (header == null ? "" : "<img src=\"cid:email-header-banner\" style=\"" + imageStyle + "\" alt=\"Email header banner\"><br>")
+                        + "<p>" + text + "</p>"
+                        + (footer == null ? "" : "<img src=\"cid:email-footer-banner\" style=\"" + imageStyle + "\" alt=\"Email footer banner\">")
+                        + "</body></html>";
+                helper.setText(text, html);
+                if (header != null) helper.addInline("email-header-banner", header.source(), header.contentType());
+                if (footer != null) helper.addInline("email-footer-banner", footer.source(), footer.contentType());
+            }
             sender.send(message);
             return new TestResult(true, null);
         } catch (MailAuthenticationException ex) {

@@ -10,7 +10,6 @@ import com.deepconnect.ats.emailtemplates.dto.EmailTemplateFiltersRes;
 import com.deepconnect.ats.emailtemplates.dto.EmailTemplateReq;
 import com.deepconnect.ats.emailtemplates.dto.EmailTemplateRes;
 import com.deepconnect.ats.emailtemplates.service.EmailTemplateService;
-import com.deepconnect.ats.user.dto.UserSummaryRes;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -20,7 +19,6 @@ import com.deepconnect.ats.dto.AtsPageQuery;
 import com.deepconnect.ats.dto.AtsPageRsp;
 
 import java.util.Collections;
-import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -105,24 +103,5 @@ public class EmailTemplateController {
     public ApiResult<Map<String, String>> updateSystemTemplate(@RequestBody @Valid EmailTemplateReq req) {
         return ApiResult.success(Collections.singletonMap("id", emailTemplateService.updateSystemTemplate(req)));
     }
-
-    /**
-     * Get all interview plans for the current tenant as a list. 
-     * Used for selection dropdowns e.g. in job position forms
-     * @param query
-     * @return
-     */
-    // @PreAuthorize("hasAuthority('ipts')")
-    // @GetMapping("/list")
-    // public ApiResult<List<EvaluationPlanRes>> findAllAsList() {
-    //     return ApiResult.success(emailTemplateService.findAllAsList());
-    // }
-
-    // @PreAuthorize("hasAuthority('ipts')")
-    // @GetMapping("/listByJob")
-    // public ApiResult<List<EvaluationPlanRes>> listProcessTemplateByJob(@RequestParam(required = false) Long jobId) {
-    //     throw new UnsupportedOperationException("Listing process templates by job is not implemented yet.");
-    //     // return ApiResult.success(emailTemplateService.listProcessTemplates()); //TODO: bug in original code, not returning results by jobId param
-    // }
 
 }

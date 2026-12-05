@@ -38,7 +38,6 @@ import com.deepconnect.ats.job.dto.JobPositionDetailsRes;
 import com.deepconnect.ats.job.dto.JobPositionCandidateRes;
 import com.deepconnect.ats.candidate.dto.CandidateJobDescriptionRes;
 import com.deepconnect.ats.screeningquestionsform.enums.ScreeningQuestionType;
-import com.deepconnect.ats.screeningquestionsform.model.ScreeningQuestion;
 import com.deepconnect.ats.screeningquestionsform.service.ScreeningQuestionHelper;
 import com.deepconnect.ats.common.utils.HashMapUtils;
 import com.deepconnect.ats.common.utils.StringUtils;

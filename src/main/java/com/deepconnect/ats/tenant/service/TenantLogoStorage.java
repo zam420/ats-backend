@@ -72,30 +72,21 @@ public class TenantLogoStorage {
         this.directory = Path.of(root).toAbsolutePath().normalize().resolve("tenant-logos");
     }
 
+    public record ValidatedImage(byte[] data, String extension) {}
+
     public String store(MultipartFile file, String oldPath, ImageType type) {
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
             throw new IllegalStateException("Logo storage requires an active transaction");
         }
-        if (file.isEmpty() || file.getSize() > type.maxBytes) {
-            throw new IllegalArgumentException("Image exceeds the allowed size or is empty");
-        }
-        String original = file.getOriginalFilename();
-        String lower = original == null ? "" : original.toLowerCase(Locale.ROOT);
-        String extension = lower.endsWith(".png") ? "png" : lower.endsWith(".jpg") || lower.endsWith(".jpeg") ? "jpg"
-                : lower.endsWith(".svg") ? "svg" : "";
-        if (extension.isEmpty()) throw new IllegalArgumentException("Unsupported image format");
+        ValidatedImage image = validateImage(file, type);
         Path previous = oldPath == null ? null : resolve(oldPath);
         try {
-            byte[] data = file.getBytes();
-            if (data.length == 0 || data.length > type.maxBytes) throw new IllegalArgumentException("Image exceeds the allowed size or is empty");
-            if (extension.equals("svg")) data = validateSvg(data, type);
-            else validateRaster(data, extension, type);
             Files.createDirectories(directory);
-            String name = UUID.randomUUID() + "." + extension;
+            String name = UUID.randomUUID() + "." + image.extension();
             Path target = directory.resolve(name);
             Files.createFile(target);
             try {
-                Files.write(target, data, StandardOpenOption.TRUNCATE_EXISTING);
+                Files.write(target, image.data(), StandardOpenOption.TRUNCATE_EXISTING);
             } catch (IOException e) {
                 deleteQuietly(target);
                 throw e;
@@ -110,6 +101,26 @@ public class TenantLogoStorage {
             return name;
         } catch (IOException e) {
             throw new InternalServerException("Failed to store tenant logo: " + e.getMessage());
+        }
+    }
+
+    public ValidatedImage validateImage(MultipartFile file, ImageType type) {
+        if (file.isEmpty() || file.getSize() > type.maxBytes) {
+            throw new IllegalArgumentException("Image exceeds the allowed size or is empty");
+        }
+        String original = file.getOriginalFilename();
+        String lower = original == null ? "" : original.toLowerCase(Locale.ROOT);
+        String extension = lower.endsWith(".png") ? "png" : lower.endsWith(".jpg") || lower.endsWith(".jpeg") ? "jpg"
+                : lower.endsWith(".svg") ? "svg" : "";
+        if (extension.isEmpty()) throw new IllegalArgumentException("Unsupported image format");
+        try {
+            byte[] data = file.getBytes();
+            if (data.length == 0 || data.length > type.maxBytes) throw new IllegalArgumentException("Image exceeds the allowed size or is empty");
+            if (extension.equals("svg")) data = validateSvg(data, type);
+            else validateRaster(data, extension, type);
+            return new ValidatedImage(data, extension);
+        } catch (IOException e) {
+            throw new InternalServerException("Failed to read tenant logo: " + e.getMessage());
         }
     }
 

@@ -43,6 +43,7 @@ C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\con
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\controller\PublicTenantLogoControllerTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\controller\TenantControllerTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\controller\TenantFiltersControllerTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\controller\TenantSmtpTestControllerTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\service\CurrentBrandServiceTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\service\TenantLogoStorageTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\service\TenantServiceLogoTest.java

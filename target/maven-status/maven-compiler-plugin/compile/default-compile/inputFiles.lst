@@ -136,7 +136,6 @@ C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\common\uti
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\common\utils\TimeUtil.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\common\utils\Validation.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\controller\CandidateResumeController.java
-C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\controller\CommonController.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\controller\DataController.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\controller\EnumController.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\controller\EnumExtController.java
@@ -409,6 +408,7 @@ C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\dto
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\dto\TenantRes.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\dto\TenantResBase.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\dto\TenantSmtpReq.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\dto\TenantSmtpTestReq.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\enums\SmtpSecurityType.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\enums\SubscriptionTier.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\enums\TenantType.java
