@@ -35,6 +35,7 @@ public class TenantReq {
     @Pattern(regexp = "[a-z0-9-]+", message = "{field.tenant.jobBoardPath}{validation.jobBoardPath}")
     @Pattern(regexp = "^(?!(?:account|activate|accept-invitation|api|applications|assets|cvmanagement|demo|demo1|demo2|forgot-password|interviews|job|jobs|layout|login|register|settings|talentpool|403|404|500)$).*$", message = "{field.tenant.jobBoardPath}{validation.reservedJobBoardPath}")
     private String jobBoardPath;
+    private Boolean jobBoardEnabled;
 
     @Size(max = 5)
     private List<@Valid TenantSmtpReq> smtpAccounts;

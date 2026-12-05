@@ -30,6 +30,7 @@ class PublicJobBoardControllerTest {
         Tenant tenant = new Tenant();
         tenant.setId(42L);
         tenant.setPublicId("tenant-id");
+        tenant.setJobBoardEnabled(true);
         when(tenants.findByJobBoardPathAndDeactivatedFalseAndType("acme", TenantType.CLIENT))
                 .thenReturn(Optional.of(tenant));
     }
@@ -59,6 +60,20 @@ class PublicJobBoardControllerTest {
     }
 
     @Test
+    void disabledBoardRejectsAllPublicOperationsEvenWhenPathExists() {
+        Tenant tenant = new Tenant();
+        tenant.setJobBoardEnabled(false);
+        when(tenants.findByJobBoardPathAndDeactivatedFalseAndType("acme", TenantType.CLIENT))
+                .thenReturn(Optional.of(tenant));
+        assertThrows(ResponseStatusException.class, () -> controller.board("acme"));
+        assertThrows(ResponseStatusException.class, () -> controller.filters("acme"));
+        assertThrows(ResponseStatusException.class, () -> controller.jobs("acme", new JobPositionSearchQuery()));
+        assertThrows(ResponseStatusException.class, () -> controller.job("acme", "job"));
+        assertThrows(ResponseStatusException.class, () -> controller.apply("acme", "job", null, null));
+        verifyNoInteractions(jobs, positions);
+    }
+
+    @Test
     void detailIsNotCacheable() {
         board();
         JobPosition job = new JobPosition();
@@ -72,6 +87,7 @@ class PublicJobBoardControllerTest {
     void boardExposesSubscriptionAndFavicon() {
         Tenant tenant = new Tenant();
         tenant.setName("Acme");
+        tenant.setJobBoardEnabled(true);
         tenant.setSubscriptionTier(SubscriptionTier.PLUS);
         tenant.setFaviconPath("12345678-1234-1234-1234-123456789abc.ico");
         tenant.setMenubarLogoPath("12345678-1234-1234-1234-123456789def.svg");

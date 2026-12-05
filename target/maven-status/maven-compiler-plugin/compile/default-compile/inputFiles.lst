@@ -398,6 +398,7 @@ C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\service\re
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\service\TalentPoolService.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\service\TeamsMeetingScheduleService.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\controller\BrandController.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\controller\PublicBrandingController.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\controller\PublicTenantLogoController.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\controller\TenantController.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\tenant\controller\TenantFiltersController.java

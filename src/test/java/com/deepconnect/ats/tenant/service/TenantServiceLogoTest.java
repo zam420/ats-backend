@@ -76,6 +76,7 @@ class TenantServiceLogoTest {
         assertEquals("header.png", tenant.getHeaderLogoPath());
         assertEquals("banner.png", tenant.getBannerPath());
         assertEquals("example", tenant.getJobBoardPath());
+        assertTrue(tenant.isJobBoardEnabled());
         verify(repository).existsByJobBoardPathAndIdNot("example", 5L);
         verifyNoInteractions(logos);
     }
@@ -232,6 +233,43 @@ class TenantServiceLogoTest {
             assertEquals(Path.of("banner.png"), service.findImageByDeactivatedFalseAndPublicId("tenant", BANNER));
             assertEquals(Path.of("email-header.png"), service.findImageByDeactivatedFalseAndPublicId("tenant", EMAIL_HEADER_BANNER));
             assertEquals(Path.of("email-footer.png"), service.findImageByDeactivatedFalseAndPublicId("tenant", EMAIL_FOOTER_BANNER));
+        }
+    }
+
+    @Test
+    void brandPathPersistsIndependentlyOfBoardEnabledState() {
+        Tenant tenant = new Tenant();
+        tenant.setId(5L);
+        tenant.setPublicId("tenant");
+        tenant.setOwnerId(2L);
+        TenantReq req = new TenantReq();
+        req.setId("tenant");
+        req.setName("Example");
+        req.setJobBoardPath("brand");
+        req.setJobBoardEnabled(false);
+        when(repository.findByDeactivatedFalseAndPublicId("tenant")).thenReturn(Optional.of(tenant));
+        when(repository.save(any(Tenant.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
+            auth.when(AuthService::getLoggedInUser).thenReturn(user);
+            service.update(req);
+            assertEquals("brand", tenant.getJobBoardPath());
+            assertFalse(tenant.isJobBoardEnabled());
+            assertFalse(TenantDetailsRes.from(tenant).isJobBoardEnabled());
+            req.setJobBoardEnabled(true);
+            assertThrows(CustomException.class, () -> service.update(req));
+            req.setJobBoardPath(null);
+            assertThrows(CustomException.class, () -> service.update(req));
+            req.setJobBoardPath("brand");
+            tenant.setHeaderLogoPath("header.png");
+            tenant.setBannerPath("banner.png");
+            service.update(req);
+            assertTrue(tenant.isJobBoardEnabled());
+            req.setJobBoardEnabled(false);
+            req.setJobBoardPath("renamed");
+            service.update(req);
+            assertEquals("renamed", tenant.getJobBoardPath());
+            assertFalse(tenant.isJobBoardEnabled());
+            verify(repository).existsByJobBoardPathAndIdNot("renamed", 5L);
         }
     }
 

@@ -39,6 +39,7 @@ C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\screeningq
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\screeningquestiontemplate\service\ScreeningQuestionTemplateServiceTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\controller\BrandSetupSecurityTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\controller\CurrentLogoSecurityTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\controller\PublicBrandingControllerTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\controller\PublicTenantLogoControllerTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\controller\TenantControllerTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\controller\TenantFiltersControllerTest.java

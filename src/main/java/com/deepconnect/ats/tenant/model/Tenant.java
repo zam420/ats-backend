@@ -36,6 +36,10 @@ public class Tenant extends OperatableBaseEntity {
     @Length(max = 50, message = "{field.tenant.jobBoardPath}{validation.lengthMax}")
     private String jobBoardPath;
 
+    @Column(nullable = false, columnDefinition = "tinyint(1) default false")
+    @Builder.Default
+    private boolean jobBoardEnabled = false;
+
     @Column(length = 255)
     private String jobPostingLogoPath;
 

@@ -14,6 +14,7 @@ public class TenantDetailsRes {
     private String name;
     private String description;
     private String jobBoardPath;
+    private boolean jobBoardEnabled;
     private boolean hasLogo;
     private boolean hasHeaderLogo;
     private boolean hasBanner;
@@ -60,6 +61,7 @@ public class TenantDetailsRes {
         res.setName(entity.getName());
         res.setDescription(entity.getDescription());
         res.setJobBoardPath(entity.getJobBoardPath());
+        res.setJobBoardEnabled(entity.isJobBoardEnabled());
         res.setHasLogo(entity.getJobPostingLogoPath() != null);
         res.setHasHeaderLogo(entity.getHeaderLogoPath() != null);
         res.setHasBanner(entity.getBannerPath() != null);

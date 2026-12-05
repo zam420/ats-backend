@@ -19,6 +19,9 @@ import com.deepconnect.ats.tenant.repo.TenantRepository;
 import com.deepconnect.ats.tenant.service.TenantLogoStorage;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+
+import java.util.Set;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.CacheControl;
@@ -57,7 +60,8 @@ public class PublicJobBoardController {
     }
 
     private Tenant tenant(String path) {
-        return tenants.findByJobBoardPathAndDeactivatedFalseAndType(path, TenantType.CLIENT)
+        return tenants.findByJobBoardPathAndDeactivatedFalseAndTypeIn(path, Set.of(TenantType.CLIENT, TenantType.OWNER))
+                .filter(Tenant::isJobBoardEnabled)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 

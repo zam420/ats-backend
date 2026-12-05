@@ -55,6 +55,7 @@ public class TenantService {
         plan.setName(req.getName().trim());
         plan.setDescription(req.getDescription());
         plan.setJobBoardPath(jobBoardPath);
+        plan.setJobBoardEnabled(jobBoardEnabled(req));
         saveSmtpAccounts(req, plan);
         return tenantRepository.save(plan).getPublicId();
     }
@@ -246,11 +247,16 @@ public class TenantService {
     }
 
     private void validateBoardImages(TenantReq req, Tenant tenant, MultipartFile headerLogo, MultipartFile banner) {
-        if (req.getJobBoardPath() != null
-                && ((headerLogo == null && tenant.getHeaderLogoPath() == null)
+        if (jobBoardEnabled(req)
+                && (req.getJobBoardPath() == null || req.getJobBoardPath().isBlank()
+                || (headerLogo == null && tenant.getHeaderLogoPath() == null)
                 || (banner == null && tenant.getBannerPath() == null))) {
             throw new CustomException(CustomExceptionType.INVALID_JOB_BOARD_SETUP);
         }
+    }
+
+    private boolean jobBoardEnabled(TenantReq req) {
+        return req.getJobBoardEnabled() != null ? req.getJobBoardEnabled() : req.getJobBoardPath() != null;
     }
 
     private void validateSmtp(TenantReq req, Tenant tenant) {
@@ -351,7 +357,7 @@ public class TenantService {
     @Transactional(readOnly = true)
     public String findCurrentJobBoardPath() {
         Tenant tenant = getCurrentTenant();
-        return tenant.getType() == TenantType.CLIENT ? tenant.getJobBoardPath() : null;
+        return tenant.getType() == TenantType.CLIENT && tenant.isJobBoardEnabled() ? tenant.getJobBoardPath() : null;
     }
 
     public record SidebarBranding(SubscriptionTier subscriptionTier, String headerLogoUrl, String faviconUrl) {}

@@ -33,6 +33,28 @@ class CurrentBrandServiceTest {
             List.of(new SimpleGrantedAuthority("clncure")));
 
     @Test
+    void currentBrandSavesPathWithoutEnablingBoard() {
+        Tenant own = new Tenant();
+        own.setId(1L);
+        own.setPublicId("own");
+        own.setOwnerId(2L);
+        when(repository.findByDeactivatedFalseAndId(1L)).thenReturn(Optional.of(own));
+        when(repository.save(any(Tenant.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        TenantReq req = new TenantReq();
+        req.setId("own");
+        req.setName("Example");
+        req.setJobBoardPath("brand");
+        req.setJobBoardEnabled(false);
+        try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
+            auth.when(AuthService::getLoggedInUser).thenReturn(user);
+            service.updateCurrentBrand(req, null, null, null, null, null);
+            assertEquals("brand", service.findCurrentBrand().getJobBoardPath());
+            assertFalse(service.findCurrentBrand().isJobBoardEnabled());
+            assertNull(service.findCurrentJobBoardPath());
+        }
+    }
+
+    @Test
     void emailBannersAreIndependentAndRetainedWhenDisabled() {
         Tenant own = new Tenant();
         own.setId(1L);
@@ -219,10 +241,14 @@ class CurrentBrandServiceTest {
         Tenant own = new Tenant();
         own.setType(TenantType.CLIENT);
         own.setJobBoardPath("own-board");
+        own.setJobBoardEnabled(true);
         when(repository.findByDeactivatedFalseAndId(1L)).thenReturn(Optional.of(own));
         try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
             auth.when(AuthService::getLoggedInUser).thenReturn(user);
             assertEquals("own-board", service.findCurrentJobBoardPath());
+            own.setJobBoardEnabled(false);
+            assertNull(service.findCurrentJobBoardPath());
+            own.setJobBoardEnabled(true);
             own.setJobBoardPath(null);
             assertNull(service.findCurrentJobBoardPath());
             own.setJobBoardPath("not-a-client");
