@@ -3,6 +3,7 @@ package com.deepconnect.ats.tenant.service;
 import com.deepconnect.ats.auth.service.AuthService;
 import com.deepconnect.ats.tenant.dto.TenantSmtpReq;
 import com.deepconnect.ats.tenant.dto.TenantSmtpTestReq;
+import com.deepconnect.ats.tenant.enums.SmtpSecurityType;
 import com.deepconnect.ats.tenant.model.Tenant;
 import com.deepconnect.ats.tenant.model.TenantSmtpAccount;
 import com.deepconnect.ats.tenant.repo.TenantRepository;
@@ -11,11 +12,13 @@ import jakarta.mail.AuthenticationFailedException;
 import jakarta.mail.SendFailedException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.InputStreamSource;
 import org.springframework.mail.MailAuthenticationException;
 import org.springframework.mail.MailException;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
@@ -36,6 +39,10 @@ public class TenantSmtpTestService {
     private final TenantAccessService access;
     private final TenantSmtpSecret secrets;
     private final TenantLogoStorage logos;
+    private final JavaMailSender systemSender;
+
+    @Value("${spring.mail.username:}")
+    private String systemDefaultEmail;
 
     public record TestResult(boolean sent, String reason) {}
 
@@ -98,6 +105,30 @@ public class TenantSmtpTestService {
         };
     }
 
+    public TestResult testEmailTemplate(Tenant tenant, String from, String subject, String html) {
+        String candidate = from.trim();
+        String address;
+        JavaMailSender sender;
+        if (!systemDefaultEmail.isBlank() && candidate.equalsIgnoreCase(systemDefaultEmail)) {
+            sender = systemSender;
+            address = systemDefaultEmail;
+        } else {
+            TenantSmtpAccount account = tenant.getSmtpAccounts().stream()
+                    .filter(item -> item.getUsername().equalsIgnoreCase(candidate))
+                    .findFirst().orElseThrow(() -> new IllegalArgumentException("From email address is not configured for this tenant"));
+            address = account.getUsername();
+            var tenantSender = createSender();
+            configureSender(tenantSender, account.getHost(), account.getPort(), address,
+                    secrets.decrypt(account.getPasswordEncrypted()), account.getSecurity());
+            sender = tenantSender;
+        }
+        InlineBanner header = banner(tenant.isEmailHeaderBannerEnabled(), false, null,
+                tenant.getEmailHeaderBannerPath(), TenantLogoStorage.ImageType.EMAIL_HEADER_BANNER);
+        InlineBanner footer = banner(tenant.isEmailFooterBannerEnabled(), false, null,
+                tenant.getEmailFooterBannerPath(), TenantLogoStorage.ImageType.EMAIL_FOOTER_BANNER);
+        return send(sender, address, subject, null, html, header, footer);
+    }
+
     private TestResult test(TenantSmtpReq request, Tenant tenant, TenantSmtpTestReq banners,
             MultipartFile headerUpload, MultipartFile footerUpload) {
         TenantSmtpAccount account = null;
@@ -124,9 +155,16 @@ public class TenantSmtpTestService {
                 banners.isRemoveEmailFooterBanner(), footerUpload, tenant.getEmailFooterBannerPath(),
                 TenantLogoStorage.ImageType.EMAIL_FOOTER_BANNER);
         JavaMailSenderImpl sender = createSender();
-        sender.setHost(request.getHost().trim());
-        sender.setPort(request.getPort());
-        sender.setUsername(request.getUsername().trim());
+        configureSender(sender, request.getHost(), request.getPort(), request.getUsername(), password, request.getSecurity());
+        return send(sender, request.getUsername().trim(), "SMTP test email",
+                "This is a test of your configured email account.", null, header, footer);
+    }
+
+    private void configureSender(JavaMailSenderImpl sender, String host, int port, String username, String password,
+            SmtpSecurityType security) {
+        sender.setHost(host.trim());
+        sender.setPort(port);
+        sender.setUsername(username.trim());
         sender.setPassword(password);
         var properties = sender.getJavaMailProperties();
         properties.put("mail.smtp.auth", "true");
@@ -134,7 +172,7 @@ public class TenantSmtpTestService {
         properties.put("mail.smtp.timeout", "10000");
         properties.put("mail.smtp.writetimeout", "10000");
         properties.put("mail.smtp.ssl.checkserveridentity", "true");
-        switch (request.getSecurity()) {
+        switch (security) {
             case STARTTLS -> {
                 properties.put("mail.smtp.starttls.enable", "true");
                 properties.put("mail.smtp.starttls.required", "true");
@@ -142,23 +180,27 @@ public class TenantSmtpTestService {
             case TLS -> properties.put("mail.smtp.ssl.enable", "true");
             case NONE -> { }
         }
+    }
+
+    private TestResult send(JavaMailSender sender, String from, String subject, String text, String html,
+            InlineBanner header, InlineBanner footer) {
         try {
             var message = sender.createMimeMessage();
             var helper = new MimeMessageHelper(message, header != null || footer != null, "UTF-8");
-            helper.setFrom(request.getUsername().trim());
+            helper.setFrom(from);
             helper.setTo(AuthService.getLoggedInUser().getEmail());
-            helper.setSubject("SMTP test email");
-            String text = "This is a test of your configured email account.";
-            if (header == null && footer == null) {
+            helper.setSubject(subject);
+            if (header == null && footer == null && html == null) {
                 helper.setText(text);
             } else {
                 String imageStyle = "max-width:600px;max-height:250px;width:auto;height:auto;";
-                String html = "<html><body>"
+                String body = (html == null ? "<html><body>" : "")
                         + (header == null ? "" : "<img src=\"cid:email-header-banner\" style=\"" + imageStyle + "\" alt=\"Email header banner\"><br>")
-                        + "<p>" + text + "</p>"
+                        + (html == null ? "<p>" + text + "</p>" : html)
                         + (footer == null ? "" : "<img src=\"cid:email-footer-banner\" style=\"" + imageStyle + "\" alt=\"Email footer banner\">")
-                        + "</body></html>";
-                helper.setText(text, html);
+                        + (html == null ? "</body></html>" : "");
+                if (html == null) helper.setText(text, body);
+                else helper.setText(body, true);
                 if (header != null) helper.addInline("email-header-banner", header.source(), header.contentType());
                 if (footer != null) helper.addInline("email-footer-banner", footer.source(), footer.contentType());
             }

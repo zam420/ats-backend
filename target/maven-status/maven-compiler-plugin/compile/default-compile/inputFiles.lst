@@ -171,6 +171,7 @@ C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\emailtempl
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\emailtemplates\dto\EmailTemplateRes.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\emailtemplates\dto\EmailTemplateResBase.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\emailtemplates\dto\EmailTemplateResMin.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\emailtemplates\dto\EmailTemplateTestReq.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\emailtemplates\enums\EmailTemplatePlaceholderType.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\emailtemplates\enums\EmailTemplateType.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\emailtemplates\model\EmailTemplate.java
@@ -180,6 +181,7 @@ C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\emailtempl
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\emailtemplates\service\EmailTemplateAccessService.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\emailtemplates\service\EmailTemplateService.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\emailtemplates\service\EmailTemplateServiceOld.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\emailtemplates\service\EmailTemplateTestService.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\evaluationplan\controller\EvaluationPlanController.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\evaluationplan\dto\EvaluationPlanDetailsRes.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\evaluationplan\dto\EvaluationPlanReq.java

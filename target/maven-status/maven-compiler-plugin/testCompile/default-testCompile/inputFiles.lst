@@ -7,8 +7,10 @@ C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\candidatep
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\candidatepipeline\CandidateEvaluationWorkflowTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\candidatepipeline\MyInterviewSecurityTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\candidatepipeline\MyInterviewServiceTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\emailtemplates\controller\EmailTemplateTestControllerTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\emailtemplates\service\EmailTemplateDefaultConcurrencyTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\emailtemplates\service\EmailTemplateListVisibilityTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\emailtemplates\service\EmailTemplateTestServiceTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\emailtemplates\service\EmailTemplateTypeTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\evaluationplan\service\EvaluationPlanFiltersTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\evaluationplan\service\SystemTemplateAccessTest.java

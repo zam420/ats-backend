@@ -8,8 +8,11 @@ import jakarta.validation.constraints.NotBlank;
 import com.deepconnect.ats.emailtemplates.dto.EmailTemplateDetailsRes;
 import com.deepconnect.ats.emailtemplates.dto.EmailTemplateFiltersRes;
 import com.deepconnect.ats.emailtemplates.dto.EmailTemplateReq;
+import com.deepconnect.ats.emailtemplates.dto.EmailTemplateTestReq;
 import com.deepconnect.ats.emailtemplates.dto.EmailTemplateRes;
 import com.deepconnect.ats.emailtemplates.service.EmailTemplateService;
+import com.deepconnect.ats.emailtemplates.service.EmailTemplateTestService;
+import com.deepconnect.ats.tenant.service.TenantSmtpTestService;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -28,6 +31,14 @@ import java.util.Map;
 public class EmailTemplateController {
 
     private final EmailTemplateService emailTemplateService;
+    private final EmailTemplateTestService emailTemplateTestService;
+
+    @PreAuthorize("hasAnyAuthority('ete', 'etsa')")
+    @PostMapping("/{id}/test")
+    public ApiResult<TenantSmtpTestService.TestResult> test(
+            @PathVariable @NotBlank String id, @RequestBody @Valid EmailTemplateTestReq req) {
+        return ApiResult.success(emailTemplateTestService.test(id, req));
+    }
 
     @PreAuthorize("hasAuthority('etc')")
     @PostMapping("/create")

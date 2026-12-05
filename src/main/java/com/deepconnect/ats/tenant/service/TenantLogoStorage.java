@@ -46,8 +46,8 @@ public class TenantLogoStorage {
         HEADER(500 * 1024L, 60, 150, 20, 45, false),
         MENUBAR(500 * 1024L, 60, 150, 20, 45, false),
         BANNER(2 * 1024 * 1024L, 1400, 1500, 300, 500, false),
-        EMAIL_HEADER_BANNER(500 * 1024L, 400, 600, 120, 250, false),
-        EMAIL_FOOTER_BANNER(500 * 1024L, 400, 600, 120, 250, false),
+        EMAIL_HEADER_BANNER(500 * 1024L, 150, 600, 50, 250, false),
+        EMAIL_FOOTER_BANNER(500 * 1024L, 150, 600, 50, 250, false),
         FAVICON(256 * 1024L, 1, 100, 1, 100, true),
         LOGIN_SIDEBAR(2 * 1024 * 1024L, 700, 800, 800, 900, false);
 

@@ -21,8 +21,10 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.springframework.mail.MailAuthenticationException;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.awt.image.BufferedImage;
 import java.nio.charset.StandardCharsets;
@@ -43,13 +45,15 @@ class TenantSmtpTestServiceTest {
     @TempDir Path root;
     private TenantSmtpTestService service;
     private final JavaMailSenderImpl sender = mock(JavaMailSenderImpl.class);
+    private final JavaMailSender systemSender = mock(JavaMailSender.class);
     private final LoggedInUserDetails user = new LoggedInUserDetails(
             1L, 2L, "user-id", "recipient@example.test", "user", false, false, List.of());
 
     @BeforeEach
     void setUp() {
         service = spy(new TenantSmtpTestService(repository, new TenantAccessService(), secrets,
-                new TenantLogoStorage(root.toString())));
+                new TenantLogoStorage(root.toString()), systemSender));
+        ReflectionTestUtils.setField(service, "systemDefaultEmail", "system@example.test");
     }
 
     private TenantSmtpReq request() {
@@ -239,6 +243,76 @@ class TenantSmtpTestServiceTest {
         assertTrue(inline.isMimeType("image/svg+xml"));
         assertArrayEquals(image, inline.getInputStream().readAllBytes());
         assertFalse(Files.exists(root.resolve("tenant-logos")));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"false,false", "true,false", "false,true", "true,true"})
+    void templateTestUsesTenantSmtpAndSavedEnabledBannersAroundUnchangedHtml(boolean headerEnabled, boolean footerEnabled) throws Exception {
+        Tenant tenant = new Tenant();
+        var account = new TenantSmtpAccount();
+        account.setHost("smtp.example.test");
+        account.setPort(465);
+        account.setUsername("sender@example.test");
+        account.setPasswordEncrypted("encrypted");
+        account.setSecurity(SmtpSecurityType.TLS);
+        tenant.getSmtpAccounts().add(account);
+        Path directory = Files.createDirectories(root.resolve("tenant-logos"));
+        String header = "12345678-1234-1234-1234-123456789abc.png";
+        String footer = "12345678-1234-1234-1234-123456789def.jpg";
+        Files.write(directory.resolve(header), new byte[] {1, 2, 3});
+        Files.write(directory.resolve(footer), new byte[] {4, 5, 6});
+        tenant.setEmailHeaderBannerEnabled(headerEnabled);
+        tenant.setEmailFooterBannerEnabled(footerEnabled);
+        tenant.setEmailHeaderBannerPath(header);
+        tenant.setEmailFooterBannerPath(footer);
+        when(secrets.decrypt("encrypted")).thenReturn("password");
+        doReturn(sender).when(service).createSender();
+        when(sender.getJavaMailProperties()).thenReturn(new Properties());
+        when(sender.createMimeMessage()).thenAnswer(invocation -> new MimeMessage(Session.getInstance(new Properties())));
+        String html = "<h1>Draft</h1><p>Hello {{CANDIDATE_NAME}} &amp; welcome.</p>";
+        try (MockedStatic<AuthService> auth = mockStatic(AuthService.class)) {
+            auth.when(AuthService::getLoggedInUser).thenReturn(user);
+            assertTrue(service.testEmailTemplate(tenant, "SENDER@example.test", "Draft subject", html).sent());
+        }
+        verify(sender).setPassword("password");
+        verify(sender).setHost("smtp.example.test");
+        ArgumentCaptor<MimeMessage> message = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(sender).send(message.capture());
+        message.getValue().saveChanges();
+        assertEquals("Draft subject", message.getValue().getSubject());
+        assertEquals("sender@example.test", message.getValue().getFrom()[0].toString());
+        assertEquals("recipient@example.test", message.getValue().getAllRecipients()[0].toString());
+        assertEquals(1, message.getValue().getAllRecipients().length);
+        List<Part> parts = new ArrayList<>();
+        collectParts(message.getValue(), parts);
+        String result = (String) parts.stream().filter(p -> isMimeType(p, "text/html")).findFirst().orElseThrow().getContent();
+        assertTrue(result.contains(html));
+        if (headerEnabled) assertTrue(result.indexOf("cid:email-header-banner") < result.indexOf(html));
+        else assertFalse(result.contains("cid:email-header-banner"));
+        if (footerEnabled) assertTrue(result.indexOf("cid:email-footer-banner") > result.indexOf(html));
+        else assertFalse(result.contains("cid:email-footer-banner"));
+        if (headerEnabled || footerEnabled) assertTrue(result.contains("max-width:600px;max-height:250px"));
+        assertEquals(headerEnabled, parts.stream().anyMatch(p -> hasContentId(p, "<email-header-banner>")));
+        assertEquals(footerEnabled, parts.stream().anyMatch(p -> hasContentId(p, "<email-footer-banner>")));
+    }
+
+    @Test
+    void templateTestUsesSystemSenderAndRejectsUnconfiguredSenders() throws Exception {
+        Tenant tenant = new Tenant();
+        tenant.setEmailHeaderBannerPath("12345678-1234-1234-1234-123456789abc.png");
+        when(systemSender.createMimeMessage()).thenAnswer(invocation -> new MimeMessage(Session.getInstance(new Properties())));
+        String html = "<p>Body {{BRAND_NAME}}</p>";
+        try (MockedStatic<AuthService> auth = mockStatic(AuthService.class)) {
+            auth.when(AuthService::getLoggedInUser).thenReturn(user);
+            assertTrue(service.testEmailTemplate(tenant, "system@example.test", "Subject", html).sent());
+            assertThrows(IllegalArgumentException.class,
+                    () -> service.testEmailTemplate(tenant, "other@example.test", "Subject", html));
+        }
+        ArgumentCaptor<MimeMessage> message = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(systemSender).send(message.capture());
+        message.getValue().saveChanges();
+        assertEquals(html, message.getValue().getContent());
+        verifyNoInteractions(secrets);
     }
 
     private static void collectParts(Part part, List<Part> parts) throws Exception {
