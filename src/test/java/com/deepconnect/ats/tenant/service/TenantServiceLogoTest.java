@@ -214,16 +214,24 @@ class TenantServiceLogoTest {
         tenant.setOwnerId(3L);
         tenant.setHeaderLogoPath("header.png");
         tenant.setBannerPath("banner.png");
+        tenant.setEmailHeaderBannerPath("email-header.png");
+        tenant.setEmailFooterBannerPath("email-footer.png");
         when(repository.findByDeactivatedFalseAndPublicIdAndType("tenant", TenantType.CLIENT)).thenReturn(Optional.of(tenant));
         try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
             auth.when(AuthService::getLoggedInUser).thenReturn(user);
             assertThrows(InternalServerException.class, () -> service.findImageByDeactivatedFalseAndPublicId("tenant", HEADER));
             assertThrows(InternalServerException.class, () -> service.findImageByDeactivatedFalseAndPublicId("tenant", BANNER));
+            assertThrows(InternalServerException.class, () -> service.findImageByDeactivatedFalseAndPublicId("tenant", EMAIL_HEADER_BANNER));
+            assertThrows(InternalServerException.class, () -> service.findImageByDeactivatedFalseAndPublicId("tenant", EMAIL_FOOTER_BANNER));
             tenant.setOwnerId(2L);
             when(logos.getPath("header.png")).thenReturn(Path.of("header.png"));
             when(logos.getPath("banner.png")).thenReturn(Path.of("banner.png"));
+            when(logos.getPath("email-header.png")).thenReturn(Path.of("email-header.png"));
+            when(logos.getPath("email-footer.png")).thenReturn(Path.of("email-footer.png"));
             assertEquals(Path.of("header.png"), service.findImageByDeactivatedFalseAndPublicId("tenant", HEADER));
             assertEquals(Path.of("banner.png"), service.findImageByDeactivatedFalseAndPublicId("tenant", BANNER));
+            assertEquals(Path.of("email-header.png"), service.findImageByDeactivatedFalseAndPublicId("tenant", EMAIL_HEADER_BANNER));
+            assertEquals(Path.of("email-footer.png"), service.findImageByDeactivatedFalseAndPublicId("tenant", EMAIL_FOOTER_BANNER));
         }
     }
 

@@ -45,6 +45,20 @@ public class Tenant extends OperatableBaseEntity {
     @Column(length = 255)
     private String bannerPath;
 
+    @Column(length = 255)
+    private String emailHeaderBannerPath;
+
+    @Column(nullable = false, columnDefinition = "tinyint(1) default false")
+    @Builder.Default
+    private boolean emailHeaderBannerEnabled = false;
+
+    @Column(length = 255)
+    private String emailFooterBannerPath;
+
+    @Column(nullable = false, columnDefinition = "tinyint(1) default false")
+    @Builder.Default
+    private boolean emailFooterBannerEnabled = false;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
     @Builder.Default

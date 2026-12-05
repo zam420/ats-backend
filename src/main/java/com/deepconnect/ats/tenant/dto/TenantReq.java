@@ -19,6 +19,10 @@ public class TenantReq {
     private boolean removeFavicon;
     private boolean removeMenubarLogo;
     private boolean removeLoginSidebar;
+    private Boolean emailHeaderBannerEnabled;
+    private Boolean emailFooterBannerEnabled;
+    private boolean removeEmailHeaderBanner;
+    private boolean removeEmailFooterBanner;
 
     @Length(max = 100, message = "{field.common.name}{validation.lengthMax}")
     @NotBlank(message = "{field.common.name}{validation.notBlank}")

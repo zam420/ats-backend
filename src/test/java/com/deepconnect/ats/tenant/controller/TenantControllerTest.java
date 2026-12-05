@@ -82,24 +82,24 @@ class TenantControllerTest {
 
     @Test
     void multipartUpdateWithoutLogoPreservesExistingLogo() throws Exception {
-        when(service.update(any(TenantReq.class), isNull(), isNull(), isNull(), isNull(), isNull(), isNull())).thenReturn("tenant-id");
+        when(service.update(any(TenantReq.class), isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), isNull())).thenReturn("tenant-id");
         MockMultipartFile tenant = new MockMultipartFile("tenant", "blob", "application/json",
                 "{\"id\":\"tenant-id\",\"name\":\"Example\",\"job_board_path\":\"example\"}".getBytes(StandardCharsets.UTF_8));
         mvc.perform(multipart("/api/tenant/update").file(tenant))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.id", is("tenant-id")));
-        verify(service).update(argThat(req -> req.getId().equals("tenant-id")), isNull(), isNull(), isNull(), isNull(), isNull(), isNull());
+        verify(service).update(argThat(req -> req.getId().equals("tenant-id")), isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), isNull());
     }
 
     @Test
     void multipartUpdateMapsAdvancedImageRemovalFlags() throws Exception {
-        when(service.update(any(TenantReq.class), isNull(), isNull(), isNull(), isNull(), isNull(), isNull())).thenReturn("tenant-id");
+        when(service.update(any(TenantReq.class), isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), isNull())).thenReturn("tenant-id");
         MockMultipartFile tenant = new MockMultipartFile("tenant", "blob", "application/json",
                 "{\"id\":\"tenant-id\",\"name\":\"Example\",\"customize_sidebar\":false,\"remove_favicon\":true,\"remove_menubar_logo\":true,\"remove_login_sidebar\":true}".getBytes(StandardCharsets.UTF_8));
         mvc.perform(multipart("/api/tenant/update").file(tenant)).andExpect(status().isOk());
         verify(service).update(argThat(req -> Boolean.FALSE.equals(req.getCustomizeSidebar()) && req.isRemoveFavicon()
                         && req.isRemoveMenubarLogo() && req.isRemoveLoginSidebar()),
-                isNull(), isNull(), isNull(), isNull(), isNull(), isNull());
+                isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), isNull());
     }
 
     @Test
@@ -108,11 +108,24 @@ class TenantControllerTest {
                 "{\"id\":\"tenant-id\",\"name\":\"Example\"}".getBytes(StandardCharsets.UTF_8));
         MockMultipartFile logo = new MockMultipartFile("menubarLogo", "logo.svg", "image/svg+xml",
                 "<svg/>".getBytes(StandardCharsets.UTF_8));
-        when(service.update(any(TenantReq.class), isNull(), isNull(), isNull(), isNull(), isNull(), any()))
+        when(service.update(any(TenantReq.class), isNull(), isNull(), isNull(), isNull(), isNull(), any(), isNull(), isNull()))
                 .thenReturn("tenant-id");
         mvc.perform(multipart("/api/tenant/update").file(tenant).file(logo))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.result.id").value("tenant-id"));
-        verify(service).update(any(TenantReq.class), isNull(), isNull(), isNull(), isNull(), isNull(), eq(logo));
+        verify(service).update(any(TenantReq.class), isNull(), isNull(), isNull(), isNull(), isNull(), eq(logo), isNull(), isNull());
+    }
+
+    @Test
+    void multipartUpdateMapsEmailBanners() throws Exception {
+        MockMultipartFile tenant = new MockMultipartFile("tenant", "blob", "application/json",
+                "{\"id\":\"tenant-id\",\"name\":\"Example\",\"email_header_banner_enabled\":true,\"email_footer_banner_enabled\":true}".getBytes(StandardCharsets.UTF_8));
+        MockMultipartFile header = new MockMultipartFile("emailHeaderBanner", "header.svg", "image/svg+xml", "<svg/>".getBytes(StandardCharsets.UTF_8));
+        MockMultipartFile footer = new MockMultipartFile("emailFooterBanner", "footer.svg", "image/svg+xml", "<svg/>".getBytes(StandardCharsets.UTF_8));
+        when(service.update(any(TenantReq.class), isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), eq(header), eq(footer))).thenReturn("tenant-id");
+        mvc.perform(multipart("/api/tenant/update").file(tenant).file(header).file(footer))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.result.id").value("tenant-id"));
+        verify(service).update(argThat(req -> Boolean.TRUE.equals(req.getEmailHeaderBannerEnabled())
+                && Boolean.TRUE.equals(req.getEmailFooterBannerEnabled())), isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), eq(header), eq(footer));
     }
 
     @Test
@@ -120,7 +133,7 @@ class TenantControllerTest {
         when(service.create(any(TenantReq.class))).thenReturn("tenant-id");
         when(service.update(any(TenantReq.class))).thenReturn("tenant-id");
         when(service.create(any(TenantReq.class), isNull(), isNull(), isNull(), isNull(), isNull(), isNull())).thenReturn("tenant-id");
-        when(service.update(any(TenantReq.class), isNull(), isNull(), isNull(), isNull(), isNull(), isNull())).thenReturn("tenant-id");
+        when(service.update(any(TenantReq.class), isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), isNull())).thenReturn("tenant-id");
         for (String value : new String[] { "a-1", "a".repeat(50) }) {
             String json = "{\"id\":\"tenant-id\",\"name\":\"Example\",\"job_board_path\":\"" + value + "\"}";
             MockMultipartFile tenant = new MockMultipartFile("tenant", "blob", "application/json", json.getBytes(StandardCharsets.UTF_8));

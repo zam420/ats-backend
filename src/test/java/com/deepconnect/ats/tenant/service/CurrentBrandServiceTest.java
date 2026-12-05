@@ -33,6 +33,53 @@ class CurrentBrandServiceTest {
             List.of(new SimpleGrantedAuthority("clncure")));
 
     @Test
+    void emailBannersAreIndependentAndRetainedWhenDisabled() {
+        Tenant own = new Tenant();
+        own.setId(1L);
+        own.setPublicId("own");
+        own.setOwnerId(2L);
+        assertFalse(own.isEmailHeaderBannerEnabled());
+        assertFalse(own.isEmailFooterBannerEnabled());
+        when(repository.findByDeactivatedFalseAndId(1L)).thenReturn(Optional.of(own));
+        when(repository.findByDeactivatedFalseAndPublicId("own")).thenReturn(Optional.of(own));
+        when(repository.save(any(Tenant.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        var header = new org.springframework.mock.web.MockMultipartFile("emailHeaderBanner", "header.png", "image/png", new byte[] {1});
+        var footer = new org.springframework.mock.web.MockMultipartFile("emailFooterBanner", "footer.png", "image/png", new byte[] {2});
+        var replacement = new org.springframework.mock.web.MockMultipartFile("emailFooterBanner", "replacement.png", "image/png", new byte[] {3});
+        when(logos.store(eq(header), isNull(), eq(EMAIL_HEADER_BANNER))).thenReturn("header.png");
+        when(logos.store(eq(footer), isNull(), eq(EMAIL_FOOTER_BANNER))).thenReturn("footer.png");
+        when(logos.store(eq(replacement), eq("footer.png"), eq(EMAIL_FOOTER_BANNER))).thenReturn("replacement.png");
+        TenantReq req = new TenantReq();
+        req.setId("own");
+        req.setName("Example");
+        req.setEmailHeaderBannerEnabled(true);
+        req.setEmailFooterBannerEnabled(true);
+        try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
+            auth.when(AuthService::getLoggedInUser).thenReturn(user);
+            service.updateCurrentBrand(req, null, null, null, null, null, null, header, footer);
+            assertTrue(service.findCurrentBrand().isHasEmailHeaderBanner());
+            assertTrue(service.findCurrentBrand().isHasEmailFooterBanner());
+            req.setEmailHeaderBannerEnabled(false);
+            req.setEmailFooterBannerEnabled(null);
+            service.update(req, null, null, null, null, null, null, null, null);
+            assertFalse(own.isEmailHeaderBannerEnabled());
+            assertTrue(own.isEmailFooterBannerEnabled());
+            assertEquals("header.png", own.getEmailHeaderBannerPath());
+            assertEquals("footer.png", own.getEmailFooterBannerPath());
+            verify(logos, never()).deleteAfterCommit(any());
+            service.updateCurrentBrand(req, null, null, null, null, null, null, null, replacement);
+            assertEquals("replacement.png", own.getEmailFooterBannerPath());
+            assertEquals("header.png", own.getEmailHeaderBannerPath());
+            req.setRemoveEmailHeaderBanner(true);
+            assertThrows(IllegalArgumentException.class, () -> service.updateCurrentBrand(req, null, null, null, null, null, null, header, null));
+            service.updateCurrentBrand(req, null, null, null, null, null, null, null, null);
+            assertNull(own.getEmailHeaderBannerPath());
+            assertEquals("replacement.png", own.getEmailFooterBannerPath());
+            verify(logos).deleteAfterCommit("header.png");
+        }
+    }
+
+    @Test
     void currentBrandReadsAndUpdatesOnlyAuthenticatedTenantAndPreservesType() {
         Tenant own = new Tenant();
         own.setId(1L);
@@ -151,6 +198,8 @@ class CurrentBrandServiceTest {
         own.setJobPostingLogoPath("job.png");
         own.setHeaderLogoPath("header.png");
         own.setBannerPath("banner.png");
+        own.setEmailHeaderBannerPath("email-header.png");
+        own.setEmailFooterBannerPath("email-footer.png");
         when(repository.findByDeactivatedFalseAndId(1L)).thenReturn(Optional.of(own));
         when(logos.getPath(any())).thenAnswer(invocation -> Path.of(invocation.getArgument(0, String.class)));
         try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
@@ -158,6 +207,8 @@ class CurrentBrandServiceTest {
             assertEquals(Path.of("job.png"), service.findCurrentBrandImage(JOB_POSTING));
             assertEquals(Path.of("header.png"), service.findCurrentBrandImage(HEADER));
             assertEquals(Path.of("banner.png"), service.findCurrentBrandImage(BANNER));
+            assertEquals(Path.of("email-header.png"), service.findCurrentBrandImage(EMAIL_HEADER_BANNER));
+            assertEquals(Path.of("email-footer.png"), service.findCurrentBrandImage(EMAIL_FOOTER_BANNER));
             when(repository.findByDeactivatedFalseAndId(1L)).thenReturn(Optional.empty());
             assertThrows(InternalServerException.class, service::findCurrentBrand);
         }

@@ -17,6 +17,10 @@ public class TenantDetailsRes {
     private boolean hasLogo;
     private boolean hasHeaderLogo;
     private boolean hasBanner;
+    private boolean hasEmailHeaderBanner;
+    private boolean emailHeaderBannerEnabled;
+    private boolean hasEmailFooterBanner;
+    private boolean emailFooterBannerEnabled;
     private String ownerId;
     private SubscriptionTier subscriptionTier;
     private boolean hasFavicon;
@@ -59,6 +63,10 @@ public class TenantDetailsRes {
         res.setHasLogo(entity.getJobPostingLogoPath() != null);
         res.setHasHeaderLogo(entity.getHeaderLogoPath() != null);
         res.setHasBanner(entity.getBannerPath() != null);
+        res.setHasEmailHeaderBanner(entity.getEmailHeaderBannerPath() != null);
+        res.setEmailHeaderBannerEnabled(entity.isEmailHeaderBannerEnabled());
+        res.setHasEmailFooterBanner(entity.getEmailFooterBannerPath() != null);
+        res.setEmailFooterBannerEnabled(entity.isEmailFooterBannerEnabled());
         res.setOwnerId(entity.getOwnerPublicId());
         res.setSubscriptionTier(entity.getSubscriptionTier());
         res.setHasFavicon(entity.getFaviconPath() != null);

@@ -100,9 +100,24 @@ class TenantLogoStorageTest {
         assertDoesNotThrow(() -> storage.store(svg(content), null, JOB_POSTING));
         assertThrows(IllegalArgumentException.class, () -> storage.store(svg(content + " "), null, JOB_POSTING));
         String bannerStart = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1400\" height=\"300\">";
-        String banner = bannerStart + " ".repeat(1536 * 1024 - bannerStart.length() - end.length()) + end;
+        String banner = bannerStart + " ".repeat(2 * 1024 * 1024 - bannerStart.length() - end.length()) + end;
         assertDoesNotThrow(() -> storage.store(svg(banner), null, BANNER));
         assertThrows(IllegalArgumentException.class, () -> storage.store(svg(banner + " "), null, BANNER));
+    }
+
+    @Test
+    void emailBannerEnforcesExactSizeAndDimensionLimits() throws Exception {
+        for (var type : new TenantLogoStorage.ImageType[] { EMAIL_HEADER_BANNER, EMAIL_FOOTER_BANNER }) {
+            assertDoesNotThrow(() -> storage.store(raster("banner.png", "png", 400, 120), null, type));
+            assertDoesNotThrow(() -> storage.store(raster("banner.png", "png", 600, 250), null, type));
+            for (int[] size : new int[][] {{399, 120}, {601, 120}, {400, 119}, {400, 251}})
+                assertThrows(IllegalArgumentException.class, () -> storage.store(raster("banner.png", "png", size[0], size[1]), null, type));
+            String start = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"400\" height=\"120\">";
+            String end = "</svg>";
+            String content = start + " ".repeat(500 * 1024 - start.length() - end.length()) + end;
+            assertDoesNotThrow(() -> storage.store(svg(content), null, type));
+            assertThrows(IllegalArgumentException.class, () -> storage.store(svg(content + " "), null, type));
+        }
     }
 
     @Test

@@ -118,6 +118,13 @@ public class TenantService {
     @Transactional
     public String update(TenantReq req, MultipartFile logo, MultipartFile headerLogo, MultipartFile banner,
             MultipartFile favicon, MultipartFile sidebar, MultipartFile menubarLogo) {
+        return update(req, logo, headerLogo, banner, favicon, sidebar, menubarLogo, null, null);
+    }
+
+    @Transactional
+    public String update(TenantReq req, MultipartFile logo, MultipartFile headerLogo, MultipartFile banner,
+            MultipartFile favicon, MultipartFile sidebar, MultipartFile menubarLogo,
+            MultipartFile emailHeaderBanner, MultipartFile emailFooterBanner) {
         if (req.getId() == null) 
             throw new InternalServerException(String.format("Invalid Tenant Id: User: %s, Tenant: %s", AuthService.getLoggedInUser().getPublicId(), req.getId()));
 
@@ -131,7 +138,7 @@ public class TenantService {
         if (req.getSubscriptionTier() != null) tenant.setSubscriptionTier(req.getSubscriptionTier());
         if (tenant.getSubscriptionTier() == SubscriptionTier.CORE) tenant.setCustomizeSidebar(false);
         else if (req.getCustomizeSidebar() != null) tenant.setCustomizeSidebar(req.getCustomizeSidebar());
-        return updateTenant(req, tenant, logo, headerLogo, banner, favicon, sidebar, menubarLogo);
+        return updateTenant(req, tenant, logo, headerLogo, banner, favicon, sidebar, menubarLogo, emailHeaderBanner, emailFooterBanner);
     }
 
     @Transactional
@@ -143,6 +150,13 @@ public class TenantService {
     @Transactional
     public String updateCurrentBrand(TenantReq req, MultipartFile logo, MultipartFile headerLogo, MultipartFile banner,
             MultipartFile favicon, MultipartFile sidebar, MultipartFile menubarLogo) {
+        return updateCurrentBrand(req, logo, headerLogo, banner, favicon, sidebar, menubarLogo, null, null);
+    }
+
+    @Transactional
+    public String updateCurrentBrand(TenantReq req, MultipartFile logo, MultipartFile headerLogo, MultipartFile banner,
+            MultipartFile favicon, MultipartFile sidebar, MultipartFile menubarLogo,
+            MultipartFile emailHeaderBanner, MultipartFile emailFooterBanner) {
         Tenant tenant = req.getSmtpAccounts() == null ? getCurrentTenant()
                 : tenantRepository.findForSmtpUpdateById(AuthService.getLoggedInUser().getTenantId())
                     .orElseThrow(() -> new InternalServerException("Tenant not found: User:" + AuthService.getLoggedInUser().getPublicId()));
@@ -152,11 +166,12 @@ public class TenantService {
             throw new IllegalArgumentException("Subscription tier cannot be changed through brand setup");
         if (tenant.getSubscriptionTier() != SubscriptionTier.CORE && req.getCustomizeSidebar() != null)
             tenant.setCustomizeSidebar(req.getCustomizeSidebar());
-        return updateTenant(req, tenant, logo, headerLogo, banner, favicon, sidebar, menubarLogo);
+        return updateTenant(req, tenant, logo, headerLogo, banner, favicon, sidebar, menubarLogo, emailHeaderBanner, emailFooterBanner);
     }
 
     private String updateTenant(TenantReq req, Tenant tenant, MultipartFile logo, MultipartFile headerLogo,
-            MultipartFile banner, MultipartFile favicon, MultipartFile sidebar, MultipartFile menubarLogo) {
+            MultipartFile banner, MultipartFile favicon, MultipartFile sidebar, MultipartFile menubarLogo,
+            MultipartFile emailHeaderBanner, MultipartFile emailFooterBanner) {
         this.assertUniqueWithinAllForUpdate(req.getName(), tenant.getId());
         if (req.getJobBoardPath() != null && tenantRepository.existsByJobBoardPathAndIdNot(req.getJobBoardPath(), tenant.getId())) {
             throw new CustomException(CustomExceptionType.DUPLICATE_JOB_BOARD_PATH);
@@ -164,9 +179,26 @@ public class TenantService {
         validateBoardImages(req, tenant, headerLogo, banner);
         validateSmtp(req, tenant);
         validateSidebarImages(req, tenant, favicon, menubarLogo);
+        if ((req.isRemoveEmailHeaderBanner() && emailHeaderBanner != null)
+                || (req.isRemoveEmailFooterBanner() && emailFooterBanner != null))
+            throw new IllegalArgumentException("Cannot upload and remove the same email banner");
         storeImages(tenant, logo, headerLogo, banner);
         storeAdvancedImages(req, tenant, favicon, sidebar, menubarLogo);
+        if (req.getEmailHeaderBannerEnabled() != null) tenant.setEmailHeaderBannerEnabled(req.getEmailHeaderBannerEnabled());
+        if (req.getEmailFooterBannerEnabled() != null) tenant.setEmailFooterBannerEnabled(req.getEmailFooterBannerEnabled());
+        tenant.setEmailHeaderBannerPath(storeEmailBanner(tenant.getEmailHeaderBannerPath(),
+                req.isRemoveEmailHeaderBanner(), emailHeaderBanner, ImageType.EMAIL_HEADER_BANNER));
+        tenant.setEmailFooterBannerPath(storeEmailBanner(tenant.getEmailFooterBannerPath(),
+                req.isRemoveEmailFooterBanner(), emailFooterBanner, ImageType.EMAIL_FOOTER_BANNER));
         return this.save(tenant, req);
+    }
+
+    private String storeEmailBanner(String oldPath, boolean remove, MultipartFile upload, ImageType type) {
+        if (remove) {
+            if (oldPath != null) logoStorage.deleteAfterCommit(oldPath);
+            return null;
+        }
+        return upload != null ? logoStorage.store(upload, oldPath, type) : oldPath;
     }
 
     private void storeAdvancedImages(TenantReq req, Tenant tenant, MultipartFile favicon, MultipartFile sidebar, MultipartFile menubarLogo) {
@@ -369,6 +401,8 @@ public class TenantService {
             case HEADER -> tenant.getHeaderLogoPath();
             case MENUBAR -> tenant.getMenubarLogoPath();
             case BANNER -> tenant.getBannerPath();
+            case EMAIL_HEADER_BANNER -> tenant.getEmailHeaderBannerPath();
+            case EMAIL_FOOTER_BANNER -> tenant.getEmailFooterBannerPath();
             case FAVICON -> tenant.getFaviconPath();
             case LOGIN_SIDEBAR -> tenant.getLoginSidebarPath();
         };

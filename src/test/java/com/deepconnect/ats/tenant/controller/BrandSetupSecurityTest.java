@@ -30,6 +30,8 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static com.deepconnect.ats.tenant.service.TenantLogoStorage.ImageType.HEADER;
+import static com.deepconnect.ats.tenant.service.TenantLogoStorage.ImageType.EMAIL_HEADER_BANNER;
+import static com.deepconnect.ats.tenant.service.TenantLogoStorage.ImageType.EMAIL_FOOTER_BANNER;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -78,22 +80,24 @@ class BrandSetupSecurityTest {
                     "user", "n/a", List.of(new SimpleGrantedAuthority("clne"), new SimpleGrantedAuthority("clns"),
                             new SimpleGrantedAuthority("clncur"))));
             assertThrows(AccessDeniedException.class, controller::currentBrand);
-            assertThrows(AccessDeniedException.class, () -> controller.updateCurrentBrand(req, null, null, null, null, null, null));
+            assertThrows(AccessDeniedException.class, () -> controller.updateCurrentBrand(req, null, null, null, null, null, null, null, null));
             assertThrows(AccessDeniedException.class, () -> controller.currentBrandImage("header-logo"));
+            assertThrows(AccessDeniedException.class, () -> controller.currentBrandImage("email-header-banner"));
+            assertThrows(AccessDeniedException.class, () -> controller.currentBrandImage("email-footer-banner"));
             verifyNoInteractions(service);
 
             Path logo = tempDir.resolve("header.png");
             Files.write(logo, new byte[] {1, 2, 3});
             when(service.findCurrentBrandImage(HEADER)).thenReturn(logo);
-            when(service.updateCurrentBrand(req, null, null, null, null, null, null)).thenReturn("tenant-id");
+            when(service.updateCurrentBrand(req, null, null, null, null, null, null, null, null)).thenReturn("tenant-id");
             SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
                     "user", "n/a", List.of(new SimpleGrantedAuthority("clncure"))));
             assertEquals("no-store", controller.currentBrand().getHeaders().getCacheControl());
-            assertEquals("tenant-id", controller.updateCurrentBrand(req, null, null, null, null, null, null).getResult().get("id"));
+            assertEquals("tenant-id", controller.updateCurrentBrand(req, null, null, null, null, null, null, null, null).getResult().get("id"));
             assertEquals("no-store", controller.currentBrandImage("header-logo").getHeaders().getCacheControl());
             verify(service).findCurrentBrand();
             verify(service).findCurrentBrandImage(HEADER);
-            verify(service).updateCurrentBrand(req, null, null, null, null, null, null);
+            verify(service).updateCurrentBrand(req, null, null, null, null, null, null, null, null);
         }
     }
 
@@ -107,23 +111,32 @@ class BrandSetupSecurityTest {
         Path logo = tempDir.resolve("header.png");
         Files.write(logo, new byte[] {1, 2, 3});
         when(service.findCurrentBrandImage(HEADER)).thenReturn(logo);
+        when(service.findCurrentBrandImage(EMAIL_HEADER_BANNER)).thenReturn(logo);
+        when(service.findCurrentBrandImage(EMAIL_FOOTER_BANNER)).thenReturn(logo);
         TenantDetailsRes details = new TenantDetailsRes();
         details.setCustomizeSidebar(true);
         when(service.findCurrentBrand()).thenReturn(details);
-        when(service.updateCurrentBrand(any(TenantReq.class), isNull(), isNull(), isNull(), isNull(), isNull(), isNull())).thenReturn("tenant-id");
+        when(service.updateCurrentBrand(any(TenantReq.class), isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), any(), any())).thenReturn("tenant-id");
         MockMultipartFile tenant = new MockMultipartFile("tenant", "tenant.json", "application/json",
-                "{\"id\":\"tenant-id\",\"name\":\"Example\",\"remove_favicon\":true,\"remove_login_sidebar\":true}".getBytes(StandardCharsets.UTF_8));
+                "{\"id\":\"tenant-id\",\"name\":\"Example\",\"remove_favicon\":true,\"remove_login_sidebar\":true,\"email_header_banner_enabled\":true,\"email_footer_banner_enabled\":true}".getBytes(StandardCharsets.UTF_8));
+        MockMultipartFile header = new MockMultipartFile("emailHeaderBanner", "header.svg", "image/svg+xml", "<svg/>".getBytes(StandardCharsets.UTF_8));
+        MockMultipartFile footer = new MockMultipartFile("emailFooterBanner", "footer.svg", "image/svg+xml", "<svg/>".getBytes(StandardCharsets.UTF_8));
 
         mvc.perform(get("/api/brand")).andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
                 .andExpect(jsonPath("$.result.customize_sidebar").value(true));
-        mvc.perform(multipart("/api/brand").file(tenant)).andExpect(status().isOk())
+        mvc.perform(multipart("/api/brand").file(tenant).file(header).file(footer)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.id").value("tenant-id"));
-        verify(service).updateCurrentBrand(argThat(req -> req.isRemoveFavicon() && req.isRemoveLoginSidebar()),
-                isNull(), isNull(), isNull(), isNull(), isNull(), isNull());
+        verify(service).updateCurrentBrand(argThat(req -> req.isRemoveFavicon() && req.isRemoveLoginSidebar()
+                        && Boolean.TRUE.equals(req.getEmailHeaderBannerEnabled()) && Boolean.TRUE.equals(req.getEmailFooterBannerEnabled())),
+                isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), eq(header), eq(footer));
         mvc.perform(get("/api/brand/image/header-logo")).andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"));
+        mvc.perform(get("/api/brand/image/email-header-banner")).andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"));
+        mvc.perform(get("/api/brand/image/email-footer-banner")).andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"));
         mvc.perform(get("/api/brand/image/unknown")).andExpect(status().isNotFound());
         mvc.perform(get("/api/tenant/current/brand")).andExpect(status().isNotFound());
     }

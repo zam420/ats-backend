@@ -84,8 +84,10 @@ public class TenantController {
             @RequestPart(value = "banner", required = false) MultipartFile banner,
             @RequestPart(value = "favicon", required = false) MultipartFile favicon,
             @RequestPart(value = "loginSidebar", required = false) MultipartFile sidebar,
-            @RequestPart(value = "menubarLogo", required = false) MultipartFile menubarLogo) {
-        return ApiResult.success(Collections.singletonMap("id", tenantService.update(req, logo, headerLogo, banner, favicon, sidebar, menubarLogo)));
+            @RequestPart(value = "menubarLogo", required = false) MultipartFile menubarLogo,
+            @RequestPart(value = "emailHeaderBanner", required = false) MultipartFile emailHeaderBanner,
+            @RequestPart(value = "emailFooterBanner", required = false) MultipartFile emailFooterBanner) {
+        return ApiResult.success(Collections.singletonMap("id", tenantService.update(req, logo, headerLogo, banner, favicon, sidebar, menubarLogo, emailHeaderBanner, emailFooterBanner)));
     }
 
     @PreAuthorize("hasAuthority('clns')")
@@ -122,6 +124,18 @@ public class TenantController {
     @GetMapping("/{id}/banner")
     public ResponseEntity<FileSystemResource> banner(@PathVariable @NotBlank String id) {
         return TenantImageResponse.of(tenantService.findImageByDeactivatedFalseAndPublicId(id, ImageType.BANNER));
+    }
+
+    @PreAuthorize("hasAuthority('clns')")
+    @GetMapping("/{id}/email-header-banner")
+    public ResponseEntity<FileSystemResource> emailHeaderBanner(@PathVariable @NotBlank String id) {
+        return TenantImageResponse.of(tenantService.findImageByDeactivatedFalseAndPublicId(id, ImageType.EMAIL_HEADER_BANNER));
+    }
+
+    @PreAuthorize("hasAuthority('clns')")
+    @GetMapping("/{id}/email-footer-banner")
+    public ResponseEntity<FileSystemResource> emailFooterBanner(@PathVariable @NotBlank String id) {
+        return TenantImageResponse.of(tenantService.findImageByDeactivatedFalseAndPublicId(id, ImageType.EMAIL_FOOTER_BANNER));
     }
 
     @PreAuthorize("hasAuthority('clne')")

@@ -46,8 +46,10 @@ public class BrandController {
             @RequestPart(value = "banner", required = false) MultipartFile banner,
             @RequestPart(value = "favicon", required = false) MultipartFile favicon,
             @RequestPart(value = "loginSidebar", required = false) MultipartFile sidebar,
-            @RequestPart(value = "menubarLogo", required = false) MultipartFile menubarLogo) {
-        return ApiResult.success(Collections.singletonMap("id", tenantService.updateCurrentBrand(req, logo, headerLogo, banner, favicon, sidebar, menubarLogo)));
+            @RequestPart(value = "menubarLogo", required = false) MultipartFile menubarLogo,
+            @RequestPart(value = "emailHeaderBanner", required = false) MultipartFile emailHeaderBanner,
+            @RequestPart(value = "emailFooterBanner", required = false) MultipartFile emailFooterBanner) {
+        return ApiResult.success(Collections.singletonMap("id", tenantService.updateCurrentBrand(req, logo, headerLogo, banner, favicon, sidebar, menubarLogo, emailHeaderBanner, emailFooterBanner)));
     }
 
     @PreAuthorize("hasAuthority('clncure')")
@@ -58,6 +60,8 @@ public class BrandController {
             case "header-logo" -> ImageType.HEADER;
             case "menubar-logo" -> ImageType.MENUBAR;
             case "banner" -> ImageType.BANNER;
+            case "email-header-banner" -> ImageType.EMAIL_HEADER_BANNER;
+            case "email-footer-banner" -> ImageType.EMAIL_FOOTER_BANNER;
             case "favicon" -> ImageType.FAVICON;
             case "login-sidebar" -> ImageType.LOGIN_SIDEBAR;
             default -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
