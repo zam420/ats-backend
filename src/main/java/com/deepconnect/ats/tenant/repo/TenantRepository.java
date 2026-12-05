@@ -33,6 +33,8 @@ public interface TenantRepository extends OperatableBaseRepository<Tenant, Long>
 
     Optional<Tenant> findByDeactivatedFalseAndPublicIdAndType(String publicId, TenantType type);
 
+    Optional<Tenant> findByDeactivatedFalseAndType(TenantType type);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT t FROM Tenant t WHERE t.deactivated = false AND t.publicId = :publicId")
     Optional<Tenant> findForSmtpUpdateByPublicId(@Param("publicId") String publicId);

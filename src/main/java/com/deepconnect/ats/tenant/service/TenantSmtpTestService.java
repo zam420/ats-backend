@@ -106,6 +106,15 @@ public class TenantSmtpTestService {
     }
 
     public TestResult testEmailTemplate(Tenant tenant, String from, String subject, String html) {
+        return sendEmailTemplate(tenant, AuthService.getLoggedInUser().getEmail(), from, subject, html, true);
+    }
+
+    public TestResult sendEmailTemplate(Tenant tenant, String recipient, String from, String subject, String html) {
+        return sendEmailTemplate(tenant, recipient, from, subject, html, false);
+    }
+
+    private TestResult sendEmailTemplate(Tenant tenant, String recipient, String from, String subject, String html,
+            boolean requireEnabledBanner) {
         String candidate = from.trim();
         String address;
         JavaMailSender sender;
@@ -122,11 +131,13 @@ public class TenantSmtpTestService {
                     secrets.decrypt(account.getPasswordEncrypted()), account.getSecurity());
             sender = tenantSender;
         }
-        InlineBanner header = banner(tenant.isEmailHeaderBannerEnabled(), false, null,
+        InlineBanner header = banner(tenant.isEmailHeaderBannerEnabled()
+                        && (requireEnabledBanner || tenant.getEmailHeaderBannerPath() != null), false, null,
                 tenant.getEmailHeaderBannerPath(), TenantLogoStorage.ImageType.EMAIL_HEADER_BANNER);
-        InlineBanner footer = banner(tenant.isEmailFooterBannerEnabled(), false, null,
+        InlineBanner footer = banner(tenant.isEmailFooterBannerEnabled()
+                        && (requireEnabledBanner || tenant.getEmailFooterBannerPath() != null), false, null,
                 tenant.getEmailFooterBannerPath(), TenantLogoStorage.ImageType.EMAIL_FOOTER_BANNER);
-        return send(sender, address, subject, null, html, header, footer);
+        return send(sender, recipient, address, subject, null, html, header, footer);
     }
 
     private TestResult test(TenantSmtpReq request, Tenant tenant, TenantSmtpTestReq banners,
@@ -156,7 +167,7 @@ public class TenantSmtpTestService {
                 TenantLogoStorage.ImageType.EMAIL_FOOTER_BANNER);
         JavaMailSenderImpl sender = createSender();
         configureSender(sender, request.getHost(), request.getPort(), request.getUsername(), password, request.getSecurity());
-        return send(sender, request.getUsername().trim(), "SMTP test email",
+        return send(sender, AuthService.getLoggedInUser().getEmail(), request.getUsername().trim(), "SMTP test email",
                 "This is a test of your configured email account.", null, header, footer);
     }
 
@@ -182,13 +193,13 @@ public class TenantSmtpTestService {
         }
     }
 
-    private TestResult send(JavaMailSender sender, String from, String subject, String text, String html,
+    private TestResult send(JavaMailSender sender, String recipient, String from, String subject, String text, String html,
             InlineBanner header, InlineBanner footer) {
         try {
             var message = sender.createMimeMessage();
             var helper = new MimeMessageHelper(message, header != null || footer != null, "UTF-8");
             helper.setFrom(from);
-            helper.setTo(AuthService.getLoggedInUser().getEmail());
+            helper.setTo(recipient);
             helper.setSubject(subject);
             if (header == null && footer == null && html == null) {
                 helper.setText(text);
@@ -207,10 +218,10 @@ public class TenantSmtpTestService {
             sender.send(message);
             return new TestResult(true, null);
         } catch (MailAuthenticationException ex) {
-            log.warn("SMTP test authentication failed for user {}", AuthService.getLoggedInUser().getPublicId());
+            log.warn("SMTP authentication failed");
             return new TestResult(false, "authentication");
         } catch (MailException | MessagingException ex) {
-            log.warn("SMTP test delivery failed for user {}: {}", AuthService.getLoggedInUser().getPublicId(), ex.getClass().getSimpleName());
+            log.warn("SMTP delivery failed: {}", ex.getClass().getSimpleName());
             return new TestResult(false, failureReason(ex));
         }
     }

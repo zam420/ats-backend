@@ -4,13 +4,12 @@ import com.deepconnect.ats.auth.dto.ForgotPasswordReq;
 import com.deepconnect.ats.auth.dto.LoggedInUserDetails;
 import com.deepconnect.ats.auth.dto.ResetPasswordReq;
 import com.deepconnect.ats.auth.service.RefreshTokenService;
+import com.deepconnect.ats.common.constant.enums.UserType;
 import com.deepconnect.ats.common.dto.EnumsExtendedRes;
-import com.deepconnect.ats.common.email.EmailContent;
-import com.deepconnect.ats.common.email.EmailLocalizationService;
-import com.deepconnect.ats.common.email.EmailService;
 import com.deepconnect.ats.common.enums.CustomExceptionType;
-import com.deepconnect.ats.common.enums.EmailType;
 import com.deepconnect.ats.common.enums.ValidationFieldType;
+import com.deepconnect.ats.emailtemplates.enums.EmailTemplateType;
+import com.deepconnect.ats.emailtemplates.repo.EmailTemplateRepository;
 import com.deepconnect.ats.rbac.enums.PermissionType;
 import com.deepconnect.ats.rbac.enums.RoleType;
 import com.deepconnect.ats.common.model.OperatableBaseWithTenantEntity;
@@ -32,7 +31,9 @@ import com.deepconnect.ats.user.dto.UserSummaryRes;
 import com.deepconnect.ats.user.model.*;
 import com.deepconnect.ats.user.repo.*;
 import com.deepconnect.ats.tenant.enums.TenantType;
+import com.deepconnect.ats.tenant.model.Tenant;
 import com.deepconnect.ats.tenant.repo.TenantRepository;
+import com.deepconnect.ats.tenant.service.TenantSmtpTestService;
 import com.deepconnect.ats.rbac.repo.UserRoleRepository;
 import com.deepconnect.ats.rbac.service.UserRoleService;
 import com.deepconnect.ats.auth.service.AuthService;
@@ -49,6 +50,7 @@ import org.springframework.security.crypto.bcrypt.BCrypt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
+import org.springframework.web.util.HtmlUtils;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -61,12 +63,17 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class UserServiceV2 {
+
+    private static final Pattern PASSWORD_RESET_PLACEHOLDER = Pattern.compile(
+            "\\{\\{(USER_NAME|BRAND_NAME|PASSWORD_RESET_VALIDATION_PERIOD|PASSWORD_RESET_CODE)\\}\\}");
 
     @Value("${account.passwordResetCodeLength:8}")
     private Integer passwordResetCodeLength;
@@ -76,8 +83,8 @@ public class UserServiceV2 {
 
     private final PasswordEncoderService passwordEncoderService;
     private final RefreshTokenService refreshTokenService;
-    private final EmailLocalizationService emailLocalizationService;
-    private final EmailService emailService;
+    private final EmailTemplateRepository emailTemplateRepository;
+    private final TenantSmtpTestService tenantSmtpService;
     private final UserRoleService userRoleService;
     private final EnumsResService enumsResService;
 
@@ -92,9 +99,26 @@ public class UserServiceV2 {
     public User getBasicUserObjectForCreation(String email, String firstName, String lastName) {
         firstName = firstName.trim();
         lastName = lastName.trim();
-        email = email.trim().toLowerCase(Locale.ROOT); 
         Validation.validateLength(ValidationFieldType.FIRST_NAME, 2, 50, firstName.length());
         Validation.validateLength(ValidationFieldType.LAST_NAME, 2, 50, lastName.length());
+        return createBasicUser(email, firstName, lastName);
+    }
+
+    public User getBasicCandidateForCreation(String email, String firstName, String lastName) {
+        firstName = normalizeCandidateName(firstName, ValidationFieldType.FIRST_NAME);
+        lastName = normalizeCandidateName(lastName, ValidationFieldType.LAST_NAME);
+        return createBasicUser(email, firstName, lastName);
+    }
+
+    public static String normalizeCandidateName(String name, ValidationFieldType field) {
+        if (!StringUtils.hasText(name)) return null;
+        name = name.trim();
+        Validation.validateLength(field, 2, 50, name.length());
+        return name;
+    }
+
+    private User createBasicUser(String email, String firstName, String lastName) {
+        email = email.trim().toLowerCase(Locale.ROOT);
         Validation.validateLength(ValidationFieldType.EMAIL, 7, 50, email.length());
         if(userRepository.existsByEmailIgnoreCase(email)){
             throw new CustomException(CustomExceptionType.REGISTER_EMAIL_IN_USE);
@@ -145,7 +169,7 @@ public class UserServiceV2 {
      * @return
      */
     @Transactional
-    public void forgotPassword(ForgotPasswordReq request) {
+    public void forgotPassword(ForgotPasswordReq request, String jobBoardPath) {
         String email = request.getEmail() == null ? "" : request.getEmail().trim().toLowerCase(Locale.ROOT);
         Optional<User> found = this.findByEmailIgnoreCase(email);
         if (found.isEmpty()) {
@@ -161,7 +185,7 @@ public class UserServiceV2 {
         user = userRepository.save(user);
 
         try {
-            this.sendPasswordResetEmail(email, user.getPasswordResetCode());
+            this.sendPasswordResetEmail(user, jobBoardPath);
         } catch (Exception ex) {
             log.error("Failed to send password reset email", ex);
             user.setPasswordResetCode(null);
@@ -210,12 +234,40 @@ public class UserServiceV2 {
         refreshTokenService.deleteByUserId(user.getId());
     }
 
-    private void sendPasswordResetEmail(String email, String resetCode) {
-        HashMap<String, Object> emailContextVariables = new HashMap<>();
-        emailContextVariables.put("resetCode", resetCode);
-        emailContextVariables.put("validMinutes", passwordResetCodeValidMinutes);
-        EmailContent emailContent = emailLocalizationService.getEmailContent(EmailType.ACCOUNT_PASSWORD_RESET, emailContextVariables);
-        emailService.sendEmail(email, emailContent.getSubject(), emailContent.getBody());
+    public Tenant resolveCandidateEmailTenant(String jobBoardPath) {
+        return (StringUtils.hasText(jobBoardPath)
+                ? tenantRepository.findByJobBoardPathAndDeactivatedFalseAndTypeIn(
+                        jobBoardPath, Set.of(TenantType.CLIENT, TenantType.OWNER))
+                : tenantRepository.findByDeactivatedFalseAndType(TenantType.OWNER))
+                .orElseThrow(() -> new IllegalStateException("Candidate email tenant not found"));
+    }
+
+    private void sendPasswordResetEmail(User user, String jobBoardPath) {
+        boolean candidate = UserType.CANDIDATE.getValue().equals(user.getType())
+                || userRepository.findRoleCodesByUserId(user.getId()).contains(RoleType.CANDIDATE.getRoleCode());
+        Tenant tenant = candidate ? resolveCandidateEmailTenant(jobBoardPath)
+                : tenantRepository.findByDeactivatedFalseAndId(user.getTenantId())
+                        .orElseThrow(() -> new IllegalStateException("Password reset email tenant not found"));
+        var template = emailTemplateRepository.findBrandDefault(tenant.getId(), EmailTemplateType.PASSWORD_RESET)
+                .or(() -> emailTemplateRepository.findSystemDefault(EmailTemplateType.PASSWORD_RESET))
+                .orElseThrow(() -> new IllegalStateException("No default password reset email template configured"));
+        String name = StringUtils.hasText(user.getName()) ? user.getName() : user.getEmail();
+        Map<String, String> replacements = Map.of(
+                "USER_NAME", HtmlUtils.htmlEscape(name),
+                "BRAND_NAME", HtmlUtils.htmlEscape(tenant.getName()),
+                "PASSWORD_RESET_VALIDATION_PERIOD", passwordResetCodeValidMinutes + " minutes",
+                "PASSWORD_RESET_CODE", HtmlUtils.htmlEscape(user.getPasswordResetCode()));
+        Matcher matcher = PASSWORD_RESET_PLACEHOLDER.matcher(template.getContent());
+        StringBuffer body = new StringBuffer();
+        while (matcher.find()) {
+            matcher.appendReplacement(body, Matcher.quoteReplacement(replacements.get(matcher.group(1))));
+        }
+        matcher.appendTail(body);
+        var result = tenantSmtpService.sendEmailTemplate(tenant, user.getEmail(), template.getFromEmailAddress(),
+                template.getSubject(), body.toString());
+        if (!result.sent()) {
+            throw new IllegalStateException("Password reset email delivery failed: " + result.reason());
+        }
     }
 
     @Transactional

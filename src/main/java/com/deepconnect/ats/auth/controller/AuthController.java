@@ -60,9 +60,10 @@ public class AuthController {
         return ApiResult.success(true);
     }
 
-    @PostMapping("/register")
-    public ResponseEntity<?> register(@RequestBody @Valid RegisterReq request) {
-        registerCandidateService.register(request);
+    @PostMapping({"/register", "/register/{jobBoardPath}"})
+    public ResponseEntity<?> register(@RequestBody @Valid RegisterReq request,
+            @PathVariable(name = "jobBoardPath", required = false) String jobBoardPath) {
+        registerCandidateService.register(request, jobBoardPath);
         return authService.login(new LoginReq(request.getEmail(), request.getPassword()));
     }
 
@@ -93,9 +94,10 @@ public class AuthController {
                 .body(ApiResult.success(tenantService.findCurrentJobBoardPath()));
     }
 
-    @PostMapping("/forgotPassword")
-    public ResponseEntity<?> forgotPassword(@RequestBody ForgotPasswordReq request) {
-        userService.forgotPassword(request);
+    @PostMapping({"/forgotPassword", "/forgotPassword/{jobBoardPath}"})
+    public ResponseEntity<?> forgotPassword(@RequestBody ForgotPasswordReq request,
+            @PathVariable(name = "jobBoardPath", required = false) String jobBoardPath) {
+        userService.forgotPassword(request, jobBoardPath);
         return ResponseEntity.ok("");
     }
 

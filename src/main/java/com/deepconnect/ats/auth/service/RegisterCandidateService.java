@@ -1,31 +1,34 @@
 package com.deepconnect.ats.auth.service;
 import lombok.extern.slf4j.Slf4j;
 import java.time.LocalDateTime;
-import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.bcrypt.BCrypt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.util.HtmlUtils;
 
 import com.deepconnect.ats.auth.dto.ActivationReq;
 import com.deepconnect.ats.auth.dto.RegisterReq;
-import com.deepconnect.ats.common.email.EmailService;
-import com.deepconnect.ats.common.email.EmailContent;
-import com.deepconnect.ats.common.email.EmailLocalizationService;
 import com.deepconnect.ats.common.enums.CustomExceptionType;
-import com.deepconnect.ats.common.enums.EmailType;
 import com.deepconnect.ats.common.enums.ValidationFieldType;
 import com.deepconnect.ats.common.exception.CustomException;
 import com.deepconnect.ats.common.exception.EmailSendException;
 import com.deepconnect.ats.common.exception.UnauthorizedException;
 import com.deepconnect.ats.common.security.ActivationCodeGenerator;
 import com.deepconnect.ats.common.security.PasswordEncoderService;
+import com.deepconnect.ats.emailtemplates.enums.EmailTemplateType;
+import com.deepconnect.ats.emailtemplates.repo.EmailTemplateRepository;
 import com.deepconnect.ats.rbac.enums.RoleType;
 import com.deepconnect.ats.rbac.service.UserRoleService;
 import com.deepconnect.ats.tenant.enums.TenantType;
+import com.deepconnect.ats.tenant.model.Tenant;
+import com.deepconnect.ats.tenant.service.TenantSmtpTestService;
 import com.deepconnect.ats.user.model.User;
 import com.deepconnect.ats.user.repo.UserRepository;
 import com.deepconnect.ats.user.service.UserServiceV2;
@@ -38,22 +41,22 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class RegisterCandidateService {
 
+    private static final Pattern ACTIVATION_PLACEHOLDER =
+            Pattern.compile("\\{\\{(BRAND_NAME|ACCOUNT_ACTIVATION_CODE)\\}\\}");
+
     @Value("${account.activationCodeLength}")
     private Integer activationCodeLength;
 
-    @Value("${ats.invitation.frontend-base-url:}")
-    private String frontendBaseUrl;
-    
     private final UserRepository userRepo;
     private final UserRoleService userRoleService;
-    private final EmailService emailService;
-    private final EmailLocalizationService emailLocalizationService;
+    private final EmailTemplateRepository emailTemplateRepository;
+    private final TenantSmtpTestService tenantSmtpService;
     private final PasswordEncoderService passwordEncoderService;
     private final UserServiceV2 userService;
     
     @Transactional
-    public User register(RegisterReq request) {
-        User user = userService.getBasicUserObjectForCreation(request.getEmail(), request.getFirstName(), request.getLastName());
+    public User register(RegisterReq request, String jobBoardPath) {
+        User user = userService.getBasicCandidateForCreation(request.getEmail(), request.getFirstName(), request.getLastName());
         user.setTenantId(TenantType.PUBLIC.getValue());
         user.setActivationCode(ActivationCodeGenerator.generate(activationCodeLength));
         user.setActivationCodeSentDateTime(LocalDateTime.now());
@@ -63,8 +66,9 @@ public class RegisterCandidateService {
         userRoleService.addUserToRole(RoleType.CANDIDATE, user.getId(), user.getPublicId());
 
         try{
-            this.sendActivationEmail(user.getEmail(), user.getActivationCode());
+            this.sendActivationEmail(user.getEmail(), user.getActivationCode(), jobBoardPath);
         } catch (Exception ex) {
+            log.error("Failed to send candidate activation email", ex);
             userRepo.deleteUser(user.getEmail());
             throw new EmailSendException(CustomExceptionType.REGISTER_ACTIVATION_EMAIL_FAILURE, user.getEmail());
         }
@@ -74,11 +78,9 @@ public class RegisterCandidateService {
 
     @Transactional
     public User registerOrLoginGoogle(String email, String firstName, String lastName) {
-        firstName = firstName.trim();
-        lastName = lastName.trim();
+        firstName = UserServiceV2.normalizeCandidateName(firstName, ValidationFieldType.FIRST_NAME);
+        lastName = UserServiceV2.normalizeCandidateName(lastName, ValidationFieldType.LAST_NAME);
         email = email.trim().toLowerCase(Locale.ROOT); 
-        Validation.validateLength(ValidationFieldType.FIRST_NAME, 2, 50, firstName.length());
-        Validation.validateLength(ValidationFieldType.LAST_NAME, 2, 50, lastName.length());
         Validation.validateLength(ValidationFieldType.EMAIL, 7, 50, email.length());
         
         Optional<User> user = userService.findByEmailIgnoreCase(email);
@@ -116,12 +118,25 @@ public class RegisterCandidateService {
         user = userRepo.save(user);
     }
 
-    private void sendActivationEmail(String email, String activationCode){
-        HashMap<String, Object> emailContextVariables = new HashMap<>();
-        //emailContextVariables.put("userName", userName);
-        emailContextVariables.put("activationCode", activationCode);
-        EmailContent emailContent = emailLocalizationService.getEmailContent(EmailType.ACCOUNT_ACTIVATION, emailContextVariables);
-        emailService.sendEmail(email, emailContent.getSubject(), emailContent.getBody());
+    private void sendActivationEmail(String email, String activationCode, String jobBoardPath) {
+        Tenant tenant = userService.resolveCandidateEmailTenant(jobBoardPath);
+        var template = emailTemplateRepository.findBrandDefault(tenant.getId(), EmailTemplateType.CANDIDATE_ACCOUNT_ACTIVATION)
+                .or(() -> emailTemplateRepository.findSystemDefault(EmailTemplateType.CANDIDATE_ACCOUNT_ACTIVATION))
+                .orElseThrow(() -> new IllegalStateException("No default candidate activation email template configured"));
+        Map<String, String> replacements = Map.of(
+                "BRAND_NAME", HtmlUtils.htmlEscape(tenant.getName()),
+                "ACCOUNT_ACTIVATION_CODE", HtmlUtils.htmlEscape(activationCode));
+        Matcher matcher = ACTIVATION_PLACEHOLDER.matcher(template.getContent());
+        StringBuffer body = new StringBuffer();
+        while (matcher.find()) {
+            matcher.appendReplacement(body, Matcher.quoteReplacement(replacements.get(matcher.group(1))));
+        }
+        matcher.appendTail(body);
+        var result = tenantSmtpService.sendEmailTemplate(tenant, email, template.getFromEmailAddress(),
+                template.getSubject(), body.toString());
+        if (!result.sent()) {
+            throw new IllegalStateException("Candidate activation email delivery failed: " + result.reason());
+        }
     }
     
 }

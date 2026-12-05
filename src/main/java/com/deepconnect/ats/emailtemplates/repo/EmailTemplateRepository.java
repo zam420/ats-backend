@@ -31,6 +31,14 @@ public interface EmailTemplateRepository extends OperatableBaseWithTenantReposit
             + " AND t.isDefaultBrandTemplate = true AND t.tenantId = :tenantId AND t.emailTemplateType = :type")
     Optional<EmailTemplate> findBrandDefaultForUpdate(@Param("tenantId") Long tenantId, @Param("type") EmailTemplateType type);
 
+    @Query("SELECT t FROM EmailTemplate t WHERE t.deactivated = false AND t.isPublicForAll = true"
+            + " AND t.isDefaultSystemTemplate = true AND t.emailTemplateType = :type")
+    Optional<EmailTemplate> findSystemDefault(@Param("type") EmailTemplateType type);
+
+    @Query("SELECT t FROM EmailTemplate t WHERE t.deactivated = false AND t.isPublicForAll = false"
+            + " AND t.isDefaultBrandTemplate = true AND t.tenantId = :tenantId AND t.emailTemplateType = :type")
+    Optional<EmailTemplate> findBrandDefault(@Param("tenantId") Long tenantId, @Param("type") EmailTemplateType type);
+
     Boolean existsByDeactivatedFalseAndName(String name);
 
     Boolean existsByDeactivatedFalseAndNameAndIdNot(String name, Long Id);

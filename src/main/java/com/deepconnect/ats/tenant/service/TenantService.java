@@ -442,7 +442,7 @@ public class TenantService {
     public List<TenantResBase> findAllAsList() {
         boolean isAdmin = tenantAccessService.isUserInTenantSystemAdminRole(AuthService.getLoggedInUser());
         List<Tenant> tenants = isAdmin 
-            ? tenantRepository.findAllForTenantAdminAsList(Set.of(TenantType.CLIENT)) 
+            ? tenantRepository.findAllForTenantAdminAsList(Set.of(TenantType.CLIENT, TenantType.OWNER)) 
             : tenantRepository.findAllForTenantNonAdminAsList(TenantType.CLIENT, AuthService.getLoggedInUser().getUserId());
         return tenants.stream().map(TenantResBase::from).toList();
     }

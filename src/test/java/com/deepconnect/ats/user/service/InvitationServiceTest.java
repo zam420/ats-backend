@@ -47,11 +47,15 @@ import com.deepconnect.ats.common.email.EmailContent;
 import com.deepconnect.ats.common.email.EmailLocalizationService;
 import com.deepconnect.ats.common.enums.EmailType;
 import com.deepconnect.ats.common.security.PasswordEncoderService;
+import com.deepconnect.ats.emailtemplates.enums.EmailTemplateType;
+import com.deepconnect.ats.emailtemplates.model.EmailTemplate;
+import com.deepconnect.ats.emailtemplates.repo.EmailTemplateRepository;
 import com.deepconnect.ats.rbac.enums.RoleType;
 import com.deepconnect.ats.rbac.service.UserRoleService;
 import com.deepconnect.ats.tenant.enums.TenantType;
 import com.deepconnect.ats.tenant.model.Tenant;
 import com.deepconnect.ats.tenant.repo.TenantRepository;
+import com.deepconnect.ats.tenant.service.TenantSmtpTestService;
 import com.deepconnect.ats.user.model.User;
 import com.deepconnect.ats.user.repo.UserRepository;
 
@@ -62,6 +66,8 @@ class InvitationServiceTest {
     @Mock UserRoleService roles;
     @Mock EmailService mail;
     @Mock EmailLocalizationService emailLocalization;
+    @Mock EmailTemplateRepository templates;
+    @Mock TenantSmtpTestService tenantSmtp;
     @Mock PasswordEncoderService passwordEncoder;
     @Mock RefreshTokenService refreshTokens;
     @InjectMocks RegisterTenantUserService service;
@@ -184,12 +190,19 @@ class InvitationServiceTest {
         user.setInvitationTokenHash("old-hash");
         Tenant tenant = new Tenant();
         tenant.setId(20L);
+        tenant.setName("Company");
         tenant.setType(TenantType.CLIENT);
         when(users.findByPublicIdForUpdate("userpublicid")).thenReturn(Optional.of(user));
         when(tenants.findByDeactivatedFalseAndId(20L)).thenReturn(Optional.of(tenant));
-        when(emailLocalization.getEmailContent(any(), anyMap())).thenReturn(new EmailContent("Invitation", "Link"));
+        EmailTemplate template = new EmailTemplate();
+        template.setSubject("Invitation");
+        template.setContent("Link");
+        template.setFromEmailAddress("sender@example.com");
+        when(templates.findSystemDefault(EmailTemplateType.USER_INVITATION)).thenReturn(Optional.of(template));
+        when(tenantSmtp.sendEmailTemplate(tenant, "jane@example.com", "sender@example.com", "Invitation", "Link"))
+                .thenReturn(new TenantSmtpTestService.TestResult(true, null));
         service.resend("userpublicid");
-        verify(mail).sendEmail("jane@example.com", "Invitation", "Link");
+        verify(tenantSmtp).sendEmailTemplate(tenant, "jane@example.com", "sender@example.com", "Invitation", "Link");
         assertNotEquals("old-hash", user.getInvitationTokenHash());
     }
 

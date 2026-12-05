@@ -16,5 +16,4 @@ public class ForgotPasswordReq {
     @Email(message = "{field.user.email}{validation.email}")
     @Length(min = 7, max = 50, message = "{field.user.email}{validation.length}")
     private String email;
-    
 }

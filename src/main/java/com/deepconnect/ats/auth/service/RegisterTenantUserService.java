@@ -5,34 +5,43 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.util.HtmlUtils;
+import org.jsoup.nodes.Element;
+import org.jsoup.nodes.TextNode;
+import org.jsoup.parser.Parser;
 
 import com.deepconnect.ats.auth.dto.AcceptInvitationReq;
 import com.deepconnect.ats.auth.dto.InvitationTokenReq;
 import com.deepconnect.ats.auth.dto.InviteUserReq;
 import com.deepconnect.ats.auth.dto.LoggedInUserDetails;
-import com.deepconnect.ats.common.email.EmailService;
-import com.deepconnect.ats.common.email.EmailLocalizationService;
 import com.deepconnect.ats.common.enums.CustomExceptionType;
-import com.deepconnect.ats.common.enums.EmailType;
 import com.deepconnect.ats.common.exception.CustomException;
 import com.deepconnect.ats.common.exception.EmailSendException;
 import com.deepconnect.ats.common.exception.InternalServerException;
 import com.deepconnect.ats.common.security.InvitationTokenGenerator;
 import com.deepconnect.ats.common.security.PasswordEncoderService;
 import com.deepconnect.ats.common.utils.StringUtils;
+import com.deepconnect.ats.emailtemplates.enums.EmailTemplateType;
+import com.deepconnect.ats.emailtemplates.repo.EmailTemplateRepository;
 import com.deepconnect.ats.rbac.enums.PermissionType;
 import com.deepconnect.ats.rbac.enums.RoleType;
 import com.deepconnect.ats.rbac.service.UserRoleService;
 import com.deepconnect.ats.tenant.enums.TenantType;
 import com.deepconnect.ats.tenant.repo.TenantRepository;
+import com.deepconnect.ats.tenant.model.Tenant;
+import com.deepconnect.ats.tenant.service.TenantSmtpTestService;
 import com.deepconnect.ats.user.model.User;
 import com.deepconnect.ats.user.repo.UserRepository;
 import com.deepconnect.ats.user.service.UserServiceV2;
@@ -48,12 +57,13 @@ public class RegisterTenantUserService {
     @Value("${account.invitationValidHours:72}")
     private long invitationValidHours;
     
-    private static final String APPLICATION_NAME = "RemotePeople";
+    private static final Pattern INVITATION_PLACEHOLDER = Pattern.compile(
+            "\\{\\{(USER_NAME|BRAND_NAME|USER_INVITATION_VALIDATION_PERIOD|INVITATION_LINK)\\}\\}");
     private final UserRepository userRepo;
     private final TenantRepository tenantRepo;
     private final UserRoleService roleRepo;
-    private final EmailService emailService;
-    private final EmailLocalizationService emailLocalizationService;
+    private final EmailTemplateRepository emailTemplateRepo;
+    private final TenantSmtpTestService tenantSmtpService;
     private final PasswordEncoderService passwordEncoderService;
     private final RefreshTokenService refreshTokenService;
     private final UserServiceV2 userService;
@@ -77,9 +87,11 @@ public class RegisterTenantUserService {
         userRepo.saveAndFlush(user);
         roleRepo.addUserToRole(request.getRole(), user.getId(), user.getPublicId());
         try{
-            this.sendInvitationEmail(user.getEmail(), token);
+            Tenant tenant = tenantRepo.findByDeactivatedFalseAndId(tenantId)
+                    .orElseThrow(() -> new InternalServerException("Invitation tenant not found"));
+            this.sendInvitationEmail(user, tenant, token);
         } catch (Exception ex) {
-            log.error(ex.getMessage() + ex.getStackTrace().toString());
+            log.error("Failed to send user invitation", ex);
             userRepo.deleteUser(user.getEmail());
             throw new EmailSendException(CustomExceptionType.REGISTER_INVITATION_EMAIL_FAILURE, user.getEmail());
         }
@@ -90,7 +102,7 @@ public class RegisterTenantUserService {
         User user = userRepo.findByPublicIdForUpdate(userPublicId)
             .orElseThrow(() -> new InternalServerException(String.format("User not found: User: %s, PublicId: %s", AuthService.getLoggedInUser().getPublicId(), userPublicId)));
         
-        tenantRepo.findByDeactivatedFalseAndId(user.getTenantId())
+        Tenant tenant = tenantRepo.findByDeactivatedFalseAndId(user.getTenantId())
             .orElseThrow(() -> new InternalServerException(String.format("Tenant not found for User: %s, PublicId: %s", AuthService.getLoggedInUser().getPublicId(), userPublicId)));
         
         if (!Boolean.TRUE.equals(user.getDeactivated())
@@ -101,12 +113,12 @@ public class RegisterTenantUserService {
 
         String token = InvitationTokenGenerator.generate(frontendBaseUrl);
         try{
-            this.sendInvitationEmail(user.getEmail(), token);
+            this.sendInvitationEmail(user, tenant, token);
             user.setInvitationTokenHash(hash(token));
             user.setInvitationExpiresAt(LocalDateTime.now(ZoneOffset.UTC).plusHours(invitationValidHours));
             userRepo.saveAndFlush(user);
         } catch (Exception ex) {
-            log.error(ex.getMessage() + ex.getStackTrace().toString());
+            log.error("Failed to resend user invitation", ex);
             throw new EmailSendException(CustomExceptionType.REGISTER_INVITATION_EMAIL_FAILURE, user.getEmail());
         }
     }
@@ -160,12 +172,60 @@ public class RegisterTenantUserService {
         return tenant.getId();
     }
 
-    private void sendInvitationEmail(String email, String token) {
-        String baseUrl = frontendBaseUrl.endsWith("/") ? frontendBaseUrl.substring(0, frontendBaseUrl.length() - 1) : frontendBaseUrl;
-        String link = baseUrl + "/accept-invitation#" + token;
-        var content = emailLocalizationService.getEmailContent(EmailType.ACCOUNT_INVITATION,
-                Map.of("invitationLink", link, "applicationName", APPLICATION_NAME, "validHours", invitationValidHours));
-        emailService.sendEmail(email, content.getSubject(), content.getBody());
+    private void sendInvitationEmail(User user, Tenant tenant, String token) {
+        var template = emailTemplateRepo.findBrandDefault(tenant.getId(), EmailTemplateType.USER_INVITATION)
+                .or(() -> emailTemplateRepo.findSystemDefault(EmailTemplateType.USER_INVITATION))
+                .orElseThrow(() -> new IllegalStateException("No default user invitation email template configured"));
+        String baseUrl = frontendBaseUrl.replaceAll("/+$", "");
+        String brandPath = StringUtils.hasText(tenant.getJobBoardPath())
+                ? "/" + tenant.getJobBoardPath().replaceAll("^/+|/+$", "") : "";
+        String link = baseUrl + brandPath + "/accept-invitation#" + token;
+        Map<String, String> replacements = Map.of(
+                "USER_NAME", HtmlUtils.htmlEscape(user.getName()),
+                "BRAND_NAME", HtmlUtils.htmlEscape(tenant.getName()),
+                "USER_INVITATION_VALIDATION_PERIOD", invitationValidHours + " hours",
+                "INVITATION_LINK", HtmlUtils.htmlEscape(link));
+        String content = template.getContent();
+        Set<Integer> linkTextOffsets = invitationLinkTextOffsets(content);
+        Matcher matcher = INVITATION_PLACEHOLDER.matcher(content);
+        StringBuffer body = new StringBuffer();
+        while (matcher.find()) {
+            String replacement = replacements.get(matcher.group(1));
+            if (linkTextOffsets.contains(matcher.start())) {
+                replacement = "<a href=\"" + replacement + "\">" + replacement + "</a>";
+            }
+            matcher.appendReplacement(body, Matcher.quoteReplacement(replacement));
+        }
+        matcher.appendTail(body);
+        var result = tenantSmtpService.sendEmailTemplate(tenant, user.getEmail(), template.getFromEmailAddress(),
+                template.getSubject(), body.toString());
+        if (!result.sent()) {
+            throw new IllegalStateException("Invitation email delivery failed: " + result.reason());
+        }
+    }
+
+    private Set<Integer> invitationLinkTextOffsets(String content) {
+        String placeholder = "{{INVITATION_LINK}}";
+        Set<Integer> offsets = new HashSet<>();
+        // Track source positions to preserve the original markup and existing links.
+        var document = Parser.htmlParser().setTrackPosition(true).parseInput(content, "");
+        document.nodeStream(TextNode.class).forEach(node -> {
+            if (!(node.parent() instanceof Element parent)
+                    || parent.closest("a, script, style, textarea, title") != null) return;
+            var range = node.sourceRange();
+            if (!range.isTracked()) {
+                if (node.getWholeText().contains(placeholder)) {
+                    throw new IllegalStateException("Cannot locate invitation link placeholder in template");
+                }
+                return;
+            }
+            int position = content.indexOf(placeholder, range.startPos());
+            while (position >= 0 && position + placeholder.length() <= range.endPos()) {
+                offsets.add(position);
+                position = content.indexOf(placeholder, position + placeholder.length());
+            }
+        });
+        return offsets;
     }
 
     private User validateInvitationToken(String token) {

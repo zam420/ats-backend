@@ -10,6 +10,7 @@ import com.deepconnect.ats.emailtemplates.model.EmailTemplateShare;
 import com.deepconnect.ats.emailtemplates.repo.EmailTemplateRepository;
 import com.deepconnect.ats.emailtemplates.repo.EmailTemplateShareRepository;
 import com.deepconnect.ats.tenant.model.Tenant;
+import com.deepconnect.ats.tenant.enums.TenantType;
 import com.deepconnect.ats.tenant.model.TenantSmtpAccount;
 import com.deepconnect.ats.tenant.repo.TenantRepository;
 import com.deepconnect.ats.user.model.User;
@@ -91,6 +92,58 @@ class EmailTemplateDefaultConcurrencyTest {
             }
         } finally {
             executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void defaultLookupUsesActiveTemplatesInTheCorrectScope() {
+        try (Session session = factory.openSession()) {
+            session.beginTransaction();
+            var brand = brandTemplate("Lookup brand", 50L, true);
+            brand.setEmailTemplateType(EmailTemplateType.PASSWORD_RESET);
+            var otherBrand = brandTemplate("Lookup other brand", 51L, true);
+            otherBrand.setEmailTemplateType(EmailTemplateType.PASSWORD_RESET);
+            var system = brandTemplate("Lookup system", 52L, false);
+            system.setEmailTemplateType(EmailTemplateType.PASSWORD_RESET);
+            system.setIsPublicForAll(true);
+            system.setIsDefaultSystemTemplate(true);
+            var inactive = brandTemplate("Lookup inactive", 53L, true);
+            inactive.setEmailTemplateType(EmailTemplateType.PASSWORD_RESET);
+            inactive.setDeactivated(true);
+            session.persist(brand);
+            session.persist(otherBrand);
+            session.persist(system);
+            session.persist(inactive);
+            session.flush();
+            var repository = new JpaRepositoryFactory(session).getRepository(EmailTemplateRepository.class);
+            assertEquals(brand.getId(), repository.findBrandDefault(50L, EmailTemplateType.PASSWORD_RESET).orElseThrow().getId());
+            assertEquals(otherBrand.getId(), repository.findBrandDefault(51L, EmailTemplateType.PASSWORD_RESET).orElseThrow().getId());
+            assertEquals(true, repository.findBrandDefault(53L, EmailTemplateType.PASSWORD_RESET).isEmpty());
+            assertEquals(system.getId(), repository.findSystemDefault(EmailTemplateType.PASSWORD_RESET).orElseThrow().getId());
+            assertEquals(true, repository.findSystemDefault(EmailTemplateType.CANDIDATE_ACCOUNT_ACTIVATION).isEmpty());
+            session.getTransaction().rollback();
+        }
+    }
+
+    @Test
+    void activeOwnerTenantLookupUsesTypeRatherThanId() {
+        try (Session session = factory.openSession()) {
+            session.beginTransaction();
+            Tenant owner = new Tenant();
+            owner.setName("Owner");
+            owner.setType(TenantType.OWNER);
+            owner.setOwnerId(2L);
+            owner.setOwnerPublicId("user");
+            owner.setCreatedByUserId(2L);
+            owner.setCreatedByUserPublicId("user");
+            session.persist(owner);
+            session.flush();
+            var repository = new JpaRepositoryFactory(session).getRepository(TenantRepository.class);
+            assertEquals(owner.getId(), repository.findByDeactivatedFalseAndType(TenantType.OWNER).orElseThrow().getId());
+            owner.setDeactivated(true);
+            session.flush();
+            assertEquals(true, repository.findByDeactivatedFalseAndType(TenantType.OWNER).isEmpty());
+            session.getTransaction().rollback();
         }
     }
 

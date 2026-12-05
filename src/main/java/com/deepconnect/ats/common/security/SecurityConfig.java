@@ -36,6 +36,9 @@ public class SecurityConfig {
     public static final String PUBLIC_LOGO_PATH = "/api/public/tenant-logos";
     private static final String[] PUBLIC_URLS = {
         AUTH_ENDPOINT_BASE + "/register", 
+        AUTH_ENDPOINT_BASE + "/register/*",
+        AUTH_ENDPOINT_BASE + "/forgotPassword",
+        AUTH_ENDPOINT_BASE + "/forgotPassword/*",
         AUTH_ENDPOINT_BASE + "/login", 
         AUTH_ENDPOINT_BASE + "/refresh", 
         AUTH_ENDPOINT_BASE + "/activate", 

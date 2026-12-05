@@ -273,18 +273,21 @@ class TenantSmtpTestServiceTest {
         try (MockedStatic<AuthService> auth = mockStatic(AuthService.class)) {
             auth.when(AuthService::getLoggedInUser).thenReturn(user);
             assertTrue(service.testEmailTemplate(tenant, "SENDER@example.test", "Draft subject", html).sent());
+            assertTrue(service.sendEmailTemplate(tenant, "invitee@example.test", "SENDER@example.test", "Draft subject", html).sent());
         }
-        verify(sender).setPassword("password");
-        verify(sender).setHost("smtp.example.test");
+        verify(sender, times(2)).setPassword("password");
+        verify(sender, times(2)).setHost("smtp.example.test");
         ArgumentCaptor<MimeMessage> message = ArgumentCaptor.forClass(MimeMessage.class);
-        verify(sender).send(message.capture());
-        message.getValue().saveChanges();
-        assertEquals("Draft subject", message.getValue().getSubject());
-        assertEquals("sender@example.test", message.getValue().getFrom()[0].toString());
-        assertEquals("recipient@example.test", message.getValue().getAllRecipients()[0].toString());
-        assertEquals(1, message.getValue().getAllRecipients().length);
+        verify(sender, times(2)).send(message.capture());
+        assertEquals("recipient@example.test", message.getAllValues().get(0).getAllRecipients()[0].toString());
+        MimeMessage invitation = message.getAllValues().get(1);
+        invitation.saveChanges();
+        assertEquals("Draft subject", invitation.getSubject());
+        assertEquals("sender@example.test", invitation.getFrom()[0].toString());
+        assertEquals("invitee@example.test", invitation.getAllRecipients()[0].toString());
+        assertEquals(1, invitation.getAllRecipients().length);
         List<Part> parts = new ArrayList<>();
-        collectParts(message.getValue(), parts);
+        collectParts(invitation, parts);
         String result = (String) parts.stream().filter(p -> isMimeType(p, "text/html")).findFirst().orElseThrow().getContent();
         assertTrue(result.contains(html));
         if (headerEnabled) assertTrue(result.indexOf("cid:email-header-banner") < result.indexOf(html));
@@ -294,6 +297,18 @@ class TenantSmtpTestServiceTest {
         if (headerEnabled || footerEnabled) assertTrue(result.contains("max-width:600px;max-height:250px"));
         assertEquals(headerEnabled, parts.stream().anyMatch(p -> hasContentId(p, "<email-header-banner>")));
         assertEquals(footerEnabled, parts.stream().anyMatch(p -> hasContentId(p, "<email-footer-banner>")));
+    }
+
+    @Test
+    void invitationSkipsAbsentBannersAndReportsDeliveryFailure() {
+        Tenant tenant = new Tenant();
+        tenant.setEmailHeaderBannerEnabled(true);
+        tenant.setEmailFooterBannerEnabled(true);
+        when(systemSender.createMimeMessage()).thenAnswer(invocation -> new MimeMessage(Session.getInstance(new Properties())));
+        doThrow(new MailAuthenticationException("failure")).when(systemSender).send(any(MimeMessage.class));
+        var result = service.sendEmailTemplate(tenant, "invitee@example.test", "system@example.test", "Subject", "<p>Body</p>");
+        assertFalse(result.sent());
+        assertEquals("authentication", result.reason());
     }
 
     @Test
