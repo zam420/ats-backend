@@ -8,6 +8,7 @@ import com.deepconnect.ats.tenant.repo.TenantRepository;
 import com.deepconnect.ats.auth.service.AuthService;
 import com.deepconnect.ats.auth.dto.LoggedInUserDetails;
 import com.deepconnect.ats.common.exception.InternalServerException;
+import com.deepconnect.ats.common.utils.StringUtils;
 import com.deepconnect.ats.common.utils.Validation;
 import com.deepconnect.ats.tenant.dto.TenantReq;
 import com.deepconnect.ats.tenant.dto.TenantSmtpReq;
@@ -367,7 +368,7 @@ public class TenantService {
     @Transactional(readOnly = true)
     public UserBranding findCurrentUserBranding(String publicBaseUrl) {
         Tenant tenant = getCurrentTenant();
-        String path = tenant.getType() == TenantType.CLIENT && tenant.getJobBoardPath() != null
+        String path = (tenant.getType() == TenantType.CLIENT || tenant.getType() == TenantType.OWNER) && StringUtils.hasText(tenant.getJobBoardPath())
                 ? tenant.getJobBoardPath() : "";
         return new UserBranding(path, tenant.getType() == TenantType.CLIENT && tenant.isJobBoardEnabled(),
                 sidebarBranding(tenant, publicBaseUrl));
