@@ -64,7 +64,7 @@ public class RecruitmentPipelineAccessService {
 
     public void assertReadAccess(LoggedInUserDetails loggedInUser, RecruitmentPipeline plan) {
         AccessType accessType = this.getAccessType(loggedInUser, plan);
-        if(accessType != AccessType.TENANT_ADMIN && accessType != AccessType.WRITE && accessType != AccessType.READ) {
+        if(accessType != AccessType.SYSTEM_ADMIN && accessType != AccessType.TENANT_ADMIN && accessType != AccessType.WRITE && accessType != AccessType.READ) {
             throw new InternalServerException("Not sufficient access to view the recruitment pipeline: " + loggedInUser.getPublicId());
         }
     }

@@ -54,6 +54,14 @@ public class ScreeningQuestionsFormController {
         return ApiResult.success(true);
     }
 
+    @PreAuthorize("hasAuthority('sqtsa')")
+    @PostMapping("/templates/deactivate/{id}")
+    public ApiResult<Boolean> deactivateSystemTemplate(
+        @PathVariable @NotBlank(message = "{field.common.id}{validation.notBlank}") String id) {
+        screeningQuestionTemplateService.deactivateSystemTemplate(id);
+        return ApiResult.success(true);
+    }
+
     @PreAuthorize("hasAuthority('sqts')")
     @GetMapping("/all")
     public ApiResult<AtsPageRsp<ScreeningQuestionsFormRes>> findAll(AtsPageQuery query) {

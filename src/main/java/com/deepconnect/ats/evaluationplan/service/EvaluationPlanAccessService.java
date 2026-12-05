@@ -67,7 +67,7 @@ public class EvaluationPlanAccessService {
 
     public void assertReadAccess(LoggedInUserDetails loggedInUser, EvaluationPlan plan) {
         AccessType accessType = this.getAccessType(loggedInUser, plan);
-        if(accessType != AccessType.TENANT_ADMIN && accessType != AccessType.WRITE && accessType != AccessType.READ) {
+        if(accessType != AccessType.SYSTEM_ADMIN && accessType != AccessType.TENANT_ADMIN && accessType != AccessType.WRITE && accessType != AccessType.READ) {
             throw new InternalServerException("Not sufficient access to view the evaluation plan: " + loggedInUser.getPublicId());
         }
     }

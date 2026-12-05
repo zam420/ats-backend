@@ -229,7 +229,19 @@ public class ScreeningQuestionsFormService {
 
     @Transactional
     public void deactivate(String publicId) {
+        deactivate(publicId, false);
+    }
+
+    @Transactional
+    public void deactivateSystemTemplate(String publicId) {
+        deactivate(publicId, true);
+    }
+
+    private void deactivate(String publicId, boolean systemTemplateOnly) {
         ScreeningQuestionsForm plan = screeningQuestionTemplateRepository.findByDeactivatedFalseAndPublicId(publicId).orElseThrow(() -> new InternalServerException(String.format("Screening Question Template not found: User: %s, Plan: %s", AuthService.getLoggedInUser().getPublicId(), publicId)));
+        if (systemTemplateOnly && !Boolean.TRUE.equals(plan.getIsPublicForAll())) {
+            throw new InternalServerException("Not a system screening questions form: " + publicId);
+        }
         LoggedInUserDetails loggedInUser = AuthService.getLoggedInUser();
         screeningQuestionTemplateAccessService.assertWriteAccess(loggedInUser, plan);
         plan.setDeactivated(true);

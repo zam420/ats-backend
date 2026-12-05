@@ -11,6 +11,7 @@ C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\emailtempl
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\emailtemplates\service\EmailTemplateListVisibilityTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\emailtemplates\service\EmailTemplateTypeTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\evaluationplan\service\EvaluationPlanFiltersTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\evaluationplan\service\SystemTemplateAccessTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\controller\PublicJobBoardControllerTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\dto\JobPositionResTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\dto\JobPositionSearchQueryTest.java
@@ -33,8 +34,8 @@ C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\recruitmen
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\screeningquestionsform\dto\ScreeningQuestionResTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\screeningquestionsform\service\ScreeningQuestionHelperTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\screeningquestionsform\service\ScreeningQuestionsFormAccessServiceTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\screeningquestionsform\service\ScreeningQuestionsFormDeletionTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\screeningquestionsform\service\ScreeningQuestionsFormServiceAccessTest.java
-C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\screeningquestionsform\service\TemplateSystemAdminReadTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\screeningquestiontemplate\service\ScreeningQuestionTemplateServiceTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\controller\BrandSetupSecurityTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\tenant\controller\CurrentLogoSecurityTest.java
