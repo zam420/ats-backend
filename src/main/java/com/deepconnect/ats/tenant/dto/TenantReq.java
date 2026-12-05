@@ -3,7 +3,9 @@ package com.deepconnect.ats.tenant.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
+import java.util.List;
 import org.hibernate.validator.constraints.Length;
 import com.deepconnect.ats.tenant.enums.SubscriptionTier;
 
@@ -30,6 +32,6 @@ public class TenantReq {
     @Pattern(regexp = "^(?!(?:account|activate|accept-invitation|api|applications|assets|cvmanagement|demo|demo1|demo2|forgot-password|interviews|job|jobs|layout|login|register|settings|talentpool|403|404|500)$).*$", message = "{field.tenant.jobBoardPath}{validation.reservedJobBoardPath}")
     private String jobBoardPath;
 
-    @Valid
-    private TenantSmtpReq smtpSettings;
+    @Size(max = 5)
+    private List<@Valid TenantSmtpReq> smtpAccounts;
 }

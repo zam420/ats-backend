@@ -8,7 +8,9 @@ import com.deepconnect.ats.tenant.dto.TenantReq;
 import com.deepconnect.ats.tenant.dto.TenantSmtpReq;
 import com.deepconnect.ats.tenant.dto.TenantDetailsRes;
 import com.deepconnect.ats.tenant.model.Tenant;
+import com.deepconnect.ats.tenant.model.TenantSmtpAccount;
 import com.deepconnect.ats.tenant.enums.TenantType;
+import com.deepconnect.ats.tenant.enums.SmtpSecurityType;
 import com.deepconnect.ats.tenant.repo.TenantRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
@@ -276,21 +278,39 @@ class TenantServiceLogoTest {
             smtp.setHost("smtp.example.test");
             smtp.setPort(587);
             smtp.setUsername("account@example.test");
-            smtp.setSecurity("STARTTLS");
+            smtp.setSecurity(SmtpSecurityType.STARTTLS);
             smtp.setPassword("test-password");
-            req.setSmtpSettings(smtp);
+            req.setSmtpAccounts(List.of(smtp));
             when(smtpSecret.encrypt("test-password")).thenReturn("encrypted-value");
-            when(repository.findByDeactivatedFalseAndPublicId("tenant")).thenReturn(Optional.of(tenant));
+            when(repository.findForSmtpUpdateByPublicId("tenant")).thenReturn(Optional.of(tenant));
             when(repository.save(any(Tenant.class))).thenAnswer(invocation -> invocation.getArgument(0));
             try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
                 auth.when(AuthService::getLoggedInUser).thenReturn(user);
                 service.update(req);
-                assertEquals("encrypted-value", tenant.getSmtpPasswordEncrypted());
+                assertEquals("encrypted-value", tenant.getSmtpAccounts().get(0).getPasswordEncrypted());
+                tenant.getSmtpAccounts().get(0).setId("account-id");
+                smtp.setId("account-id");
                 smtp.setPassword("");
                 service.update(req);
-                assertEquals("encrypted-value", tenant.getSmtpPasswordEncrypted());
+                assertEquals("encrypted-value", tenant.getSmtpAccounts().get(0).getPasswordEncrypted());
+                smtp.setHost("different.example.test");
+                assertThrows(CustomException.class, () -> service.update(req));
+                smtp.setHost("smtp.example.test");
+                smtp.setId("another-tenant-account");
+                assertThrows(IllegalArgumentException.class, () -> service.update(req));
+                smtp.setId("account-id");
+                req.setSmtpAccounts(List.of());
+                service.update(req);
+                assertTrue(tenant.getSmtpAccounts().isEmpty());
             }
             verify(smtpSecret, times(1)).encrypt(any());
+            smtp.setId(null);
+            smtp.setPassword("test-password");
+            req.setSmtpAccounts(List.of(smtp));
+            try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
+                auth.when(AuthService::getLoggedInUser).thenReturn(user);
+                service.update(req);
+            }
             String details = new ObjectMapper().setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
                     .writeValueAsString(TenantDetailsRes.fromWithSmtp(tenant));
             assertTrue(details.contains("\"has_password\":true"));
@@ -298,14 +318,89 @@ class TenantServiceLogoTest {
             assertFalse(details.contains("sender_email"));
             assertFalse(details.contains("encrypted-value"));
             assertFalse(details.contains("test-password"));
-            assertNull(TenantDetailsRes.from(tenant).getSmtpSettings());
+            assertNull(TenantDetailsRes.from(tenant).getSmtpAccounts());
+        }
+
+        @Test
+        void smtpAccountsEnforceMaximumAndUniqueUsernames() {
+            TenantReq req = new TenantReq();
+            req.setName("Example");
+            TenantSmtpReq first = new TenantSmtpReq();
+            first.setUsername("account@example.test");
+            first.setPassword("password");
+            TenantSmtpReq second = new TenantSmtpReq();
+            second.setUsername(" ACCOUNT@example.test ");
+            second.setPassword("password");
+            try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
+                auth.when(AuthService::getLoggedInUser).thenReturn(user);
+                req.setSmtpAccounts(List.of(first, second));
+                assertThrows(IllegalArgumentException.class, () -> service.create(req));
+                req.setSmtpAccounts(List.of(first, first, first, first, first, first));
+                assertThrows(IllegalArgumentException.class, () -> service.create(req));
+            }
+            verify(repository, never()).save(any());
+        }
+
+        @Test
+        void replacingAndSwappingUsernamesFlushesOldValuesBeforeWritingNewOnes() {
+            Tenant tenant = new Tenant();
+            tenant.setId(5L);
+            tenant.setPublicId("tenant");
+            tenant.setOwnerId(2L);
+            TenantSmtpAccount first = new TenantSmtpAccount();
+            first.setId("first");
+            first.setUsername("first@example.test");
+            TenantSmtpAccount second = new TenantSmtpAccount();
+            second.setId("second");
+            second.setUsername("second@example.test");
+            TenantSmtpAccount removed = new TenantSmtpAccount();
+            removed.setId("removed");
+            removed.setUsername("third@example.test");
+            tenant.getSmtpAccounts().addAll(List.of(first, second, removed));
+            TenantSmtpReq firstEdit = smtpRequest("first", "second@example.test");
+            TenantSmtpReq secondEdit = smtpRequest("second", "first@example.test");
+            TenantSmtpReq replacement = smtpRequest(null, "third@example.test");
+            TenantReq req = new TenantReq();
+            req.setId("tenant");
+            req.setName("Example");
+            req.setSmtpAccounts(List.of(firstEdit, secondEdit, replacement));
+            when(repository.findForSmtpUpdateByPublicId("tenant")).thenReturn(Optional.of(tenant));
+            when(repository.save(any(Tenant.class))).thenAnswer(invocation -> invocation.getArgument(0));
+            doAnswer(invocation -> {
+                assertEquals(2, tenant.getSmtpAccounts().size());
+                assertTrue(first.getUsername().startsWith("~smtp-"));
+                assertTrue(second.getUsername().startsWith("~smtp-"));
+                assertNotEquals(first.getUsername(), second.getUsername());
+                return null;
+            }).when(repository).flush();
+            try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
+                auth.when(AuthService::getLoggedInUser).thenReturn(user);
+                service.update(req);
+            }
+            verify(repository).flush();
+            assertEquals("second@example.test", first.getUsername());
+            assertEquals("first@example.test", second.getUsername());
+            assertTrue(tenant.getSmtpAccounts().stream().anyMatch(a -> "third@example.test".equals(a.getUsername())));
+        }
+
+        private TenantSmtpReq smtpRequest(String id, String username) {
+            TenantSmtpReq smtp = new TenantSmtpReq();
+            smtp.setId(id);
+            smtp.setHost("smtp.example.test");
+            smtp.setPort(587);
+            smtp.setUsername(username);
+            smtp.setSecurity(SmtpSecurityType.STARTTLS);
+            smtp.setPassword("password");
+            return smtp;
         }
 
         @Test
         void newSmtpConfigurationRequiresPassword() {
             TenantReq req = new TenantReq();
             req.setName("Example");
-            req.setSmtpSettings(new TenantSmtpReq());
+            TenantSmtpReq smtp = new TenantSmtpReq();
+            smtp.setUsername("user@example.test");
+            req.setSmtpAccounts(List.of(smtp));
             try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
                 auth.when(AuthService::getLoggedInUser).thenReturn(user);
                 assertThrows(CustomException.class, () -> service.create(req));

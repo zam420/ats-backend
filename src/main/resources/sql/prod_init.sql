@@ -29,7 +29,7 @@ INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('MyItvXR8_Z6o'
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V9YvUXR8_Z5n','jpsc','Job position search for Candidate');
 -- talent pool
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1SpnTR8_Zbz','tpm','talent pool menu');
-INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES(9,'V3lOyXR8_Z60','tpc','talent pool create');
+INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V3lOyXR8_Z60','tpc','talent pool create');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V0OPqXR8_Z61','tpe','talent pool edit');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V5StGXR8_Z62','tps','talent pool search');
 -- candidate resume
@@ -45,13 +45,18 @@ INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6b'
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6c','cres','candidate resume email search');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6d','rdft','resume detail feedback tab');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6e','rdht','resume detail history tab');
+
 -- settings
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6f','stm','settings menu');
+
 -- email template
+INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('n3S345R8_Z6k','etsa','email template system admin');#write access to system templates for email templates
+INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('n1S7haR8_Z6k','eta','email template admin');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6g','etm','email template menu');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6h','etc','email template create');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6i','ete','email template edit');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6j','ets','email template search');
+
 -- evaluation plan
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('n3StGXR8_Z6k','iptsa','evaluation plan template system admin');#write access to system templates for evaluation plans (formaly called interview process)
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('n1StGXR8_Z6k','ipta','evaluation plan template admin');
@@ -59,6 +64,7 @@ INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6k'
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('4RStGXR8_Z6k','iptc','evaluation plan template create');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6l','ipte','evaluation plan template edit');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6m','ipts','evaluation plan template search');
+
 -- recruitment pipeline
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('t3StGXR8_Z6k','rptsa','recruitment pipeline template system admin');#write access to system templates for recruitment pipeline
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('6fStGXR8_Z6k','rpta','recruitment pipeline template admin');
@@ -66,6 +72,7 @@ INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('ulStGXR8_Z6k'
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('aRStGXR8_Z6k','rptc','recruitment pipeline template create');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('q1ynGXR8_Z6l','rpte','recruitment pipeline template edit');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('b1sgGXR8_Z6m','rpts','recruitment pipeline template search');
+
 -- screening question template
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('n3StGaR8_Z6k','sqtsa','screening question forms system admin');#write access to system formss for screening questions
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('n1StGvR8_Z6k','sqta','screening question forms admin');
@@ -73,6 +80,7 @@ INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StaXR8_Z6k'
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('4RStGeR8_Z6k','sqtc','screening question forms create');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1SvGXR8_Z6l','sqte','screening question forms edit');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXt8_Z6m','sqts','screening question forms search');
+
 -- interview
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6n','ic','interview create');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6o','is','interview search');
@@ -134,6 +142,8 @@ INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'rdft', `id` FROM `rbac_permission` WHERE `code` = 'rdft';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'rdht', `id` FROM `rbac_permission` WHERE `code` = 'rdht';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'stm', `id` FROM `rbac_permission` WHERE `code` = 'stm';
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'etsa', `id` FROM `rbac_permission` WHERE `code` = 'etsa'; #not available to HR admin - email template super admin - write access to system termplates for interview plan
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'eta', `id` FROM `rbac_permission` WHERE `code` = 'eta'; 
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'etm', `id` FROM `rbac_permission` WHERE `code` = 'etm';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'etc', `id` FROM `rbac_permission` WHERE `code` = 'etc'; 
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'ete', `id` FROM `rbac_permission` WHERE `code` = 'ete'; 
@@ -212,9 +222,10 @@ INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'rdft', `id` FROM `rbac_permission` WHERE `code` = 'rdft';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'rdht', `id` FROM `rbac_permission` WHERE `code` = 'rdht';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'stm', `id` FROM `rbac_permission` WHERE `code` = 'stm';
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'eta', `id` FROM `rbac_permission` WHERE `code` = 'eta';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'etm', `id` FROM `rbac_permission` WHERE `code` = 'etm';
-INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'etc', `id` FROM `rbac_permission` WHERE `code` = 'etc'; #not available to HR Recruiter - email template create
-INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'ete', `id` FROM `rbac_permission` WHERE `code` = 'ete'; #not available to HR Recruiter - email template edit
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'etc', `id` FROM `rbac_permission` WHERE `code` = 'etc'; 
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'ete', `id` FROM `rbac_permission` WHERE `code` = 'ete'; 
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'ets', `id` FROM `rbac_permission` WHERE `code` = 'ets';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'ipta', `id` FROM `rbac_permission` WHERE `code` = 'ipta'; #not available to HR Recruiter - interview plan template admin
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'iptm', `id` FROM `rbac_permission` WHERE `code` = 'iptm'; 
@@ -277,6 +288,10 @@ INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'rdht', `id` FROM `rbac_permission` WHERE `code` = 'rdht';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'stm', `id` FROM `rbac_permission` WHERE `code` = 'stm';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'etm', `id` FROM `rbac_permission` WHERE `code` = 'etm';
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'ets', `id` FROM `rbac_permission` WHERE `code` = 'ets';
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'etm', `id` FROM `rbac_permission` WHERE `code` = 'etm';
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'etc', `id` FROM `rbac_permission` WHERE `code` = 'etc'; 
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'ete', `id` FROM `rbac_permission` WHERE `code` = 'ete'; 
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'ets', `id` FROM `rbac_permission` WHERE `code` = 'ets';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'iptm', `id` FROM `rbac_permission` WHERE `code` = 'iptm'; 
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'iptc', `id` FROM `rbac_permission` WHERE `code` = 'iptc'; 

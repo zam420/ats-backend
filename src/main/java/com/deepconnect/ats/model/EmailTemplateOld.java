@@ -18,7 +18,7 @@ import java.util.Map;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class EmailTemplate {
+public class EmailTemplateOld {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

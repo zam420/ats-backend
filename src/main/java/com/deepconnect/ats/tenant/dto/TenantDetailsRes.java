@@ -6,6 +6,7 @@ import java.util.List;
 
 import com.deepconnect.ats.tenant.model.Tenant;
 import com.deepconnect.ats.tenant.enums.SubscriptionTier;
+import com.deepconnect.ats.tenant.enums.SmtpSecurityType;
 
 @Data
 public class TenantDetailsRes {
@@ -22,28 +23,30 @@ public class TenantDetailsRes {
     private boolean hasMenubarLogo;
     private boolean customizeSidebar;
     private boolean hasLoginSidebar;
-    private SmtpSettings smtpSettings;
+    private List<SmtpSettings> smtpAccounts;
 
     @Data
     public static class SmtpSettings {
+        private String id;
         private String host;
         private Integer port;
         private String username;
-        private String security;
+        private SmtpSecurityType security;
         private boolean hasPassword;
     }
 
     public static TenantDetailsRes fromWithSmtp(Tenant entity) {
         TenantDetailsRes res = from(entity);
-        if (entity.getSmtpHost() != null) {
+        res.setSmtpAccounts(entity.getSmtpAccounts().stream().map(account -> {
             SmtpSettings smtp = new SmtpSettings();
-            smtp.setHost(entity.getSmtpHost());
-            smtp.setPort(entity.getSmtpPort());
-            smtp.setUsername(entity.getSmtpUsername());
-            smtp.setSecurity(entity.getSmtpSecurity());
-            smtp.setHasPassword(entity.getSmtpPasswordEncrypted() != null);
-            res.setSmtpSettings(smtp);
-        }
+            smtp.setId(account.getId());
+            smtp.setHost(account.getHost());
+            smtp.setPort(account.getPort());
+            smtp.setUsername(account.getUsername());
+            smtp.setSecurity(account.getSecurity());
+            smtp.setHasPassword(account.getPasswordEncrypted() != null);
+            return smtp;
+        }).toList());
         return res;
     }
     

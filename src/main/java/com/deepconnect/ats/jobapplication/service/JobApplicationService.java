@@ -59,6 +59,9 @@ public class JobApplicationService {
     @Value("${ats.storage.root:./uploads}")
     private String storageRoot;
 
+    @Value("${jobApplication.dir}")
+    private String jobApplicationsDir;
+
     @Value("${jobApplication.maxResumeSizeBytes}")
     private long maxResumeSizeBytes;
 
@@ -122,7 +125,7 @@ public class JobApplicationService {
         }
         String storedName = UUID.randomUUID() + extension;
         Path root = Paths.get(storageRoot).toAbsolutePath().normalize();
-        Path target = root.resolve("job-jobApplicationRepository").resolve(storedName);
+        Path target = root.resolve(jobApplicationsDir).resolve(storedName);
         try {
             Files.createDirectories(target.getParent());
             try (var input = resume.getInputStream()) {
@@ -164,7 +167,7 @@ public class JobApplicationService {
         application.setCountryCode(request.getCountryCode().trim());
         application.setPhoneNumber(request.getPhoneNumber().trim());
         application.setCurrentLocation(request.getCurrentLocation().trim());
-        application.setResumePath("job-jobApplicationRepository/" + storedName);
+        application.setResumePath(jobApplicationsDir + "/" + storedName);
         application.setResumeName(originalName);
         jobApplicationRepository.saveAndFlush(application);
         for (JobApplicationScreeningQuestionAnswer answer : validated) {

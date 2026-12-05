@@ -8,7 +8,6 @@ import java.time.ZoneOffset;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.AccessDeniedException;
@@ -46,7 +45,9 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class RegisterTenantUserService {
 
-    private static final long INVITATION_VALID_HOURS = 72;
+    @Value("${account.invitationValidHours:72}")
+    private long invitationValidHours;
+    
     private static final String APPLICATION_NAME = "RemotePeople";
     private final UserRepository userRepo;
     private final TenantRepository tenantRepo;
@@ -72,7 +73,7 @@ public class RegisterTenantUserService {
         }
         String token = InvitationTokenGenerator.generate(frontendBaseUrl);
         user.setInvitationTokenHash(hash(token));
-        user.setInvitationExpiresAt(LocalDateTime.now(ZoneOffset.UTC).plusHours(INVITATION_VALID_HOURS));
+        user.setInvitationExpiresAt(LocalDateTime.now(ZoneOffset.UTC).plusHours(invitationValidHours));
         userRepo.saveAndFlush(user);
         roleRepo.addUserToRole(request.getRole(), user.getId(), user.getPublicId());
         try{
@@ -102,7 +103,7 @@ public class RegisterTenantUserService {
         try{
             this.sendInvitationEmail(user.getEmail(), token);
             user.setInvitationTokenHash(hash(token));
-            user.setInvitationExpiresAt(LocalDateTime.now(ZoneOffset.UTC).plusHours(INVITATION_VALID_HOURS));
+            user.setInvitationExpiresAt(LocalDateTime.now(ZoneOffset.UTC).plusHours(invitationValidHours));
             userRepo.saveAndFlush(user);
         } catch (Exception ex) {
             log.error(ex.getMessage() + ex.getStackTrace().toString());
@@ -163,7 +164,7 @@ public class RegisterTenantUserService {
         String baseUrl = frontendBaseUrl.endsWith("/") ? frontendBaseUrl.substring(0, frontendBaseUrl.length() - 1) : frontendBaseUrl;
         String link = baseUrl + "/accept-invitation#" + token;
         var content = emailLocalizationService.getEmailContent(EmailType.ACCOUNT_INVITATION,
-                Map.of("invitationLink", link, "applicationName", APPLICATION_NAME, "validHours", INVITATION_VALID_HOURS));
+                Map.of("invitationLink", link, "applicationName", APPLICATION_NAME, "validHours", invitationValidHours));
         emailService.sendEmail(email, content.getSubject(), content.getBody());
     }
 

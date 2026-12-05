@@ -3,6 +3,7 @@ package com.deepconnect.ats.tenant.service;
 import org.springframework.stereotype.Service;
 
 import com.deepconnect.ats.tenant.model.Tenant;
+import com.deepconnect.ats.tenant.model.TenantSmtpAccount;
 import com.deepconnect.ats.tenant.repo.TenantRepository;
 import com.deepconnect.ats.auth.service.AuthService;
 import com.deepconnect.ats.auth.dto.LoggedInUserDetails;
@@ -27,6 +28,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import java.util.List;
 import java.util.Set;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Objects;
 
 import org.springframework.data.domain.Page;
 import org.springframework.web.multipart.MultipartFile;
@@ -51,15 +55,7 @@ public class TenantService {
         plan.setName(req.getName().trim());
         plan.setDescription(req.getDescription());
         plan.setJobBoardPath(jobBoardPath);
-        TenantSmtpReq smtp = req.getSmtpSettings();
-        if (smtp != null) {
-            plan.setSmtpHost(smtp.getHost().trim());
-            plan.setSmtpPort(smtp.getPort());
-            plan.setSmtpUsername(smtp.getUsername().trim());
-            plan.setSmtpSecurity(smtp.getSecurity());
-            if (smtp.getPassword() != null && !smtp.getPassword().isEmpty())
-                plan.setSmtpPasswordEncrypted(smtpSecret.encrypt(smtp.getPassword()));
-        }
+        saveSmtpAccounts(req, plan);
         return tenantRepository.save(plan).getPublicId();
     }
 
@@ -125,7 +121,9 @@ public class TenantService {
         if (req.getId() == null) 
             throw new InternalServerException(String.format("Invalid Tenant Id: User: %s, Tenant: %s", AuthService.getLoggedInUser().getPublicId(), req.getId()));
 
-        Tenant tenant = tenantRepository.findByDeactivatedFalseAndPublicId(req.getId())
+        Tenant tenant = (req.getSmtpAccounts() == null
+                ? tenantRepository.findByDeactivatedFalseAndPublicId(req.getId())
+                : tenantRepository.findForSmtpUpdateByPublicId(req.getId()))
                 .orElseThrow(() -> new InternalServerException(String.format("Tenant not found: User: %s, Tenant: %s", AuthService.getLoggedInUser().getPublicId(), req.getId())));
 
         LoggedInUserDetails loggedInUser = AuthService.getLoggedInUser();
@@ -145,7 +143,9 @@ public class TenantService {
     @Transactional
     public String updateCurrentBrand(TenantReq req, MultipartFile logo, MultipartFile headerLogo, MultipartFile banner,
             MultipartFile favicon, MultipartFile sidebar, MultipartFile menubarLogo) {
-        Tenant tenant = getCurrentTenant();
+        Tenant tenant = req.getSmtpAccounts() == null ? getCurrentTenant()
+                : tenantRepository.findForSmtpUpdateById(AuthService.getLoggedInUser().getTenantId())
+                    .orElseThrow(() -> new InternalServerException("Tenant not found: User:" + AuthService.getLoggedInUser().getPublicId()));
         if (req.getId() == null || !req.getId().equals(tenant.getPublicId()))
             throw new InternalServerException("Invalid tenant for current brand update");
         if (req.getSubscriptionTier() != null && req.getSubscriptionTier() != tenant.getSubscriptionTier())
@@ -222,10 +222,63 @@ public class TenantService {
     }
 
     private void validateSmtp(TenantReq req, Tenant tenant) {
-        TenantSmtpReq smtp = req.getSmtpSettings();
-        if (smtp != null && (smtp.getPassword() == null || smtp.getPassword().isEmpty())
-                && tenant.getSmtpPasswordEncrypted() == null) {
-            throw new CustomException(CustomExceptionType.SMTP_PASSWORD_REQUIRED);
+        if (req.getSmtpAccounts() == null) return;
+        if (req.getSmtpAccounts().size() > 5) throw new IllegalArgumentException("At most five SMTP accounts are allowed");
+        Set<String> ids = new HashSet<>();
+        Set<String> usernames = new HashSet<>();
+        for (TenantSmtpReq smtp : req.getSmtpAccounts()) {
+            if (smtp == null || smtp.getUsername() == null || smtp.getUsername().isBlank()
+                    || !usernames.add(smtp.getUsername().trim().toLowerCase(Locale.ROOT))) {
+                throw new IllegalArgumentException("SMTP usernames must be unique within the tenant");
+            }
+            TenantSmtpAccount existing = null;
+            if (smtp.getId() != null) {
+                if (!ids.add(smtp.getId())) throw new IllegalArgumentException("Duplicate SMTP account");
+                existing = tenant.getSmtpAccounts().stream()
+                        .filter(account -> Objects.equals(account.getId(), smtp.getId())).findFirst()
+                        .orElseThrow(() -> new IllegalArgumentException("SMTP account does not belong to tenant"));
+            }
+            if ((smtp.getPassword() == null || smtp.getPassword().isEmpty())
+                    && (existing == null || existing.getPasswordEncrypted() == null
+                        || !Objects.equals(existing.getHost(), smtp.getHost() == null ? null : smtp.getHost().trim())
+                        || !Objects.equals(existing.getPort(), smtp.getPort())
+                        || !existing.getUsername().equalsIgnoreCase(smtp.getUsername().trim())
+                        || existing.getSecurity() != smtp.getSecurity())) {
+                throw new CustomException(CustomExceptionType.SMTP_PASSWORD_REQUIRED);
+            }
+        }
+    }
+
+    private void saveSmtpAccounts(TenantReq req, Tenant tenant) {
+        if (req.getSmtpAccounts() == null) return;
+        Set<String> retained = new HashSet<>();
+        for (TenantSmtpReq smtp : req.getSmtpAccounts()) {
+            if (smtp.getId() != null) retained.add(smtp.getId());
+        }
+        boolean needsFlush = tenant.getSmtpAccounts().removeIf(account -> account.getId() != null && !retained.contains(account.getId()));
+        for (TenantSmtpAccount account : tenant.getSmtpAccounts()) {
+            TenantSmtpReq requested = req.getSmtpAccounts().stream()
+                    .filter(item -> Objects.equals(item.getId(), account.getId())).findFirst().orElse(null);
+            if (account.getId() != null && requested != null && !account.getUsername().equals(requested.getUsername().trim())) {
+                account.setUsername("~smtp-" + java.util.UUID.randomUUID());
+                needsFlush = true;
+            }
+        }
+        if (needsFlush) tenantRepository.flush();
+        for (TenantSmtpReq smtp : req.getSmtpAccounts()) {
+            TenantSmtpAccount account = smtp.getId() == null ? new TenantSmtpAccount() : tenant.getSmtpAccounts().stream()
+                    .filter(item -> Objects.equals(item.getId(), smtp.getId())).findFirst().orElseThrow();
+            if (smtp.getId() == null) {
+                account.setTenant(tenant);
+                tenant.getSmtpAccounts().add(account);
+            }
+            account.setHost(smtp.getHost().trim());
+            account.setPort(smtp.getPort());
+            account.setUsername(smtp.getUsername().trim());
+            account.setSecurity(smtp.getSecurity());
+            if (smtp.getPassword() != null && !smtp.getPassword().isEmpty()) {
+                account.setPasswordEncrypted(smtpSecret.encrypt(smtp.getPassword()));
+            }
         }
     }
 
@@ -325,7 +378,7 @@ public class TenantService {
     public AtsPageRsp<TenantRes> findAll(AtsPageQuery query) {
         boolean isAdmin = tenantAccessService.isUserInTenantSystemAdminRole(AuthService.getLoggedInUser());
         Page<Tenant> page = isAdmin 
-            ? tenantRepository.findAllForTenantAdmin(Set.of(TenantType.CLIENT, TenantType.OWNER), query.toPageable()) 
+            ? tenantRepository.findAllForTenantAdmin(Set.of(TenantType.CLIENT), query.toPageable()) 
             : tenantRepository.findAllForTenantNonAdmin(TenantType.CLIENT, AuthService.getLoggedInUser().getUserId(), query.toPageable());
         return AtsPageRsp.of(page.map(TenantRes::from));
     }
@@ -339,7 +392,7 @@ public class TenantService {
     public List<TenantResBase> findAllAsList() {
         boolean isAdmin = tenantAccessService.isUserInTenantSystemAdminRole(AuthService.getLoggedInUser());
         List<Tenant> tenants = isAdmin 
-            ? tenantRepository.findAllForTenantAdminAsList(Set.of(TenantType.CLIENT, TenantType.OWNER)) 
+            ? tenantRepository.findAllForTenantAdminAsList(Set.of(TenantType.CLIENT)) 
             : tenantRepository.findAllForTenantNonAdminAsList(TenantType.CLIENT, AuthService.getLoggedInUser().getUserId());
         return tenants.stream().map(TenantResBase::from).toList();
     }

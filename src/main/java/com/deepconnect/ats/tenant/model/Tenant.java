@@ -1,12 +1,15 @@
 package com.deepconnect.ats.tenant.model;
 
 import org.hibernate.validator.constraints.Length;
+
 import jakarta.validation.constraints.NotBlank;
 
 import com.deepconnect.ats.common.model.OperatableBaseEntity;
 import com.deepconnect.ats.user.model.User;
 import com.deepconnect.ats.tenant.enums.TenantType;
 import com.deepconnect.ats.tenant.enums.SubscriptionTier;
+import java.util.ArrayList;
+import java.util.List;
 
 import jakarta.persistence.*;
 import lombok.*;
@@ -60,19 +63,10 @@ public class Tenant extends OperatableBaseEntity {
     @Column(length = 255)
     private String loginSidebarPath;
 
-    @Column(length = 255)
-    private String smtpHost;
-
-    private Integer smtpPort;
-
-    @Column(length = 255)
-    private String smtpUsername;
-
-    @Column(length = 20)
-    private String smtpSecurity;
-
-    @Column(length = 1500)
-    private String smtpPasswordEncrypted;
+    @OneToMany(mappedBy = "tenant", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("username ASC")
+    @Builder.Default
+    private List<TenantSmtpAccount> smtpAccounts = new ArrayList<>();
 
     @Column(columnDefinition = "tinyint(1) default false")
     @Builder.Default

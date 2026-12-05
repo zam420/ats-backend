@@ -3,8 +3,10 @@ package com.deepconnect.ats.tenant.repo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import jakarta.persistence.LockModeType;
 
 import com.deepconnect.ats.common.repo.OperatableBaseRepository;
 import com.deepconnect.ats.tenant.model.Tenant;
@@ -27,6 +29,14 @@ public interface TenantRepository extends OperatableBaseRepository<Tenant, Long>
     java.util.Optional<Tenant> findByJobBoardPathAndDeactivatedFalseAndType(String jobBoardPath, TenantType type);
 
     java.util.Optional<Tenant> findByDeactivatedFalseAndPublicIdAndType(String publicId, TenantType type);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM Tenant t WHERE t.deactivated = false AND t.publicId = :publicId")
+    java.util.Optional<Tenant> findForSmtpUpdateByPublicId(@Param("publicId") String publicId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM Tenant t WHERE t.deactivated = false AND t.id = :id")
+    java.util.Optional<Tenant> findForSmtpUpdateById(@Param("id") Long id);
 
     @Query("SELECT ip FROM Tenant ip WHERE ip.deactivated = false AND ip.type IN :type")
     Page<Tenant> findAllForTenantAdmin(@Param("type") Set<TenantType> type, Pageable pageable);

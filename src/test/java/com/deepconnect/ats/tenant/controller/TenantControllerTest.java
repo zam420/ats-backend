@@ -53,7 +53,7 @@ class TenantControllerTest {
                 .andExpect(jsonPath("$.result.subscription_tier").value("PLUS"))
                 .andExpect(jsonPath("$.result.header_logo_url").value("/logo"))
                 .andExpect(jsonPath("$.result.favicon_url").value("/favicon"))
-                .andExpect(jsonPath("$.result.smtp_settings").doesNotExist());
+                .andExpect(jsonPath("$.result.smtp_accounts").doesNotExist());
     }
 
     @Test
@@ -147,7 +147,7 @@ class TenantControllerTest {
     void smtpSettingsAreValidatedForCreateAndUpdate() throws Exception {
         when(service.create(any(TenantReq.class))).thenReturn("tenant-id");
         when(service.update(any(TenantReq.class))).thenReturn("tenant-id");
-        String smtp = "\"smtp_settings\":{\"host\":\"smtp.example.test\",\"port\":587,\"username\":\"user@example.test\",\"security\":\"STARTTLS\",\"password\":\"secret\"}";
+        String smtp = "\"smtp_accounts\":[{\"host\":\"smtp.example.test\",\"port\":587,\"username\":\"user@example.test\",\"security\":\"STARTTLS\",\"password\":\"secret\"}]";
         for (String endpoint : new String[] { "create", "update" }) {
             String json = "{\"name\":\"Example\"," + smtp + "}";
             mvc.perform(post("/api/tenant/" + endpoint).contentType(MediaType.APPLICATION_JSON).content(json))

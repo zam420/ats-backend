@@ -31,4 +31,21 @@ public class TenantSmtpSecret {
             throw new IllegalStateException("Could not encrypt SMTP password", ex);
         }
     }
+
+    public String decrypt(String value) {
+        try {
+            byte[] data = Base64.getDecoder().decode(value);
+            if (data.length <= NONCE_LENGTH) throw new IllegalArgumentException("Invalid SMTP secret");
+            ByteBuffer buffer = ByteBuffer.wrap(data);
+            byte[] nonce = new byte[NONCE_LENGTH];
+            buffer.get(nonce);
+            byte[] encrypted = new byte[buffer.remaining()];
+            buffer.get(encrypted);
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.DECRYPT_MODE, encryptionUtil.getEncryptionKey(), new GCMParameterSpec(128, nonce));
+            return new String(cipher.doFinal(encrypted), StandardCharsets.UTF_8);
+        } catch (GeneralSecurityException ex) {
+            throw new IllegalStateException("Could not decrypt SMTP password", ex);
+        }
+    }
 }

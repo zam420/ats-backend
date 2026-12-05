@@ -22,12 +22,14 @@ class TenantSmtpSecretTest {
         TenantSmtpSecret secret = new TenantSmtpSecret(keys);
         String first = secret.encrypt("test-password");
         String second = secret.encrypt("test-password");
+        assertEquals("test-password", secret.decrypt(first));
         assertNotEquals(first, second);
         byte[] encoded = Base64.getDecoder().decode(first);
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, Arrays.copyOf(encoded, 12)));
         assertEquals("test-password", new String(cipher.doFinal(Arrays.copyOfRange(encoded, 12, encoded.length)), StandardCharsets.UTF_8));
         encoded[encoded.length - 1] ^= 1;
+        assertThrows(IllegalStateException.class, () -> secret.decrypt(Base64.getEncoder().encodeToString(encoded)));
         cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, Arrays.copyOf(encoded, 12)));
         assertThrows(javax.crypto.AEADBadTagException.class, () -> cipher.doFinal(Arrays.copyOfRange(encoded, 12, encoded.length)));
     }

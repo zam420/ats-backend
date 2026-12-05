@@ -1,12 +1,12 @@
-package com.deepconnect.ats.service;
+package com.deepconnect.ats.emailtemplates.service;
 
 import com.deepconnect.ats.auth.service.AuthService;
 import com.deepconnect.ats.common.exception.InternalServerException;
 import com.deepconnect.ats.dto.AtsPageQuery;
 import com.deepconnect.ats.dto.AtsPageRsp;
-import com.deepconnect.ats.model.EmailTemplate;
+import com.deepconnect.ats.model.EmailTemplateOld;
 import com.deepconnect.ats.model.EmailTemplateSharing;
-import com.deepconnect.ats.repository.EmailTemplateRepository;
+import com.deepconnect.ats.repository.EmailTemplateRepositoryOld;
 import com.deepconnect.ats.repository.EmailTemplateSharingRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -21,36 +21,36 @@ import java.util.Optional;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class EmailTemplateService {
+public class EmailTemplateServiceOld {
 
-    private final EmailTemplateRepository emailTemplateRepository;
+    private final EmailTemplateRepositoryOld emailTemplateRepository;
     private final EmailTemplateSharingRepository sharingRepository;
 
-    public AtsPageRsp<EmailTemplate> listTemplates(AtsPageQuery query) {
-        Page<EmailTemplate> page = emailTemplateRepository.findAll(query.toPageable());
+    public AtsPageRsp<EmailTemplateOld> listTemplates(AtsPageQuery query) {
+        Page<EmailTemplateOld> page = emailTemplateRepository.findAll(query.toPageable());
         return AtsPageRsp.of(page);
     }
 
-    public List<EmailTemplate> listActive() {
+    public List<EmailTemplateOld> listActive() {
         return emailTemplateRepository.findByStatus(0);
     }
 
-    public Optional<EmailTemplate> getById(Long id) {
+    public Optional<EmailTemplateOld> getById(Long id) {
         return emailTemplateRepository.findById(id);
     }
 
     @Transactional
-    public Long save(EmailTemplate template) {
+    public Long save(EmailTemplateOld template) {
         Long currentUserId = AuthService.getLoggedInUserId();
         if (currentUserId == null) currentUserId = 1L;
 
-        EmailTemplate entity;
+        EmailTemplateOld entity;
         if (template.getId() != null) {
             entity = emailTemplateRepository.findById(template.getId())
                     .orElseThrow(() -> new InternalServerException("Email template not found: " + template.getId()));
             entity.setLastModifiedById(currentUserId);
         } else {
-            entity = new EmailTemplate();
+            entity = new EmailTemplateOld();
             entity.setCreateById(currentUserId);
             entity.setLastModifiedById(currentUserId);
         }
@@ -70,7 +70,7 @@ public class EmailTemplateService {
 
     @Transactional
     public void changeStatus(Long id, Integer status) {
-        EmailTemplate template = emailTemplateRepository.findById(id)
+        EmailTemplateOld template = emailTemplateRepository.findById(id)
                 .orElseThrow(() -> new InternalServerException("Email template not found: " + id));
         template.setStatus(status);
         emailTemplateRepository.save(template);

@@ -45,6 +45,8 @@ public enum CustomExceptionType {
     JOB_EVALUATION_PASS_REQUIRED("jobEvaluationPassRequired"),
     JOB_EVALUATION_FAIL_REQUIRED("jobEvaluationFailRequired"),
 
+    EMAIL_TEMPLATE_FROM_NOT_ALLOWED("emailTemplateFromNotAllowed"),
+    EMAIL_TEMPLATE_PLACEHOLDERS_REQUIRED("emailTemplatePlaceholdersRequired"),
     VALIDATION_RANGE("validation.range"),
     VALIDATION_MUST_ADD("validation.mustAdd"),
     VALIDATION_MAX_SIZE("validation.maxSize"),

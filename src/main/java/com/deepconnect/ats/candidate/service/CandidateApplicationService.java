@@ -64,6 +64,9 @@ public class CandidateApplicationService {
     @Value("${ats.storage.root:./uploads}")
     private String storageRoot;
 
+    @Value("${jobApplication.dir}")
+    private String jobApplicationsDir;
+
     /**
      * Get all candidates given job Public ID as a list. 
      * Used for selection dropdowns e.g. in job position forms
@@ -107,13 +110,13 @@ public class CandidateApplicationService {
         JobApplication application = authorizedContext(candidateId).application();
         String stored = application.getResumePath();
         String filename = application.getResumeName();
-        if (stored == null || !stored.matches("job-applications/[0-9a-fA-F-]{36}\\.(pdf|doc|docx)")
+        if (stored == null || !stored.matches(jobApplicationsDir + "/[0-9a-fA-F-]{36}\\.(pdf|doc|docx)")
                 || filename == null || filename.isBlank() || filename.chars().anyMatch(Character::isISOControl)) {
             throw new InternalServerException("Invalid application resume metadata");
         }
         try {
             Path root = Paths.get(storageRoot).toRealPath();
-            Path folder = root.resolve("job-applications").toRealPath();
+            Path folder = root.resolve(jobApplicationsDir).toRealPath();
             Path path = root.resolve(stored).toRealPath();
             if (!folder.startsWith(root) || !path.getParent().equals(folder) || !Files.isRegularFile(path)) {
                 throw new InternalServerException("Invalid application resume path");

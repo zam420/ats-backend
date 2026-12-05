@@ -6,6 +6,12 @@ public enum PermissionType {
     TENANT_ADMIN("clna"),
     TENANT_EDIT_OWN("clncure"),
 
+    EMAIL_TEMPLATE_SYSTEM_ADMIN("etsa"),
+    EMAIL_TEMPLATE_ADMIN("eta"),
+    EMAIL_TEMPLATE_CREATE("etc"),
+    EMAIL_TEMPLATE_EDIT("ete"),
+    EMAIL_TEMPLATE_SEARCH("ets"),
+
     INTERVIEW_PLAN_TEMPLATE_SYSTEM_ADMIN("iptsa"),
     INTERVIEW_PLAN_TEMPLATE_ADMIN("ipta"),
     INTERVIEW_PLAN_TEMPLATE_CREATE("iptc"),

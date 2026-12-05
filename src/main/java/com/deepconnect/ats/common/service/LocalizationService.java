@@ -36,7 +36,7 @@ public class LocalizationService {
         Locale locale = getUserLocale();
         return messageSource.getMessage(key, null, locale);
     }
-    
+
 }
 
 

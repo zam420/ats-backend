@@ -1,18 +1,20 @@
 package com.deepconnect.ats.tenant.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.deepconnect.ats.tenant.enums.SmtpSecurityType;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import lombok.Data;
 import lombok.ToString;
 import org.hibernate.validator.constraints.Length;
 
 @Data
 public class TenantSmtpReq {
+    private String id;
+
     @NotBlank
     @Length(max = 255)
     private String host;
@@ -22,15 +24,13 @@ public class TenantSmtpReq {
     @Max(65535)
     private Integer port;
 
-    @NotBlank
-    @Email
-    @Pattern(regexp = "[^\\s@]+@[^\\s@]+")
-    @Length(max = 255)
+    @NotBlank(message = "{field.user.email}{validation.notBlank}")
+    @Length(min = 7, max = 50, message = "{field.user.email}{validation.length}")
+    @Email(message = "{field.user.email}{validation.email}")
     private String username;
 
-    @NotBlank
-    @Pattern(regexp = "STARTTLS|TLS|NONE")
-    private String security;
+    @NotNull
+    private SmtpSecurityType security;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @ToString.Exclude

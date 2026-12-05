@@ -7,7 +7,6 @@ import com.deepconnect.ats.auth.dto.LoggedInUserDetails;
 import com.deepconnect.ats.auth.dto.RolesPermissionsPair;
 import com.deepconnect.ats.auth.service.AuthService;
 import com.deepconnect.ats.common.dto.EnumsExtendedRes;
-import com.deepconnect.ats.common.dto.TemplateFiltersRes;
 import com.deepconnect.ats.dto.ApiResult;
 import com.deepconnect.ats.dto.AtsPageRsp;
 import com.deepconnect.ats.user.dto.LockUserReq;

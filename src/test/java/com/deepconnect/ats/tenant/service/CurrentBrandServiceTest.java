@@ -8,6 +8,7 @@ import com.deepconnect.ats.tenant.dto.TenantReq;
 import com.deepconnect.ats.tenant.enums.TenantType;
 import com.deepconnect.ats.tenant.enums.SubscriptionTier;
 import com.deepconnect.ats.tenant.model.Tenant;
+import com.deepconnect.ats.tenant.model.TenantSmtpAccount;
 import com.deepconnect.ats.tenant.repo.TenantRepository;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
@@ -39,8 +40,10 @@ class CurrentBrandServiceTest {
         own.setOwnerId(99L);
         own.setType(TenantType.OWNER);
         own.setName("Original");
-        own.setSmtpHost("smtp.example.test");
-        own.setSmtpUsername("account@example.test");
+        TenantSmtpAccount smtp = new TenantSmtpAccount();
+        smtp.setHost("smtp.example.test");
+        smtp.setUsername("account@example.test");
+        own.getSmtpAccounts().add(smtp);
         Tenant other = new Tenant();
         other.setId(3L);
         other.setPublicId("other-tenant");
@@ -55,7 +58,7 @@ class CurrentBrandServiceTest {
         try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
             auth.when(AuthService::getLoggedInUser).thenReturn(user);
             assertEquals("own", service.findCurrentBrand().getId());
-            assertEquals("account@example.test", service.findCurrentBrand().getSmtpSettings().getUsername());
+            assertEquals("account@example.test", service.findCurrentBrand().getSmtpAccounts().get(0).getUsername());
             assertThrows(InternalServerException.class, () -> service.updateCurrentBrand(req, null, null, null, null, null));
             verify(repository, never()).save(any());
             req.setId("own");
