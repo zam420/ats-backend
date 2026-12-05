@@ -315,6 +315,8 @@ class CurrentBrandServiceTest {
     @Test
     void sidebarBrandingUsesAuthenticatedTenantAndOnlyPaidImages() {
         Tenant own = new Tenant();
+        own.setType(TenantType.CLIENT);
+        own.setJobBoardPath("own-brand");
         own.setSubscriptionTier(SubscriptionTier.PRO);
         own.setCustomizeSidebar(true);
         own.setHeaderLogoPath("12345678-1234-1234-1234-123456789abc.svg");
@@ -323,16 +325,24 @@ class CurrentBrandServiceTest {
         when(repository.findByDeactivatedFalseAndId(1L)).thenReturn(Optional.of(own));
         try (MockedStatic<AuthService> auth = Mockito.mockStatic(AuthService.class)) {
             auth.when(AuthService::getLoggedInUser).thenReturn(user);
-            var branding = service.findCurrentSidebarBranding("");
+            var userBranding = service.findCurrentUserBranding("");
+            var branding = userBranding.sidebarBranding();
             assertEquals(SubscriptionTier.PRO, branding.subscriptionTier());
             assertTrue(branding.headerLogoUrl().endsWith(own.getMenubarLogoPath()));
             assertTrue(branding.faviconUrl().endsWith(own.getFaviconPath()));
+            assertEquals("own-brand", userBranding.path());
+            assertFalse(userBranding.jobBoardEnabled());
+            own.setJobBoardEnabled(true);
+            assertTrue(service.findCurrentUserBranding("").jobBoardEnabled());
+            own.setType(TenantType.OWNER);
+            assertEquals("", service.findCurrentUserBranding("").path());
+            assertFalse(service.findCurrentUserBranding("").jobBoardEnabled());
             own.setCustomizeSidebar(false);
-            assertNull(service.findCurrentSidebarBranding("").headerLogoUrl());
-            assertNull(service.findCurrentSidebarBranding("").faviconUrl());
+            assertNull(service.findCurrentUserBranding("").sidebarBranding().headerLogoUrl());
+            assertNull(service.findCurrentUserBranding("").sidebarBranding().faviconUrl());
             own.setSubscriptionTier(SubscriptionTier.CORE);
-            assertNull(service.findCurrentSidebarBranding("").headerLogoUrl());
-            assertNull(service.findCurrentSidebarBranding("").faviconUrl());
+            assertNull(service.findCurrentUserBranding("").sidebarBranding().headerLogoUrl());
+            assertNull(service.findCurrentUserBranding("").sidebarBranding().faviconUrl());
         }
     }
 }

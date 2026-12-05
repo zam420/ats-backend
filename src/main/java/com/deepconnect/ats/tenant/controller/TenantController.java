@@ -21,7 +21,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import org.springframework.core.io.FileSystemResource;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -41,16 +40,6 @@ import java.util.HexFormat;
 public class TenantController {
 
     private final TenantService tenantService;
-
-    @Value("${ats.logo.public-base-url:}")
-    private String publicLogoBaseUrl;
-
-    @PreAuthorize("isAuthenticated()")
-    @GetMapping("/current/sidebar-branding")
-    public ResponseEntity<ApiResult<TenantService.SidebarBranding>> currentSidebarBranding() {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(ApiResult.success(tenantService.findCurrentSidebarBranding(publicLogoBaseUrl)));
-    }
 
     @PreAuthorize("hasAuthority('clnc')")
     @PostMapping(value = "/create", consumes = MediaType.APPLICATION_JSON_VALUE)

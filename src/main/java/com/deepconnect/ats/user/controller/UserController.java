@@ -9,6 +9,9 @@ import com.deepconnect.ats.auth.service.AuthService;
 import com.deepconnect.ats.common.dto.EnumsExtendedRes;
 import com.deepconnect.ats.dto.ApiResult;
 import com.deepconnect.ats.dto.AtsPageRsp;
+import com.deepconnect.ats.common.constant.enums.UserType;
+import com.deepconnect.ats.rbac.enums.RoleType;
+import com.deepconnect.ats.tenant.service.TenantService;
 import com.deepconnect.ats.user.dto.LockUserReq;
 import com.deepconnect.ats.user.dto.UnlockUserReq;
 import com.deepconnect.ats.user.dto.UpdateUserReq;
@@ -36,9 +39,12 @@ public class UserController {
 
     private final UserService userService;
     private final UserServiceV2 userServiceV2;  
+    private final TenantService tenantService;
 
     @Value("${jwt.authoritiesRolePrefix}")
     private String authoritiesRolePrefix;
+    @Value("${ats.logo.public-base-url:}")
+    private String publicLogoBaseUrl;
 
     @PreAuthorize("hasAuthority('aus')")
     @GetMapping("/filters")
@@ -58,6 +64,15 @@ public class UserController {
         RolesPermissionsPair rolesPermissionsPair = userDetails.getRolePermissionsCodes(authoritiesRolePrefix);
         rsp.setRoles(rolesPermissionsPair.roleCodes());
         rsp.setPermissions(rolesPermissionsPair.permissionCodes());
+        boolean candidate = UserType.CANDIDATE.getValue().equals(user.getType())
+                || rolesPermissionsPair.roleCodes().contains(authoritiesRolePrefix + RoleType.CANDIDATE.getRoleCode());
+        rsp.setCandidate(candidate);
+        if (!candidate) {
+            TenantService.UserBranding branding = tenantService.findCurrentUserBranding(publicLogoBaseUrl);
+            rsp.setPath(branding.path());
+            rsp.setJobBoardEnabled(branding.jobBoardEnabled());
+            rsp.setSidebarBranding(branding.sidebarBranding());
+        }
         rsp.setNotifications(userService.getNotifications(userDetails.getUserId(), false));
         rsp.setTasks(userService.getNotifications(userDetails.getUserId(), true));
         return ApiResult.success(rsp);

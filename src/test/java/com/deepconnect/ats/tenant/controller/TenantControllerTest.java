@@ -2,7 +2,6 @@ package com.deepconnect.ats.tenant.controller;
 
 import com.deepconnect.ats.tenant.dto.TenantReq;
 import com.deepconnect.ats.tenant.service.TenantService;
-import com.deepconnect.ats.tenant.enums.SubscriptionTier;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,16 +43,9 @@ class TenantControllerTest {
     }
 
     @Test
-    void sidebarBrandingReturnsOnlyBrandMetadataWithoutCaching() throws Exception {
-        when(service.findCurrentSidebarBranding(any())).thenReturn(
-                new TenantService.SidebarBranding(SubscriptionTier.PLUS, "/logo", "/favicon"));
+    void sidebarBrandingEndpointIsRemoved() throws Exception {
         mvc.perform(get("/api/tenant/current/sidebar-branding"))
-                .andExpect(status().isOk())
-                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
-                .andExpect(jsonPath("$.result.subscription_tier").value("PLUS"))
-                .andExpect(jsonPath("$.result.header_logo_url").value("/logo"))
-                .andExpect(jsonPath("$.result.favicon_url").value("/favicon"))
-                .andExpect(jsonPath("$.result.smtp_accounts").doesNotExist());
+                .andExpect(status().isNotFound());
     }
 
     @Test

@@ -18,7 +18,6 @@ import org.springframework.http.converter.json.MappingJackson2HttpMessageConvert
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -46,28 +45,11 @@ class BrandSetupSecurityTest {
     static class Config {
         @Bean TenantService tenantService() { return mock(TenantService.class); }
         @Bean BrandController brandController(TenantService service) { return new BrandController(service); }
-        @Bean TenantController tenantController(TenantService service) { return new TenantController(service); }
     }
 
     @AfterEach
     void clearAuthentication() {
         SecurityContextHolder.clearContext();
-    }
-
-    @Test
-    void sidebarBrandingRequiresAuthenticationButNotTenantPermissions() {
-        try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext(Config.class)) {
-            TenantService service = context.getBean(TenantService.class);
-            TenantController controller = context.getBean(TenantController.class);
-            SecurityContextHolder.getContext().setAuthentication(new AnonymousAuthenticationToken(
-                    "key", "anonymous", List.of(new SimpleGrantedAuthority("ROLE_ANONYMOUS"))));
-            assertThrows(AccessDeniedException.class, controller::currentSidebarBranding);
-            verifyNoInteractions(service);
-            SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
-                    "user", "n/a", List.of(new SimpleGrantedAuthority("custom-role"))));
-            assertEquals("no-store", controller.currentSidebarBranding().getHeaders().getCacheControl());
-            verify(service).findCurrentSidebarBranding(any());
-        }
     }
 
     @Test

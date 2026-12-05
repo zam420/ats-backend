@@ -2,6 +2,8 @@ package com.deepconnect.ats.user.dto;
 
 import com.deepconnect.ats.notification.model.Notification;
 import com.deepconnect.ats.user.model.User;
+import com.deepconnect.ats.tenant.service.TenantService.SidebarBranding;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -23,6 +25,13 @@ public class UserInfoRsp {
     private String email;
     private String phone;
     private Integer type;
+    private String path;
+    @JsonProperty("cdt")
+    private boolean candidate;
+    @JsonProperty("jb_enabled")
+    private boolean jobBoardEnabled;
+    @JsonProperty("sb")
+    private SidebarBranding sidebarBranding;
 
     @Builder.Default
     private Set<String> roles = new HashSet<>();
@@ -44,6 +53,7 @@ public class UserInfoRsp {
                 .email(user.getEmail())
                 .phone(user.getPhone())
                 .type(user.getType())
+                .path("")
                 .build();
     }
 }

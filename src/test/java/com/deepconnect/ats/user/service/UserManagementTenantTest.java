@@ -47,6 +47,7 @@ import com.deepconnect.ats.tenant.dto.TenantResBase;
 import com.deepconnect.ats.tenant.enums.TenantType;
 import com.deepconnect.ats.tenant.model.Tenant;
 import com.deepconnect.ats.tenant.repo.TenantRepository;
+import com.deepconnect.ats.tenant.service.TenantService;
 import com.deepconnect.ats.rbac.repo.UserRoleRepository;
 import com.deepconnect.ats.rbac.service.UserRoleService;
 import com.deepconnect.ats.rbac.enums.RoleType;
@@ -385,7 +386,7 @@ class UserManagementTenantTest {
     @Test
     void managementEndpointsBindRenamedIdentifiers() throws Exception {
         UserServiceV2 mockedServiceV2 = mock(UserServiceV2.class);
-        var mvc = MockMvcBuilders.standaloneSetup(new UserController(mock(UserService.class), mockedServiceV2)).build();
+        var mvc = MockMvcBuilders.standaloneSetup(new UserController(mock(UserService.class), mockedServiceV2, mock(TenantService.class))).build();
         mvc.perform(get("/api/user/list/all").param("tenantId", "public-tenant"))
                 .andExpect(status().isOk());
         verify(mockedServiceV2).findAll(any(AtsPageQuery.class), eq("public-tenant"), isNull());
@@ -420,7 +421,7 @@ class UserManagementTenantTest {
     @Test
     void managementListBindsFiltersAndSortingForAllTabs() throws Exception {
         UserServiceV2 mockedServiceV2 = mock(UserServiceV2.class);
-        var mvc = MockMvcBuilders.standaloneSetup(new UserController(mock(UserService.class), mockedServiceV2)).build();
+        var mvc = MockMvcBuilders.standaloneSetup(new UserController(mock(UserService.class), mockedServiceV2, mock(TenantService.class))).build();
         for (String endpoint : List.of("/api/user/list/all", "/api/user/list/active",
                 "/api/user/list/inactive", "/api/user/list/locked")) {
             mvc.perform(get(endpoint).param("pageNum", "2").param("pageSize", "5")

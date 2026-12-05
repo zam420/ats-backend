@@ -362,9 +362,18 @@ public class TenantService {
 
     public record SidebarBranding(SubscriptionTier subscriptionTier, String headerLogoUrl, String faviconUrl) {}
 
+    public record UserBranding(String path, boolean jobBoardEnabled, SidebarBranding sidebarBranding) {}
+
     @Transactional(readOnly = true)
-    public SidebarBranding findCurrentSidebarBranding(String publicBaseUrl) {
+    public UserBranding findCurrentUserBranding(String publicBaseUrl) {
         Tenant tenant = getCurrentTenant();
+        String path = tenant.getType() == TenantType.CLIENT && tenant.getJobBoardPath() != null
+                ? tenant.getJobBoardPath() : "";
+        return new UserBranding(path, tenant.getType() == TenantType.CLIENT && tenant.isJobBoardEnabled(),
+                sidebarBranding(tenant, publicBaseUrl));
+    }
+
+    private SidebarBranding sidebarBranding(Tenant tenant, String publicBaseUrl) {
         if (tenant.getSubscriptionTier() == SubscriptionTier.CORE || !tenant.isCustomizeSidebar())
             return new SidebarBranding(tenant.getSubscriptionTier(), null, null);
         return new SidebarBranding(tenant.getSubscriptionTier(),
