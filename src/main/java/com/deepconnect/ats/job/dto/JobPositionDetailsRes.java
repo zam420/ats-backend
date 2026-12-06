@@ -28,6 +28,7 @@ public class JobPositionDetailsRes extends JobPositionResBase {
     private String ownerId;
     private String ownerName;
     private long applicationCount;
+    private String publicPath;
 
     protected JobPositionDetailsRes(JobPosition entity) {
         super(entity);
@@ -54,6 +55,7 @@ public class JobPositionDetailsRes extends JobPositionResBase {
         }
         res.setStatus(entity.getStatus());
         res.setOwnerId(entity.getOwnerPublicId());
+        res.setPublicPath(publicPath(entity));
     }
 
     public static List<JobPositionDetailsRes> fromList(List<JobPosition> entities) {

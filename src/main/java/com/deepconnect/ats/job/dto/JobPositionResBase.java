@@ -41,6 +41,13 @@ public class JobPositionResBase {
         this.publishedAt = entity.getPublishedAt();
     }
     
+    protected static String publicPath(JobPosition entity) {
+        var tenant = entity.getTenant();
+        String path = tenant.isJobBoardEnabled() && tenant.getJobBoardPath() != null && !tenant.getJobBoardPath().isBlank()
+            ? "/" + tenant.getJobBoardPath() : "";
+        return path + "/jobs/" + entity.getPublicId();
+    }
+
     protected static JobPositionResBase from(JobPosition entity) {
         return new JobPositionResBase(entity);
     }

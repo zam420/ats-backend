@@ -20,6 +20,7 @@ public class JobPositionRes extends JobPositionResBase {
     private String ownerId;
     private String ownerName;
     private long applicationCount;
+    private String publicPath;
 
     protected JobPositionRes(JobPosition entity) {
         super(entity);
@@ -32,6 +33,7 @@ public class JobPositionRes extends JobPositionResBase {
         res.setApplicationQuestionsDisplayMode(entity.getApplicationQuestionsDisplayMode());
         res.setStatus(entity.getStatus());
         res.setOwnerId(entity.getOwnerPublicId());
+        res.setPublicPath(publicPath(entity));
         return res;
     }
 
