@@ -1,12 +1,14 @@
 package com.deepconnect.ats.tenant.dto;
 
-import lombok.Data;
+import lombok.Setter;
+import lombok.Getter;
 
 import java.util.List;
 
 import com.deepconnect.ats.tenant.model.Tenant;
 
-@Data
+@Getter 
+@Setter
 public class TenantRes extends TenantResBase {
 
     private String description;

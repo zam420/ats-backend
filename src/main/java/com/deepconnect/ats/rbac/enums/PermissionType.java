@@ -6,6 +6,11 @@ public enum PermissionType {
     TENANT_ADMIN("clna"),
     TENANT_EDIT_OWN("clncure"),
 
+    DEPARTMENT_ADMIN("dpta"),
+    DEPARTMENT_CREATE("dptc"),
+    DEPARTMENT_EDIT("dpte"),
+    DEPARTMENT_SEARCH("dpts"),
+
     EMAIL_TEMPLATE_SYSTEM_ADMIN("etsa"),
     EMAIL_TEMPLATE_ADMIN("eta"),
     EMAIL_TEMPLATE_CREATE("etc"),

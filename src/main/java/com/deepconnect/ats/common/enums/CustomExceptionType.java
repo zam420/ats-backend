@@ -29,6 +29,8 @@ public enum CustomExceptionType {
 
     DUPLICATE_NAME("duplicateName"),
     DUPLICATE_NAME_WITHIN_TENANT("duplicateNameWithinTenant"),
+    DEPARTMENT_HAS_CHILDREN("departmentHasChildren"),
+    DEPARTMENT_INVALID_PARENT("departmentInvalidParent"),
     DUPLICATE_JOB_BOARD_PATH("duplicateJobBoardPath"),
     INVALID_JOB_BOARD_SETUP("invalidJobBoardSetup"),
     FAVICON_REQUIRED("faviconRequired"),

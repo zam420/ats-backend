@@ -81,6 +81,19 @@ INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('4RStGeR8_Z6k'
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1SvGXR8_Z6l','sqte','screening question forms edit');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXt8_Z6m','sqts','screening question forms search');
 
+-- Department
+INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('abcdnTR8_Zbz','dptm','Department menu');
+INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('abcd2TR8_Zbz','dpta','Department tenant admin');
+INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('abcdyXR8_Z60','dptc','Department create');
+INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('abcdqXR8_Z61','dpte','Department edit');
+INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('abcdGXR8_Z62','dpts','Department search');
+
+-- user
+INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('3NStGXR8_Z6C','aus','all user search');
+INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('3NStGXR8_Z6D','uc','user create');
+INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('3NStGXR8_Z6E','ue','user edit');
+INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('3NStGXR8_Z6F','umm','user management menu');
+
 -- interview
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6n','ic','interview create');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6o','is','interview search');
@@ -89,22 +102,6 @@ INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6q'
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6r','ifs','interview feedback search');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6s','mim','my interview menu');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6t','im','interviewer menu');
-
--- written test
-INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6u','wts','written test search');
-INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6v','wtc','written test create');
-INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6w','wte','written test edit');
-INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6x','wtfs','written test forward search');
-INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6y','wtfc','written test forward create');
-INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6z','wtfe','written test forward edit');
-INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('T1StGXR8_Z6A','wthrf','written test hr feedback');
-INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('T1StGXR8_Z6B', 'wtrm','written test review menu');
-
--- user
-INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('3NStGXR8_Z6C','aus','all user search');
-INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('3NStGXR8_Z6D','uc','user create');
-INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('3NStGXR8_Z6E','ue','user edit');
-INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('3NStGXR8_Z6F','umm','user management menu');
 
 
 
@@ -201,6 +198,11 @@ INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'rpm', `id` FROM `rbac_permission` WHERE `code` = 'rpm'; #not available to HR Recruiter-Recruitment project menu
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'rpe', `id` FROM `rbac_permission` WHERE `code` = 'rpe'; #not available to HR Recruiter-Recruitment project edit
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'rps', `id` FROM `rbac_permission` WHERE `code` = 'rps';
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'dpta', `id` FROM `rbac_permission` WHERE `code` = 'dpta'; #not available to HR Recruiter - Department tenant admin
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'dptm', `id` FROM `rbac_permission` WHERE `code` = 'dptm'; #not available to HR Recruiter - Department menu
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'dptc', `id` FROM `rbac_permission` WHERE `code` = 'dptc'; #not available to HR Recruiter - Department create
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'dpte', `id` FROM `rbac_permission` WHERE `code` = 'dpte'; #not available to HR Recruiter - Department edit
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'dpts', `id` FROM `rbac_permission` WHERE `code` = 'dpts'; 
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'jpa', `id` FROM `rbac_permission` WHERE `code` = 'jpa'; #not available to HR Recruiter - Job position admin
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'jpm', `id` FROM `rbac_permission` WHERE `code` = 'jpm';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'jpc', `id` FROM `rbac_permission` WHERE `code` = 'jpc'; 
@@ -267,6 +269,7 @@ INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id
 -- HR Recruiters
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'clncur', `id` FROM `rbac_permission` WHERE `code` = 'clncur'; #available to all roles except Candidate
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'rps', `id` FROM `rbac_permission` WHERE `code` = 'rps';
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'dpts', `id` FROM `rbac_permission` WHERE `code` = 'dpts'; #department search
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'jpm', `id` FROM `rbac_permission` WHERE `code` = 'jpm';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'jpc', `id` FROM `rbac_permission` WHERE `code` = 'jpc'; 
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'jpe', `id` FROM `rbac_permission` WHERE `code` = 'jpe';

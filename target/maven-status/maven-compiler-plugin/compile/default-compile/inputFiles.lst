@@ -146,6 +146,14 @@ C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\controller
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\controller\InterviewExtController.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\controller\RecruitmentExtController.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\controller\TalentPoolController.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\department\controller\DepartmentController.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\department\dto\DepartmentReq.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\department\dto\DepartmentRes.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\department\dto\DepartmentResBase.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\department\model\Department.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\department\repo\DepartmentRepository.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\department\service\DepartmentAccessService.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\department\service\DepartmentService.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\dto\ApiResult.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\dto\AtsPageQuery.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\dto\AtsPageRsp.java
