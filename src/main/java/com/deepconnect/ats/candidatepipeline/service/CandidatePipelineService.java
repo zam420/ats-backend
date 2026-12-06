@@ -17,6 +17,7 @@ import com.deepconnect.ats.candidate.dto.CandidateClosureRes;
 import com.deepconnect.ats.candidate.dto.CandidateEvaluationSummary;
 import com.deepconnect.ats.candidate.dto.CandidateResBase;
 import com.deepconnect.ats.candidatepipeline.dto.CandidatePipelineRes;
+import com.deepconnect.ats.candidatepipeline.dto.CandidateDirectoryRes;
 import com.deepconnect.ats.candidatepipeline.dto.CandidatePipelineStageRes;
 import com.deepconnect.ats.candidatepipeline.dto.MoveCandidateReq;
 import com.deepconnect.ats.candidatepipeline.dto.RejectCandidateReq;
@@ -61,6 +62,33 @@ public class CandidatePipelineService {
                 ? positions.findAllForTenantAdminAsList(user.getTenantId())
                 : positions.findAllForTenantNonAdminAsList(user.getTenantId(), user.getUserId(), user.getPublicId());
         return JobPositionCandidatePipelineRes.from(jobs);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CandidateDirectoryRes> candidates() {
+        var user = AuthService.getLoggedInUser();
+        List<JobPosition> jobs = access.isUserInJobPositionAdminRole(user)
+                ? positions.findAllForTenantAdminAsList(user.getTenantId())
+                : positions.findAllForTenantNonAdminAsList(user.getTenantId(), user.getUserId(), user.getPublicId());
+        if (jobs.isEmpty()) return List.of();
+        Map<Long, JobPosition> jobsById = jobs.stream().collect(Collectors.toMap(JobPosition::getId, job -> job));
+        var ids = jobsById.keySet();
+        Map<Long, JobRecruitmentPipelineRound> stagesById = stages.findByJobPositionIdIn(ids).stream()
+                .collect(Collectors.toMap(JobRecruitmentPipelineRound::getId, stage -> stage));
+        return applications.findByJobPositionIdIn(ids).stream().map(application -> {
+            JobPosition job = jobsById.get(application.getJobPositionId());
+            JobRecruitmentPipelineRound stage = stagesById.get(application.getRecruitmentPipelineStage());
+            if (!application.isClosed() && (stage == null || !job.getId().equals(stage.getJobPositionId())))
+                throw new InternalServerException("Application references a missing pipeline stage");
+            String firstName = application.getPreferredName() == null || application.getPreferredName().isBlank()
+                    ? application.getFirstName() : application.getPreferredName();
+            return new CandidateDirectoryRes(application.getPublicId(), job.getPublicId(), firstName + " " + application.getLastName(),
+                    application.getEmail(), application.getCountryCode() + " " + application.getPhoneNumber(),
+                    application.getCurrentLocation(), application.getResumeName(), job.getTitle(), job.getStatus(),
+                    application.getCreatedAt(), application.isClosed(), stage == null ? null : stage.getName(),
+                    stage == null ? null : stage.getRoundType().name(), application.getClosedAtStageName(),
+                    application.getClosedAtStageType(), application.getConsiderForOtherOpenings());
+        }).toList();
     }
 
     @Transactional

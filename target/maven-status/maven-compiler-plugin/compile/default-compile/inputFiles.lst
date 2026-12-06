@@ -35,6 +35,7 @@ C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\candidate\
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\candidate\dto\MyInterviewDto.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\candidate\service\CandidateApplicationService.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\candidatepipeline\controller\CandidatePipelineController.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\candidatepipeline\dto\CandidateDirectoryRes.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\candidatepipeline\dto\CandidatePipelineRes.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\candidatepipeline\dto\CandidatePipelineStageRes.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\candidatepipeline\dto\MoveCandidateReq.java
@@ -209,6 +210,7 @@ C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\dto\Jo
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\dto\JobPositionCandidatePipelineRes.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\dto\JobPositionCandidateRes.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\dto\JobPositionDetailsRes.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\dto\JobPositionPreviewRes.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\dto\JobPositionReq.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\dto\JobPositionRes.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\dto\JobPositionResBase.java

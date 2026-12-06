@@ -35,6 +35,11 @@ public class JobPositionDetailsRes extends JobPositionResBase {
     
     public static JobPositionDetailsRes from(JobPosition entity) {
         JobPositionDetailsRes res = new JobPositionDetailsRes(entity);
+        copyDetails(entity, res);
+        return res;
+    }
+
+    protected static void copyDetails(JobPosition entity, JobPositionDetailsRes res) {
         res.setRecruiters(entity.getRecruiters());
         res.setHiringManagers(entity.getHiringManagers());
         res.setApplicationQuestionsDisplayMode(entity.getApplicationQuestionsDisplayMode());
@@ -49,7 +54,6 @@ public class JobPositionDetailsRes extends JobPositionResBase {
         }
         res.setStatus(entity.getStatus());
         res.setOwnerId(entity.getOwnerPublicId());
-        return res;
     }
 
     public static List<JobPositionDetailsRes> fromList(List<JobPosition> entities) {

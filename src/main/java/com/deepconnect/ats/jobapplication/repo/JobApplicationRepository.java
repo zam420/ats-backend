@@ -47,6 +47,8 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     List<JobApplication> findByJobPositionIdOrderByCreatedAtDesc(Long jobPositionId);
 
+    List<JobApplication> findByJobPositionIdIn(Collection<Long> jobPositionIds);
+
     Optional<JobApplication> findByPublicIdAndJobPositionId(String publicId, Long jobPositionId);
 
     @Query("select a from JobApplication a join fetch a.jobPosition j "

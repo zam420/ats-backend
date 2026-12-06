@@ -35,6 +35,7 @@ import com.deepconnect.ats.job.dto.JobPositionReq;
 import com.deepconnect.ats.job.repo.JobRecruitmentPipelineRoundRepository;
 import com.deepconnect.ats.job.repo.JobScreeningQuestionRepository;
 import com.deepconnect.ats.job.dto.JobPositionDetailsRes;
+import com.deepconnect.ats.job.dto.JobPositionPreviewRes;
 import com.deepconnect.ats.job.dto.JobPositionCandidateRes;
 import com.deepconnect.ats.candidate.dto.CandidateJobDescriptionRes;
 import com.deepconnect.ats.screeningquestionsform.enums.ScreeningQuestionType;
@@ -419,6 +420,14 @@ public class JobPositionService {
         JobPosition position = jobPositionRepository.findByPublicIdAndTenantIdAndDeactivatedFalse(publicId, AuthService.getLoggedInTenantId()).orElseThrow(() -> new InternalServerException(String.format("Job position not found: User: %s, Position: %s", AuthService.getLoggedInUser().getPublicId(), publicId)));
         jobPositionAccessService.assertReadAccess(AuthService.getLoggedInUser(), position);
         return JobPositionDetailsRes.from(position);
+    }
+
+    @Transactional(readOnly = true)
+    public JobPositionPreviewRes findPreviewByPublicIdForTenant(String publicId) {
+        JobPosition position = jobPositionRepository.findByPublicIdAndTenantIdAndDeactivatedFalse(publicId, AuthService.getLoggedInTenantId()).orElseThrow(() -> new InternalServerException(String.format("Job position not found: User: %s, Position: %s", AuthService.getLoggedInUser().getPublicId(), publicId)));
+        jobPositionAccessService.assertReadAccess(AuthService.getLoggedInUser(), position);
+        return JobPositionPreviewRes.from(position,
+            TenantLogoStorage.publicUrl(position.getTenant().getJobPostingLogoPath(), publicLogoBaseUrl));
     }
 
     public void assertReadAccess(String publicId) {

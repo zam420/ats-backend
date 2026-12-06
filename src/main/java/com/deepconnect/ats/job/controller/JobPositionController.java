@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import com.deepconnect.ats.job.dto.JobFiltersRes;
 import com.deepconnect.ats.job.dto.JobPositionDetailsRes;
+import com.deepconnect.ats.job.dto.JobPositionPreviewRes;
 
 import java.util.Collections;
 import java.util.Map;
@@ -83,6 +84,13 @@ public class JobPositionController {
     public ApiResult<JobPositionDetailsRes> findById(
         @PathVariable @NotBlank(message = "{field.common.id}{validation.notBlank}")String id) {
         return ApiResult.success(jobPositionService.findByPublicIdForTenant(id));
+    }
+
+    @PreAuthorize("hasAuthority('jps')")
+    @GetMapping("/preview/{id}")
+    public ApiResult<JobPositionPreviewRes> preview(
+        @PathVariable @NotBlank(message = "{field.common.id}{validation.notBlank}")String id) {
+        return ApiResult.success(jobPositionService.findPreviewByPublicIdForTenant(id));
     }
 
     @PreAuthorize("hasAuthority('jps')")

@@ -83,6 +83,84 @@ class CandidatePipelineServiceTest {
     }
 
     @Test
+    void candidateDirectoryUsesOnlyAccessibleJobsAndPreservesClosedStageSnapshot() throws Exception {
+        JobPosition job = new JobPosition();
+        job.setId(5L);
+        job.setPublicId("job-public");
+        job.setTitle("Engineer");
+        job.setStatus(com.deepconnect.ats.job.enums.JobStatus.OPEN);
+        JobPosition otherJob = new JobPosition();
+        otherJob.setId(6L);
+        otherJob.setPublicId("other-job");
+        when(positions.findAllForTenantNonAdminAsList(2L, 1L, "user")).thenReturn(List.of(job, otherJob));
+        var stage = stage(10L, "a");
+        stage.setJobPositionId(5L);
+        stage.setRoundType(RecruitmentPipelineRoundType.ONBOARDED);
+        when(stages.findByJobPositionIdIn(any())).thenReturn(List.of(stage));
+        application.setJobPositionId(5L);
+        application.setPublicId("application-public");
+        application.setFirstName("Ada");
+        application.setLastName("Lovelace");
+        application.setPreferredName("A");
+        application.setCountryCode("+44");
+        application.setPhoneNumber("123");
+        var closed = new JobApplication();
+        closed.setJobPositionId(6L);
+        closed.setFirstName("Grace");
+        closed.setLastName("Hopper");
+        closed.setClosed(true);
+        closed.setClosedAtStageName("Old stage");
+        closed.setConsiderForOtherOpenings(true);
+        when(applications.findByJobPositionIdIn(any())).thenReturn(List.of(application, closed));
+
+        var result = service.candidates();
+
+        assertEquals(2, result.size());
+        assertEquals("A Lovelace", result.get(0).name());
+        assertEquals("+44 123", result.get(0).phone());
+        assertEquals("ONBOARDED", result.get(0).stageType());
+        assertEquals("Old stage", result.get(1).closedAtStageName());
+        assertTrue(result.get(1).considerForOtherOpenings());
+        var mapper = new ObjectMapper().setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
+        var json = mapper.valueToTree(result.get(0));
+        assertEquals("job-public", json.get("job_id").asText());
+        assertEquals("application-public", json.get("id").asText());
+        assertEquals("other-job", result.get(1).jobId());
+        assertEquals("ONBOARDED", json.get("stage_type").asText());
+        assertEquals(1, json.get("job_status").asInt());
+        verify(positions, never()).findAllForTenantAdminAsList(any());
+        verify(applications).findByJobPositionIdIn(argThat(ids -> ids.size() == 2 && ids.contains(5L) && ids.contains(6L)));
+    }
+
+    @Test
+    void candidateDirectoryReturnsEmptyWithoutQueryingApplicationsWhenNoJobsAccessible() {
+        when(positions.findAllForTenantNonAdminAsList(2L, 1L, "user")).thenReturn(List.of());
+        assertTrue(service.candidates().isEmpty());
+        verify(applications, never()).findByJobPositionIdIn(any());
+    }
+
+    @Test
+    void candidateDirectoryForAdminUsesTenantScopedJobs() {
+        when(access.isUserInJobPositionAdminRole(any())).thenReturn(true);
+        when(positions.findAllForTenantAdminAsList(2L)).thenReturn(List.of());
+        assertTrue(service.candidates().isEmpty());
+        verify(positions, never()).findAllForTenantNonAdminAsList(any(), any(), any());
+    }
+
+    @Test
+    void candidateDirectoryRejectsAnOpenApplicationWithAnotherJobsStage() {
+        JobPosition job = new JobPosition();
+        job.setId(5L);
+        when(positions.findAllForTenantNonAdminAsList(2L, 1L, "user")).thenReturn(List.of(job));
+        var stage = stage(10L, "a");
+        stage.setJobPositionId(6L);
+        when(stages.findByJobPositionIdIn(any())).thenReturn(List.of(stage));
+        application.setJobPositionId(5L);
+        when(applications.findByJobPositionIdIn(any())).thenReturn(List.of(application));
+        assertThrows(InternalServerException.class, () -> service.candidates());
+    }
+
+    @Test
     void movesOnlyToImmediateNextStage() {
         service.move("job", "candidate", new MoveCandidateReq("a", "b"));
         assertEquals(11L, application.getRecruitmentPipelineStage());
