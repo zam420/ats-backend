@@ -395,7 +395,7 @@ public class UserServiceV2 {
 
         Set<String> roleCodes = new HashSet<>();
         for (RoleType roleType : roleTypes) {
-            roleCodes.add(roleType.getCode());
+            roleCodes.add(roleType.getRoleCode());
         }
         return userRepository.findActiveUsersByTenantAndRoleCodes(AuthService.getLoggedInTenantId(), roleCodes).stream()
                 .map(UserSummaryRes::from)
