@@ -16,6 +16,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import com.deepconnect.ats.user.model.User;
+import com.deepconnect.ats.department.model.Department;
 import com.deepconnect.ats.common.model.OperatableBaseWithTenantEntity;
 import com.deepconnect.ats.job.enums.JobEmploymentType;
 import com.deepconnect.ats.job.enums.JobExperienceLevelType;
@@ -101,10 +102,17 @@ public class JobPosition extends OperatableBaseWithTenantEntity {
     @Builder.Default
     private Integer numOfOpenings = 1;
 
-    @Column(nullable = false, length = 100)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "departmentId", referencedColumnName = "id", insertable = false, updatable = false)
+    private Department department;
+
+    @Column(name = "departmentId", nullable = false)
+    @NotNull(message = "{field.job.department}{validation.notBlank}")
+    private Long departmentId;
+
+    @Column(name = "departmentPublicId", nullable = false, length = 12)
     @NotBlank(message = "{field.job.department}{validation.notBlank}")
-    @Length(max = 100, message = "{field.job.department}{validation.lengthMax}")
-    private String department;
+    private String departmentPublicId;
 
 
     // FOR RECRUITERS AND HIRING MANAGERS

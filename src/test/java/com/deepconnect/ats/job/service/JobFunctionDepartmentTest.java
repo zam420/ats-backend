@@ -26,6 +26,7 @@ import com.deepconnect.ats.department.model.Department;
 import com.deepconnect.ats.department.repo.DepartmentRepository;
 import com.deepconnect.ats.evaluationplan.service.EvaluationPlanService;
 import com.deepconnect.ats.job.dto.JobPositionReq;
+import com.deepconnect.ats.job.dto.JobPositionDetailsRes;
 import com.deepconnect.ats.job.enums.JobFunction;
 import com.deepconnect.ats.job.model.JobPosition;
 import com.deepconnect.ats.job.repo.JobEvaluationPlanRoundRepository;
@@ -37,6 +38,9 @@ import com.deepconnect.ats.jobapplication.service.JobApplicationService;
 import com.deepconnect.ats.recruitmentpipeline.service.RecruitmentPipelineService;
 import com.deepconnect.ats.screeningquestionsform.service.ScreeningQuestionsFormService;
 import com.deepconnect.ats.user.service.UserServiceV2;
+import com.deepconnect.ats.tenant.model.Tenant;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import jakarta.validation.Validation;
 
 class JobFunctionDepartmentTest {
@@ -100,13 +104,23 @@ class JobFunctionDepartmentTest {
     @Test
     void savesValidDepartmentAndFunction() {
         var department = new Department();
+        department.setId(42L);
+        department.setPublicId("dept");
         department.setTenantId(2L);
         when(departments.findByDeactivatedFalseAndPublicId("dept")).thenReturn(Optional.of(department));
         when(positions.save(any(JobPosition.class))).thenAnswer(invocation -> invocation.getArgument(0));
         var job = new JobPosition();
         save(job, request());
-        assertEquals("dept", job.getDepartment());
+        assertEquals(42L, job.getDepartmentId());
+        assertEquals("dept", job.getDepartmentPublicId());
         assertEquals(JobFunction.ENGINEERING, job.getJobFunction());
+
+        job.setTenant(new Tenant());
+        var mapper = new ObjectMapper().setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
+        var json = mapper.valueToTree(JobPositionDetailsRes.from(job));
+        assertEquals("dept", json.get("department").asText());
+        assertFalse(json.has("department_id"));
+        assertFalse(json.has("department_public_id"));
     }
 
     @Test
@@ -119,6 +133,28 @@ class JobFunctionDepartmentTest {
         when(departments.findByDeactivatedFalseAndPublicId("dept")).thenReturn(Optional.of(department));
         assertThrows(InternalServerException.class, () -> save(job, request()));
         verify(positions, never()).save(any());
+    }
+
+    @Test
+    void filtersIncludeTenantDepartmentsWithOnlyRequestedFields() {
+        var department = new Department();
+        department.setPublicId("team");
+        department.setName("Team");
+        department.setDescription("Internal description");
+        department.setParentDepartmentName("Engineering");
+        department.setParentDepartmentPublicId("parent");
+        when(departments.findAllForTenantAdmin(2L)).thenReturn(List.of(department));
+        when(localization.getLocalizedString(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var options = service.getFilters().getDepartments();
+        verify(departments).findAllForTenantAdmin(2L);
+        var mapper = new ObjectMapper().setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
+        var json = mapper.valueToTree(options.get(0));
+        assertEquals(4, json.size());
+        assertEquals("team", json.get("id").asText());
+        assertEquals("Engineering", json.get("parent").asText());
+        assertEquals("parent", json.get("parent_id").asText());
+        assertFalse(json.has("description"));
     }
 
     @Test

@@ -8,6 +8,7 @@ import com.deepconnect.ats.common.exception.CustomException;
 import com.deepconnect.ats.common.service.EnumsResService;
 import com.deepconnect.ats.dto.AtsPageRsp;
 import com.deepconnect.ats.job.dto.JobFiltersRes;
+import com.deepconnect.ats.job.dto.JobDepartmentOptionRes;
 import com.deepconnect.ats.job.dto.JobPositionSearchQuery;
 import com.deepconnect.ats.job.dto.JobPositionRes;
 import com.deepconnect.ats.job.dto.JobPositionSummaryResForCandidate;
@@ -122,10 +123,11 @@ public class JobPositionService {
         position.setWorkLocation(req.getWorkLocation());
         position.setRequisitionId(req.getRequisitionId().trim());
         position.setNumOfOpenings(req.getNumOfOpenings());
-        departmentRepository.findByDeactivatedFalseAndPublicId(req.getDepartment())
-            .filter(department -> Objects.equals(department.getTenantId(), loggedInUser.getTenantId()))
+        var department = departmentRepository.findByDeactivatedFalseAndPublicId(req.getDepartment())
+            .filter(candidate -> Objects.equals(candidate.getTenantId(), loggedInUser.getTenantId()))
             .orElseThrow(() -> new InternalServerException("Invalid job department"));
-        position.setDepartment(req.getDepartment());
+        position.setDepartmentId(department.getId());
+        position.setDepartmentPublicId(department.getPublicId());
         position.setRecruiters(req.getRecruiters());
         position.setHiringManagers(req.getHiringManagers());
         position.setEmploymentType(enumsResService.resolve(req.getEmploymentType(), JobEmploymentType.values()));
@@ -502,6 +504,8 @@ public class JobPositionService {
             enumsResService.from(JobWorkArrangementType.values()),
             enumsResService.from(JobExperienceLevelType.values()),
             enumsResService.from(JobFunction.values()),
+            departmentRepository.findAllForTenantAdmin(AuthService.getLoggedInTenantId()).stream()
+                .map(JobDepartmentOptionRes::from).toList(),
             enumsResService.from(JobStatus.values()),
             enumsResService.from(JobQuestionsDisplayMode.values()),
             enumsResService.from(JobPostedDateType.values()),

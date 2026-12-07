@@ -38,7 +38,7 @@ public class JobPositionResBase {
         this.workLocation = entity.getWorkLocation();
         this.requisitionId = entity.getRequisitionId();
         this.numOfOpenings = entity.getNumOfOpenings();
-        this.department = entity.getDepartment();
+        this.department = entity.getDepartmentPublicId();
         this.publishedAt = entity.getPublishedAt();
     }
     
