@@ -47,6 +47,7 @@ import com.deepconnect.ats.common.enums.ValidationFieldType;
 import com.deepconnect.ats.screeningquestionsform.service.ScreeningQuestionsFormService;
 import com.deepconnect.ats.job.dto.JobFiltersResForCandidate;
 import com.deepconnect.ats.tenant.service.TenantLogoStorage;
+import com.deepconnect.ats.department.repo.DepartmentRepository;
 import com.deepconnect.ats.job.enums.*;
 
 import lombok.RequiredArgsConstructor;
@@ -67,6 +68,7 @@ import java.util.ArrayList;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Objects;
 import java.util.Set;
 
 @Slf4j
@@ -105,6 +107,7 @@ public class JobPositionService {
     private final JobRecruitmentPipelineRoundRepository jobRecruitmentPipelineRoundRepository;
     private final JobScreeningQuestionRepository jobScreeningQuestionRepository;
     private final JobApplicationRepository jobApplicationRepository;
+    private final DepartmentRepository departmentRepository;
 
     private String save(JobPosition position, JobPositionReq req, boolean evaluationPlanRoundsChanged, boolean recruitmentPipelineRoundsChanged, boolean screeningQuestionsChanged, List<JobEvaluationPlanRound> evaluationPlanRounds){
         Validation.validateLength(ValidationFieldType.JOB_REQUISITION_ID, 4, 20, req.getRequisitionId().trim().length());
@@ -119,13 +122,16 @@ public class JobPositionService {
         position.setWorkLocation(req.getWorkLocation());
         position.setRequisitionId(req.getRequisitionId().trim());
         position.setNumOfOpenings(req.getNumOfOpenings());
-        position.setOffice(req.getOffice());
+        departmentRepository.findByDeactivatedFalseAndPublicId(req.getDepartment())
+            .filter(department -> Objects.equals(department.getTenantId(), loggedInUser.getTenantId()))
+            .orElseThrow(() -> new InternalServerException("Invalid job department"));
         position.setDepartment(req.getDepartment());
         position.setRecruiters(req.getRecruiters());
         position.setHiringManagers(req.getHiringManagers());
         position.setEmploymentType(enumsResService.resolve(req.getEmploymentType(), JobEmploymentType.values()));
         position.setWorkArrangementType(enumsResService.resolve(req.getWorkArrangementType(), JobWorkArrangementType.values()));
         position.setExperienceLevelType(enumsResService.resolve(req.getExperienceLevelType(), JobExperienceLevelType.values()));
+        position.setJobFunction(enumsResService.resolve(req.getJobFunction(), JobFunction.values()));
         position.setApplicationQuestionsDisplayMode(enumsResService.resolve(req.getApplicationQuestionsDisplayMode(), JobQuestionsDisplayMode.values()));
 
         position = jobPositionRepository.save(position);
@@ -495,6 +501,7 @@ public class JobPositionService {
             enumsResService.from(JobEmploymentType.values()),
             enumsResService.from(JobWorkArrangementType.values()),
             enumsResService.from(JobExperienceLevelType.values()),
+            enumsResService.from(JobFunction.values()),
             enumsResService.from(JobStatus.values()),
             enumsResService.from(JobQuestionsDisplayMode.values()),
             enumsResService.from(JobPostedDateType.values()),
@@ -514,6 +521,7 @@ public class JobPositionService {
             enumsResService.from(JobEmploymentType.values()),
             enumsResService.from(JobWorkArrangementType.values()),
             enumsResService.from(JobExperienceLevelType.values()),
+            enumsResService.from(JobFunction.values()),
             enumsResService.from(JobPostedDateType.values()),
             enumsResService.from(ScreeningQuestionType.values())
         );

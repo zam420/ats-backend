@@ -21,6 +21,7 @@ public class JobFiltersRes {
     private List<EnumsRes> employmentTypes;
     private List<EnumsRes> workArrangementTypes;
     private List<EnumsRes> experienceLevelTypes;
+    private List<EnumsRes> jobFunctions;
 
     private List<EnumsRes> jobStatus;
     private List<EnumsRes> jobQuestionsDisplayMode;
@@ -39,6 +40,7 @@ public class JobFiltersRes {
         List<EnumsRes> employmentTypes, 
         List<EnumsRes> workArrangementTypes, 
         List<EnumsRes> experienceLevelTypes,
+        List<EnumsRes> jobFunctions,
         List<EnumsRes> jobStatus,
         List<EnumsRes> jobQuestionsDisplayMode,
         List<EnumsRes> jobPostedDateTypes,
@@ -55,6 +57,7 @@ public class JobFiltersRes {
         res.setEmploymentTypes(employmentTypes);
         res.setWorkArrangementTypes(workArrangementTypes);
         res.setExperienceLevelTypes(experienceLevelTypes);
+        res.setJobFunctions(jobFunctions);
         res.setJobStatus(jobStatus);
         res.setJobQuestionsDisplayMode(jobQuestionsDisplayMode);
         res.setJobPostedDateTypes(jobPostedDateTypes);

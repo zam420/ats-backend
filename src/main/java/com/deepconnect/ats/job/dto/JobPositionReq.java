@@ -36,6 +36,9 @@ public class JobPositionReq {
     @NotNull(message = "{field.job.experienceLevelType}{validation.notBlank}")
     private Integer experienceLevelType;
 
+    @NotNull(message = "{field.job.jobFunction}{validation.notBlank}")
+    private Integer jobFunction;
+
     @NotEmpty(message = "{field.job.workLocation}{validation.notEmpty}")
     private List<Integer> workLocation;
 
@@ -47,12 +50,8 @@ public class JobPositionReq {
     @Range(min = 1, max = 50, message = "{field.job.numOfOpenings}{validation.range}")
     private Integer numOfOpenings;
 
-    @NotBlank(message = "{field.job.office}{validation.notBlank}")
-    @Length(min=4, max = 100, message = "{field.job.office}{validation.length}")
-    private String office;
-
     @NotBlank(message = "{field.job.department}{validation.notBlank}")
-    @Length(min=4, max = 100, message = "{field.job.department}{validation.length}")
+    @Length(max = 100, message = "{field.job.department}{validation.lengthMax}")
     private String department;
 
     @NotEmpty(message = "{field.job.recruiters}{validation.notEmpty}")

@@ -9,6 +9,7 @@ import com.deepconnect.ats.job.security.JobRichTextSanitizer;
 import com.deepconnect.ats.job.enums.JobEmploymentType;
 import com.deepconnect.ats.job.enums.JobWorkArrangementType;
 import com.deepconnect.ats.job.enums.JobExperienceLevelType;
+import com.deepconnect.ats.job.enums.JobFunction;
 
 @Data
 public class JobPositionResBase {
@@ -19,10 +20,10 @@ public class JobPositionResBase {
     protected JobEmploymentType employmentType;
     protected JobWorkArrangementType workArrangementType;
     protected JobExperienceLevelType experienceLevelType;
+    protected JobFunction jobFunction;
     protected List<Integer> workLocation;
     protected String requisitionId;
     protected Integer numOfOpenings;
-    protected String office;
     protected String department;
     protected LocalDateTime publishedAt;
 
@@ -33,10 +34,10 @@ public class JobPositionResBase {
         this.employmentType = entity.getEmploymentType();
         this.workArrangementType = entity.getWorkArrangementType();
         this.experienceLevelType = entity.getExperienceLevelType();
+        this.jobFunction = entity.getJobFunction();
         this.workLocation = entity.getWorkLocation();
         this.requisitionId = entity.getRequisitionId();
         this.numOfOpenings = entity.getNumOfOpenings();
-        this.office = entity.getOffice();
         this.department = entity.getDepartment();
         this.publishedAt = entity.getPublishedAt();
     }

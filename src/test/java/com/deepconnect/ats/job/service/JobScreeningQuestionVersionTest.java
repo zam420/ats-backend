@@ -46,7 +46,7 @@ class JobScreeningQuestionVersionTest {
             mock(JobPositionAccessService.class), mock(ScreeningQuestionsFormService.class),
             mock(JobApplicationService.class), mock(UserServiceV2.class), mock(EnumsResService.class),
             positions, mock(JobEvaluationPlanRoundRepository.class), mock(JobRecruitmentPipelineRoundRepository.class),
-            questions, mock(JobApplicationRepository.class));
+            questions, mock(JobApplicationRepository.class), mock(com.deepconnect.ats.department.repo.DepartmentRepository.class));
     private final JobPosition job = new JobPosition();
     private final JobPositionReq request = new JobPositionReq();
     private final List<JobScreeningQuestion> savedQuestions = new ArrayList<>();

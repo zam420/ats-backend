@@ -39,7 +39,7 @@ class CandidateJobAccessTest {
         mock(ScreeningQuestionsFormService.class), mock(JobApplicationService.class),
         mock(UserServiceV2.class), mock(EnumsResService.class),
         positions, mock(JobEvaluationPlanRoundRepository.class), mock(JobRecruitmentPipelineRoundRepository.class), 
-        mock(JobScreeningQuestionRepository.class), applications
+        mock(JobScreeningQuestionRepository.class), applications, mock(com.deepconnect.ats.department.repo.DepartmentRepository.class)
         );
 
     @AfterEach

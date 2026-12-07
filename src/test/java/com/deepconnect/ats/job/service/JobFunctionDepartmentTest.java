@@ -1,0 +1,161 @@
+package com.deepconnect.ats.job.service;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.Properties;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import com.deepconnect.ats.auth.dto.LoggedInUserDetails;
+import com.deepconnect.ats.common.exception.InternalServerException;
+import com.deepconnect.ats.common.service.EnumsResService;
+import com.deepconnect.ats.common.service.LocalizationService;
+import com.deepconnect.ats.department.model.Department;
+import com.deepconnect.ats.department.repo.DepartmentRepository;
+import com.deepconnect.ats.evaluationplan.service.EvaluationPlanService;
+import com.deepconnect.ats.job.dto.JobPositionReq;
+import com.deepconnect.ats.job.enums.JobFunction;
+import com.deepconnect.ats.job.model.JobPosition;
+import com.deepconnect.ats.job.repo.JobEvaluationPlanRoundRepository;
+import com.deepconnect.ats.job.repo.JobPositionRepository;
+import com.deepconnect.ats.job.repo.JobRecruitmentPipelineRoundRepository;
+import com.deepconnect.ats.job.repo.JobScreeningQuestionRepository;
+import com.deepconnect.ats.jobapplication.repo.JobApplicationRepository;
+import com.deepconnect.ats.jobapplication.service.JobApplicationService;
+import com.deepconnect.ats.recruitmentpipeline.service.RecruitmentPipelineService;
+import com.deepconnect.ats.screeningquestionsform.service.ScreeningQuestionsFormService;
+import com.deepconnect.ats.user.service.UserServiceV2;
+import jakarta.validation.Validation;
+
+class JobFunctionDepartmentTest {
+    private final DepartmentRepository departments = mock(DepartmentRepository.class);
+    private final JobPositionRepository positions = mock(JobPositionRepository.class);
+    private final LocalizationService localization = mock(LocalizationService.class);
+    private final JobPositionService service = new JobPositionService(
+            mock(EvaluationPlanService.class), mock(RecruitmentPipelineService.class),
+            mock(JobPositionAccessService.class), mock(ScreeningQuestionsFormService.class),
+            mock(JobApplicationService.class), mock(UserServiceV2.class), new EnumsResService(localization),
+            positions, mock(JobEvaluationPlanRoundRepository.class), mock(JobRecruitmentPipelineRoundRepository.class),
+            mock(JobScreeningQuestionRepository.class), mock(JobApplicationRepository.class), departments);
+
+    @BeforeEach
+    void authenticate() {
+        var user = new LoggedInUserDetails(2L, 1L, "user", "user@example.com", "user", false, false, List.of());
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(user, null, List.of()));
+        ReflectionTestUtils.setField(service, "shortDescriptionMaxWords", 70);
+    }
+
+    @AfterEach
+    void clearAuthentication() {
+        SecurityContextHolder.clearContext();
+    }
+
+    private JobPositionReq request() {
+        var req = new JobPositionReq();
+        req.setTitle("Engineer");
+        req.setDescription("Description");
+        req.setRequisitionId("REQ1");
+        req.setDepartment("dept");
+        req.setJobFunction(JobFunction.ENGINEERING.getId());
+        return req;
+    }
+
+    private void save(JobPosition position, JobPositionReq request) {
+        ReflectionTestUtils.invokeMethod(service, "save", position, request, false, false, false, null);
+    }
+
+    @Test
+    void jobFunctionIsRequiredOnRequests() {
+        try (var factory = Validation.buildDefaultValidatorFactory()) {
+            var violations = factory.getValidator().validate(new JobPositionReq());
+            assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("jobFunction")));
+        }
+    }
+
+    @Test
+    void jobFunctionIsRequiredOnTheEntity() {
+        try (var factory = Validation.buildDefaultValidatorFactory()) {
+            var job = new JobPosition();
+            var validator = factory.getValidator();
+            var violations = validator.validateProperty(job, "jobFunction");
+            assertEquals(1, violations.size());
+            assertEquals("{field.job.jobFunction}{validation.notBlank}", violations.iterator().next().getMessageTemplate());
+            job.setJobFunction(JobFunction.ENGINEERING);
+            assertTrue(validator.validateProperty(job, "jobFunction").isEmpty());
+        }
+    }
+
+    @Test
+    void savesValidDepartmentAndFunction() {
+        var department = new Department();
+        department.setTenantId(2L);
+        when(departments.findByDeactivatedFalseAndPublicId("dept")).thenReturn(Optional.of(department));
+        when(positions.save(any(JobPosition.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        var job = new JobPosition();
+        save(job, request());
+        assertEquals("dept", job.getDepartment());
+        assertEquals(JobFunction.ENGINEERING, job.getJobFunction());
+    }
+
+    @Test
+    void rejectsMissingOrOtherTenantDepartment() {
+        var job = new JobPosition();
+        when(departments.findByDeactivatedFalseAndPublicId("dept")).thenReturn(Optional.empty());
+        assertThrows(InternalServerException.class, () -> save(job, request()));
+        var department = new Department();
+        department.setTenantId(999L);
+        when(departments.findByDeactivatedFalseAndPublicId("dept")).thenReturn(Optional.of(department));
+        assertThrows(InternalServerException.class, () -> save(job, request()));
+        verify(positions, never()).save(any());
+    }
+
+    @Test
+    void bothFilterResponsesProvideAllJobFunctions() {
+        when(localization.getLocalizedString(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
+        var staff = service.getFilters().getJobFunctions();
+        var candidate = service.getFiltersForCandidates().getJobFunctions();
+        assertEquals(35, staff.size());
+        assertEquals(staff, candidate);
+        assertTrue(staff.stream().anyMatch(option -> option.getId().equals(JobFunction.ENGINEERING.getId())
+                && option.getName().equals(JobFunction.ENGINEERING.getKey())));
+    }
+
+    @Test
+    void everyLocaleDefinesJobFunctionsAndValidationField() throws IOException {
+        for (String locale : List.of("en_US", "de_DE", "fr_FR", "es_ES", "pt_PT", "zh_CN")) {
+            Properties enums = loadProperties("/localization/enums/enums_" + locale + ".properties");
+            Properties fields = loadProperties("/localization/field/field_" + locale + ".properties");
+            for (JobFunction function : JobFunction.values()) {
+                assertNotNull(enums.getProperty(function.getKey()), locale + ": " + function.getKey());
+                assertFalse(enums.getProperty(function.getKey()).isBlank());
+            }
+            assertNotNull(fields.getProperty("field.job.jobFunction"), locale);
+            assertFalse(fields.getProperty("field.job.jobFunction").isBlank());
+        }
+        assertEquals("Ingenieurwesen", loadProperties("/localization/enums/enums_de_DE.properties")
+                .getProperty(JobFunction.ENGINEERING.getKey()));
+        assertEquals("工程", loadProperties("/localization/enums/enums_zh_CN.properties")
+                .getProperty(JobFunction.ENGINEERING.getKey()));
+    }
+
+    private Properties loadProperties(String resource) throws IOException {
+        var properties = new Properties();
+        try (var reader = new InputStreamReader(
+                java.util.Objects.requireNonNull(getClass().getResourceAsStream(resource), resource), StandardCharsets.UTF_8)) {
+            properties.load(reader);
+        }
+        return properties;
+    }
+}

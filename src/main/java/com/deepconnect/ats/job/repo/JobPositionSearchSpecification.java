@@ -4,6 +4,7 @@ import com.deepconnect.ats.job.dto.JobPositionSearchQuery;
 import com.deepconnect.ats.job.enums.JobStatus;
 import com.deepconnect.ats.job.enums.JobPostedDateType;
 import com.deepconnect.ats.job.enums.JobEmploymentType;
+import com.deepconnect.ats.job.enums.JobFunction;
 import com.deepconnect.ats.job.enums.JobWorkArrangementType;
 import com.deepconnect.ats.job.enums.JobExperienceLevelType;
 import com.deepconnect.ats.common.enums.LocalizedBaseEnum;
@@ -116,6 +117,7 @@ public final class JobPositionSearchSpecification {
         addInPredicate(predicates, position.get("employmentType"), search.getEmploymentTypes(), JobEmploymentType.values());
         addInPredicate(predicates, position.get("workArrangementType"), search.getWorkArrangementTypes(), JobWorkArrangementType.values());
         addInPredicate(predicates, position.get("experienceLevelType"), search.getExperienceLevelTypes(), JobExperienceLevelType.values());
+        addInPredicate(predicates, position.get("jobFunction"), search.getJobFunctions(), JobFunction.values());
     }
 
 

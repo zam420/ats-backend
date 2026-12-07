@@ -22,11 +22,13 @@ C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\contro
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\dto\JobPositionResTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\dto\JobPositionSearchQueryTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\model\JobScreeningQuestionTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\repo\JobFunctionSearchTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\repo\JobListingSpecificationTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\repo\JobPositionSearchSpecificationTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\security\JobRichTextSanitizerTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\security\JobRichTextWriteTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\service\CandidateJobAccessTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\service\JobFunctionDepartmentTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\service\JobPositionStatusTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\service\JobScreeningQuestionVersionTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\jobapplication\dto\JobApplicationSummaryResTest.java

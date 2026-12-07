@@ -12,6 +12,7 @@ public class JobFiltersResForCandidate {
     private List<EnumsRes> employmentTypes;
     private List<EnumsRes> workArrangementTypes;
     private List<EnumsRes> experienceLevelTypes;
+    private List<EnumsRes> jobFunctions;
     private List<EnumsRes> jobPostedDateTypes;
     private List<EnumsExtendedRes> screeningQuestionTypes;
     
@@ -19,6 +20,7 @@ public class JobFiltersResForCandidate {
         List<EnumsRes> employmentTypes, 
         List<EnumsRes> workArrangementTypes, 
         List<EnumsRes> experienceLevelTypes,
+        List<EnumsRes> jobFunctions,
         List<EnumsRes> jobPostedDateTypes,
         List<EnumsExtendedRes> screeningQuestionTypes)
     {
@@ -26,6 +28,7 @@ public class JobFiltersResForCandidate {
         res.setEmploymentTypes(employmentTypes);
         res.setWorkArrangementTypes(workArrangementTypes);
         res.setExperienceLevelTypes(experienceLevelTypes);
+        res.setJobFunctions(jobFunctions);
         res.setJobPostedDateTypes(jobPostedDateTypes);
         res.setScreeningQuestionTypes(screeningQuestionTypes);
         return res;

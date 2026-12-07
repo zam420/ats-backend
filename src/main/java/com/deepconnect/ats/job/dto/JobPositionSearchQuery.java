@@ -22,6 +22,7 @@ public class JobPositionSearchQuery extends AtsPageQuery {
     private List<@NotNull Integer> employmentTypes;
     private List<@NotNull Integer> workArrangementTypes;
     private List<@NotNull Integer> experienceLevelTypes;
+    private List<@NotNull Integer> jobFunctions;
     private List<@NotNull Integer> jobStatuses;
     private Integer jobPostedDateType;
     @Min(0)

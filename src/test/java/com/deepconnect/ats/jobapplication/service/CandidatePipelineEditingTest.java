@@ -54,7 +54,7 @@ class CandidatePipelineEditingTest {
             mock(ScreeningQuestionsFormService.class), applicationService,
             mock(UserServiceV2.class), mock(EnumsResService.class),
             positions, evaluationRounds, stages,
-            mock(JobScreeningQuestionRepository.class), applications);
+            mock(JobScreeningQuestionRepository.class), applications, mock(com.deepconnect.ats.department.repo.DepartmentRepository.class));
     private final JobPosition job = new JobPosition();
     private final JobPositionReq request = new JobPositionReq();
     private final JobRecruitmentPipelineRound applied = stage(10L, "applied", RecruitmentPipelineRoundType.APPLIED, 0, "Applied");

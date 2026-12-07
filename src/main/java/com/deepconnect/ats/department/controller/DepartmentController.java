@@ -54,6 +54,12 @@ public class DepartmentController {
         return ApiResult.success(departmentService.findAll(query));
     }
 
+    @PreAuthorize("hasAnyAuthority('jps', 'jpc', 'jpe')")
+    @GetMapping("/job-options")
+    public ApiResult<List<DepartmentRes>> jobOptions(AtsPageQuery query) {
+        return ApiResult.success(departmentService.findAll(query));
+    }
+
     @PreAuthorize("hasAuthority('dpts')")
     @GetMapping("/brand")
     public ApiResult<Map<String, String>> brand() {

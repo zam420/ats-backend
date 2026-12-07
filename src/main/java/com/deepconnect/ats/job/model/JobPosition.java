@@ -19,6 +19,7 @@ import com.deepconnect.ats.user.model.User;
 import com.deepconnect.ats.common.model.OperatableBaseWithTenantEntity;
 import com.deepconnect.ats.job.enums.JobEmploymentType;
 import com.deepconnect.ats.job.enums.JobExperienceLevelType;
+import com.deepconnect.ats.job.enums.JobFunction;
 import com.deepconnect.ats.job.enums.JobQuestionsDisplayMode;
 import com.deepconnect.ats.job.enums.JobStatus;
 import com.deepconnect.ats.job.enums.JobWorkArrangementType;
@@ -73,6 +74,11 @@ public class JobPosition extends OperatableBaseWithTenantEntity {
     @NotNull(message = "{field.job.experienceLevelType}{validation.notBlank}")
     private JobExperienceLevelType experienceLevelType; 
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 40)
+    @NotNull(message = "{field.job.jobFunction}{validation.notBlank}")
+    private JobFunction jobFunction;
+
     //TODO: Later map it to Locations entity in DB (At present, we are using fixed ENUM)
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "work_location", nullable = false, columnDefinition = "json")
@@ -95,16 +101,9 @@ public class JobPosition extends OperatableBaseWithTenantEntity {
     @Builder.Default
     private Integer numOfOpenings = 1;
 
-    //TODO: Later map it to Office entity in DB
-    @Column(nullable = false, length = 100)
-    @NotBlank(message = "{field.job.office}{validation.notBlank}")
-    @Length(min=4, max = 100, message = "{field.job.office}{validation.length}")
-    private String office;
-
-    //TODO: Later map it to Department entity in DB
     @Column(nullable = false, length = 100)
     @NotBlank(message = "{field.job.department}{validation.notBlank}")
-    @Length(min=4, max = 100, message = "{field.job.department}{validation.length}")
+    @Length(max = 100, message = "{field.job.department}{validation.lengthMax}")
     private String department;
 
 

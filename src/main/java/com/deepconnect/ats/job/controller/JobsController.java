@@ -43,16 +43,4 @@ public class JobsController {
         return ApiResult.success(jobPositionService.getFiltersForCandidates());
     }
 
-    // @PreAuthorize("hasAuthority('jps')")
-    // @GetMapping("/listJobPostionForCV")
-    // public ApiResult<List<JobPositionRes>> listJobPositionForCV() {
-    //     return ApiResult.success(jobPositionService.listActive());
-    // }
-
-    // @PreAuthorize("hasAuthority('jpsc')")
-    // @GetMapping("/listAll")
-    // public ApiResult<AtsPageRsp<JobPosition>> listAll(AtsPageQuery query) {
-    //     return ApiResult.success(jobPositionService.listJobPosition(query));
-    // }
-
 }

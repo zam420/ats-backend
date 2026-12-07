@@ -226,6 +226,7 @@ C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\dto\Jo
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\dto\JobPositionSummaryResForCandidate.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\enums\JobEmploymentType.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\enums\JobExperienceLevelType.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\enums\JobFunction.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\enums\JobPostedDateType.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\enums\JobQuestionsDisplayMode.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\enums\JobStatus.java
