@@ -38,6 +38,7 @@ import com.deepconnect.ats.jobapplication.service.JobApplicationService;
 import com.deepconnect.ats.recruitmentpipeline.service.RecruitmentPipelineService;
 import com.deepconnect.ats.screeningquestionsform.service.ScreeningQuestionsFormService;
 import com.deepconnect.ats.user.service.UserServiceV2;
+import com.deepconnect.ats.user.dto.UserSummaryRes;
 import com.deepconnect.ats.tenant.model.Tenant;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
@@ -47,10 +48,11 @@ class JobFunctionDepartmentTest {
     private final DepartmentRepository departments = mock(DepartmentRepository.class);
     private final JobPositionRepository positions = mock(JobPositionRepository.class);
     private final LocalizationService localization = mock(LocalizationService.class);
+    private final UserServiceV2 users = mock(UserServiceV2.class);
     private final JobPositionService service = new JobPositionService(
             mock(EvaluationPlanService.class), mock(RecruitmentPipelineService.class),
             mock(JobPositionAccessService.class), mock(ScreeningQuestionsFormService.class),
-            mock(JobApplicationService.class), mock(UserServiceV2.class), new EnumsResService(localization),
+            mock(JobApplicationService.class), users, new EnumsResService(localization),
             positions, mock(JobEvaluationPlanRoundRepository.class), mock(JobRecruitmentPipelineRoundRepository.class),
             mock(JobScreeningQuestionRepository.class), mock(JobApplicationRepository.class), departments);
 
@@ -155,6 +157,23 @@ class JobFunctionDepartmentTest {
         assertEquals("Engineering", json.get("parent").asText());
         assertEquals("parent", json.get("parent_id").asText());
         assertFalse(json.has("description"));
+    }
+
+    @Test
+    void filtersIncludeTheSameActiveUsersAsTheInterviewerEndpoint() {
+        var interviewer = new UserSummaryRes("user-id", "Interviewer", "user@example.com");
+        when(users.findActiveUsersForTenant()).thenReturn(List.of(interviewer));
+        when(localization.getLocalizedString(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var filters = service.getFilters();
+        verify(users).findActiveUsersForTenant();
+        assertEquals(List.of(interviewer), filters.getInterviewers());
+        var mapper = new ObjectMapper().setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
+        var json = mapper.valueToTree(filters).get("interviewers").get(0);
+        assertEquals(3, json.size());
+        assertEquals("user-id", json.get("id").asText());
+        assertEquals("Interviewer", json.get("name").asText());
+        assertEquals("user@example.com", json.get("email").asText());
     }
 
     @Test

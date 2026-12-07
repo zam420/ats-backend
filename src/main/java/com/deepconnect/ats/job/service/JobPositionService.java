@@ -514,6 +514,7 @@ public class JobPositionService {
             screeningQuestionsFormService.findAllAsList(),
             userService.findActiveByRolesForTenant(Set.of(RoleType.RECRUITER, RoleType.HR_ADMIN)),
             userService.findActiveByRolesForTenant(Set.of(RoleType.HIRING_MANAGER, RoleType.HR_ADMIN, RoleType.RECRUITER)),
+            userService.findActiveUsersForTenant(),
             enumsResService.from(EvaluationPlanRoundType.values()),
             enumsResService.from(RecruitmentPipelineRoundType.values()),
             enumsResService.from(ScreeningQuestionType.values())

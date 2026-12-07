@@ -6,6 +6,7 @@ import java.util.List;
 import com.deepconnect.ats.job.enums.JobEmploymentType;
 import com.deepconnect.ats.job.enums.JobWorkArrangementType;
 import com.deepconnect.ats.job.enums.JobExperienceLevelType;
+import com.deepconnect.ats.job.enums.JobFunction;
 
 import com.deepconnect.ats.job.model.JobPosition;
 import com.deepconnect.ats.job.security.JobRichTextSanitizer;
@@ -24,6 +25,7 @@ public class JobPositionSummaryResForCandidate {
     private JobEmploymentType employmentType;
     private JobWorkArrangementType workArrangementType;
     private JobExperienceLevelType experienceLevelType;
+    private JobFunction jobFunction;
     private List<Integer> workLocation;
     
     public static JobPositionSummaryResForCandidate from(JobPosition entity) {
@@ -37,6 +39,7 @@ public class JobPositionSummaryResForCandidate {
         res.setEmploymentType(entity.getEmploymentType());
         res.setWorkArrangementType(entity.getWorkArrangementType());
         res.setExperienceLevelType(entity.getExperienceLevelType());
+        res.setJobFunction(entity.getJobFunction());
         res.setWorkLocation(entity.getWorkLocation());
         return res;
     }
@@ -58,6 +61,7 @@ public class JobPositionSummaryResForCandidate {
         res.setEmploymentType(entity.getEmploymentType());
         res.setWorkArrangementType(entity.getWorkArrangementType());
         res.setExperienceLevelType(entity.getExperienceLevelType());
+        res.setJobFunction(entity.getJobFunction());
         res.setWorkLocation(entity.getWorkLocation());
         return res;
     }

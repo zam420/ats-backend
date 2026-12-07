@@ -12,6 +12,7 @@ import com.deepconnect.ats.common.enums.LocalizedBaseEnum;
 import com.deepconnect.ats.job.dto.JobPositionSearchQuery;
 import com.deepconnect.ats.job.enums.JobEmploymentType;
 import com.deepconnect.ats.job.enums.JobExperienceLevelType;
+import com.deepconnect.ats.job.enums.JobFunction;
 import com.deepconnect.ats.job.enums.JobStatus;
 import com.deepconnect.ats.job.enums.JobWorkArrangementType;
 import com.deepconnect.ats.job.model.JobPosition;
@@ -29,7 +30,7 @@ import jakarta.persistence.criteria.Subquery;
 
 public final class JobListingSpecification {
     private static final Set<String> SORT_FIELDS = Set.of("title", "application_count", "employment_type_name",
-            "work_arrangement_type_name", "experience_level_type_name", "status", "published_at", "owner_name");
+            "work_arrangement_type_name", "experience_level_type_name", "job_function_name", "status", "published_at", "owner_name");
 
     private JobListingSpecification() {}
 
@@ -62,6 +63,7 @@ public final class JobListingSpecification {
                     case "employment_type_name" -> localized(root.get("employmentType"), cb, JobEmploymentType.values(), localize);
                     case "work_arrangement_type_name" -> localized(root.get("workArrangementType"), cb, JobWorkArrangementType.values(), localize);
                     case "experience_level_type_name" -> localized(root.get("experienceLevelType"), cb, JobExperienceLevelType.values(), localize);
+                    case "job_function_name" -> localized(root.get("jobFunction"), cb, JobFunction.values(), localize);
                     case "status" -> localized(root.get("status"), cb, JobStatus.values(), localize);
                     case "published_at" -> root.get("publishedAt");
                     case "owner_name" -> cb.lower(ownerName);

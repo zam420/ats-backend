@@ -7,6 +7,8 @@ import static org.mockito.Mockito.mock;
 import java.util.List;
 
 import com.deepconnect.ats.job.model.JobPosition;
+import com.deepconnect.ats.job.enums.JobFunction;
+import com.deepconnect.ats.tenant.model.Tenant;
 import com.deepconnect.ats.job.model.JobRecruitmentPipelineRound;
 import com.deepconnect.ats.job.model.JobEvaluationPlanRound;
 import com.deepconnect.ats.job.model.JobScreeningQuestion;
@@ -18,6 +20,20 @@ import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import org.junit.jupiter.api.Test;
 
 class JobPositionResTest {
+    @Test
+    void candidateJobSummariesIncludeJobFunctionFromBothSources() {
+        var position = new JobPosition();
+        position.setTenant(new Tenant());
+        position.setJobFunction(JobFunction.ENGINEERING);
+        var mapper = new ObjectMapper().setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
+
+        var direct = JobPositionSummaryResForCandidate.from(position);
+        var candidate = JobPositionSummaryResForCandidate.from(JobPositionCandidateRes.from(position), 70);
+
+        assertEquals(JobFunction.ENGINEERING.getId(), mapper.valueToTree(direct).get("job_function").asInt());
+        assertEquals(JobFunction.ENGINEERING.getId(), mapper.valueToTree(candidate).get("job_function").asInt());
+    }
+
     @Test
     void includesHiringManagersAsPublicIdsInResponse() {
         JobPosition position = new JobPosition();

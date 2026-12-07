@@ -7,6 +7,7 @@ import static org.mockito.Mockito.*;
 import org.junit.jupiter.api.Test;
 
 import com.deepconnect.ats.job.dto.JobPositionSearchQuery;
+import com.deepconnect.ats.job.enums.JobFunction;
 import com.deepconnect.ats.job.model.JobPosition;
 import com.deepconnect.ats.jobapplication.model.JobApplication;
 import com.deepconnect.ats.user.model.User;
@@ -103,5 +104,39 @@ class JobListingSpecificationTest {
         search.setIsAsc(false);
         JobListingSpecification.create(search, option -> option.getKey()).toPredicate(job, query, cb);
         verify(cb).desc(loweredTitle);
+    }
+
+    @Test
+    void sortsJobFunctionByLocalizedLabelWithStableTieBreak() {
+        var search = new JobPositionSearchQuery();
+        search.setOrderBy("job_function_name");
+        search.setIsAsc(true);
+        Root<JobPosition> job = mock(Root.class);
+        CriteriaQuery<?> query = mock(CriteriaQuery.class);
+        CriteriaBuilder cb = mock(CriteriaBuilder.class);
+        Path<JobFunction> function = mock(Path.class);
+        Path<Long> id = mock(Path.class);
+        CriteriaBuilder.SimpleCase<JobFunction, String> labels = mock(CriteriaBuilder.SimpleCase.class);
+        Expression<String> label = mock(Expression.class);
+        Expression<String> lowered = mock(Expression.class);
+        Order primary = mock(Order.class);
+        Order tieBreak = mock(Order.class);
+        doReturn(JobPosition.class).when(query).getResultType();
+        when(job.<JobFunction>get("jobFunction")).thenReturn(function);
+        when(job.<Long>get("id")).thenReturn(id);
+        when(cb.<JobFunction, String>selectCase(function)).thenReturn(labels);
+        when(labels.when(any(JobFunction.class), anyString())).thenReturn(labels);
+        when(labels.otherwise("")).thenReturn(label);
+        when(cb.lower(label)).thenReturn(lowered);
+        when(cb.asc(lowered)).thenReturn(primary);
+        when(cb.asc(id)).thenReturn(tieBreak);
+
+        JobListingSpecification.create(search, option -> "localized-" + option.getKey()).toPredicate(job, query, cb);
+
+        verify(labels).when(JobFunction.ENGINEERING, "localized-" + JobFunction.ENGINEERING.getKey());
+        verify(query).orderBy(java.util.List.of(primary, tieBreak));
+        search.setIsAsc(false);
+        JobListingSpecification.create(search, option -> "localized-" + option.getKey()).toPredicate(job, query, cb);
+        verify(cb).desc(lowered);
     }
 }

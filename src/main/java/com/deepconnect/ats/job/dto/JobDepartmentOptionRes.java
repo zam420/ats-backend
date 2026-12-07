@@ -1,10 +1,21 @@
 package com.deepconnect.ats.job.dto;
 
 import com.deepconnect.ats.department.model.Department;
+import lombok.Data;
 
-public record JobDepartmentOptionRes(String id, String name, String parent, String parentId) {
+@Data
+public class JobDepartmentOptionRes {
+    private String id;
+    private String name;
+    private String parent;
+    private String parentId;
+
     public static JobDepartmentOptionRes from(Department department) {
-        return new JobDepartmentOptionRes(department.getPublicId(), department.getName(),
-                department.getParentDepartmentName(), department.getParentDepartmentPublicId());
+        JobDepartmentOptionRes res = new JobDepartmentOptionRes();
+        res.setId(department.getPublicId());
+        res.setName(department.getName());
+        res.setParent(department.getParentDepartmentName());
+        res.setParentId(department.getParentDepartmentPublicId());
+        return res;
     }
 }

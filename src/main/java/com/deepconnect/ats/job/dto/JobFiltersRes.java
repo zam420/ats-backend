@@ -32,6 +32,7 @@ public class JobFiltersRes {
     private List<ScreeningQuestionsFormResMin> screeningQuestionsForms;
     private List<UserSummaryRes> recruiters;
     private List<UserSummaryRes> hiringManagers;
+    private List<UserSummaryRes> interviewers;
     private List<EnumsRes> jobPostedDateTypes;
     private List<EnumsExtendedRes> evaluationPlanRoundTypes;
     private List<EnumsExtendedRes> recruitmentPipelineRoundTypes;
@@ -51,6 +52,7 @@ public class JobFiltersRes {
         List<ScreeningQuestionsFormRes> screeningQuestionsForms,
         List<UserSummaryRes> recruiters,
         List<UserSummaryRes> hiringManagers,
+        List<UserSummaryRes> interviewers,
         List<EnumsExtendedRes> evaluationPlanRoundTypes,
         List<EnumsExtendedRes> recruitmentPipelineRoundTypes,
         List<EnumsExtendedRes> screeningQuestionTypes) 
@@ -69,6 +71,7 @@ public class JobFiltersRes {
         res.setScreeningQuestionsForms(ScreeningQuestionsFormResMin.fromResList(screeningQuestionsForms));
         res.setRecruiters(recruiters);
         res.setHiringManagers(hiringManagers);
+        res.setInterviewers(interviewers);
         res.setEvaluationPlanRoundTypes(evaluationPlanRoundTypes);
         res.setRecruitmentPipelineRoundTypes(recruitmentPipelineRoundTypes);
         res.setScreeningQuestionTypes(screeningQuestionTypes);
