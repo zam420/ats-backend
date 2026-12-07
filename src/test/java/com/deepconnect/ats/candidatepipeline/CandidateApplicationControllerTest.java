@@ -74,6 +74,17 @@ class CandidateApplicationControllerTest {
                 .content("{\"stage_id\":\"first\",\"reason\":\"reason\",\"consider_for_other_openings\":true}"))
                 .andExpect(status().isOk());
         verify(service).reject("job", "candidate", new RejectCandidateReq("first", "reason", true));
+        mvc.perform(post(base + "/cancel-offer").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"stage_id\":\"first\",\"reason\":\"reason\",\"consider_for_other_openings\":true}"))
+                .andExpect(status().isOk());
+        verify(service).cancelOffer("job", "candidate", new RejectCandidateReq("first", "reason", true));
+        mvc.perform(post(base + "/not-joining").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"stage_id\":\"first\",\"consider_for_other_openings\":false}"))
+                .andExpect(status().isOk());
+        verify(service).notJoining("job", "candidate", new RejectCandidateReq("first", null, false));
+        mvc.perform(post(base + "/not-joining").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"stage_id\":\"first\"}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

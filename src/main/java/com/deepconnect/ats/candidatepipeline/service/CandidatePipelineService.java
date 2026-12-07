@@ -29,6 +29,7 @@ import com.deepconnect.ats.common.enums.CustomExceptionType;
 import com.deepconnect.ats.common.exception.CustomException;
 import com.deepconnect.ats.common.exception.InternalServerException;
 import com.deepconnect.ats.job.dto.JobPositionCandidatePipelineRes;
+import com.deepconnect.ats.job.enums.JobStatus;
 import com.deepconnect.ats.job.model.JobPosition;
 import com.deepconnect.ats.job.model.JobRecruitmentPipelineRound;
 import com.deepconnect.ats.job.repo.JobPositionRepository;
@@ -62,7 +63,8 @@ public class CandidatePipelineService {
         List<JobPosition> jobs = access.isUserInJobPositionAdminRole(user)
                 ? positions.findAllForTenantAdminAsList(user.getTenantId())
                 : positions.findAllForTenantNonAdminAsList(user.getTenantId(), user.getUserId(), user.getPublicId());
-        return JobPositionCandidatePipelineRes.from(jobs);
+        return JobPositionCandidatePipelineRes.from(jobs.stream()
+                .filter(job -> job.getStatus() != JobStatus.DRAFT).toList());
     }
 
     @Transactional(readOnly = true)
@@ -214,22 +216,54 @@ public class CandidatePipelineService {
 
     @Transactional
     public void reject(String jobId, String candidateId, RejectCandidateReq request) {
+        close(jobId, candidateId, request, JobApplicationCloseType.REJECTED);
+    }
+
+    @Transactional
+    public void cancelOffer(String jobId, String candidateId, RejectCandidateReq request) {
+        close(jobId, candidateId, request, JobApplicationCloseType.OFFER_CANCELLED);
+    }
+
+    @Transactional
+    public void notJoining(String jobId, String candidateId, RejectCandidateReq request) {
+        close(jobId, candidateId, request, JobApplicationCloseType.NOT_JOINED);
+    }
+
+    private void close(String jobId, String candidateId, RejectCandidateReq request, JobApplicationCloseType closeType) {
         JobPosition job = positions.findForUpdate(jobId, AuthService.getLoggedInTenantId())
                 .orElseThrow(() -> new InternalServerException("Job position not found"));
         access.assertReadAccess(AuthService.getLoggedInUser(), job);
         JobApplication application = applications.findByPublicIdAndJobPositionId(candidateId, job.getId())
                 .orElseThrow(() -> new CustomException(CustomExceptionType.JOB_PIPELINE_STALE));
         if (application.isClosed()) throw new CustomException(CustomExceptionType.JOB_PIPELINE_STALE);
-        JobRecruitmentPipelineRound stage = stages.findByJobPositionIdOrderByOrderAsc(job.getId()).stream()
+        List<JobRecruitmentPipelineRound> rounds = stages.findByJobPositionIdOrderByOrderAsc(job.getId());
+        JobRecruitmentPipelineRound stage = rounds.stream()
                 .filter(round -> round.getPublicId().equals(request.stageId())
                         && round.getId().equals(application.getRecruitmentPipelineStage()))
                 .findFirst().orElseThrow(() -> new CustomException(CustomExceptionType.JOB_PIPELINE_STALE));
-        if (stage.getRoundType() == RecruitmentPipelineRoundType.EVALUATING) {
+        if (closeType == JobApplicationCloseType.REJECTED && stage.getRoundType() == RecruitmentPipelineRoundType.EVALUATING) {
             requireDecision(application, CandidateEvaluationDecision.NO_HIRE);
+        }
+        if (closeType != JobApplicationCloseType.REJECTED) {
+            if (rounds.stream().anyMatch(round -> round.getOrder() == null))
+                throw new InternalServerException("Pipeline stage is missing its order");
+            RecruitmentPipelineRoundType lowerType = closeType == JobApplicationCloseType.OFFER_CANCELLED
+                    ? RecruitmentPipelineRoundType.EVALUATING : RecruitmentPipelineRoundType.HIRED;
+            RecruitmentPipelineRoundType upperType = closeType == JobApplicationCloseType.OFFER_CANCELLED
+                    ? RecruitmentPipelineRoundType.HIRED : RecruitmentPipelineRoundType.ONBOARDED;
+            int lower = rounds.stream().filter(round -> round.getRoundType() == lowerType)
+                    .map(JobRecruitmentPipelineRound::getOrder).findFirst()
+                    .orElseThrow(() -> new CustomException(CustomExceptionType.JOB_PIPELINE_STALE));
+            int upper = rounds.stream().filter(round -> round.getRoundType() == upperType)
+                    .map(JobRecruitmentPipelineRound::getOrder).findFirst()
+                    .orElseThrow(() -> new CustomException(CustomExceptionType.JOB_PIPELINE_STALE));
+            int order = stage.getOrder();
+            if (order >= upper || (closeType == JobApplicationCloseType.OFFER_CANCELLED ? order <= lower : order < lower))
+                throw new CustomException(CustomExceptionType.JOB_PIPELINE_STALE);
         }
         String reason = request.reason() == null ? null : request.reason().trim();
         application.setClosed(true);
-        application.setApplicationCloseType(JobApplicationCloseType.REJECTED);
+        application.setApplicationCloseType(closeType);
         application.setClosedReason(reason == null || reason.isEmpty() ? null : reason);
         application.setConsiderForOtherOpenings(request.considerForOtherOpenings());
         application.setClosedAt(LocalDateTime.now());

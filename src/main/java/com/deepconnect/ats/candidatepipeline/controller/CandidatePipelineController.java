@@ -59,4 +59,18 @@ public class CandidatePipelineController {
         service.reject(jobId, candidateId, request);
         return ApiResult.success(true);
     }
+
+    @PostMapping("/{jobId}/candidate/{candidateId}/cancel-offer")
+    public ApiResult<Boolean> cancelOffer(@PathVariable @NotBlank String jobId,
+            @PathVariable @NotBlank String candidateId, @RequestBody @Valid RejectCandidateReq request) {
+        service.cancelOffer(jobId, candidateId, request);
+        return ApiResult.success(true);
+    }
+
+    @PostMapping("/{jobId}/candidate/{candidateId}/not-joining")
+    public ApiResult<Boolean> notJoining(@PathVariable @NotBlank String jobId,
+            @PathVariable @NotBlank String candidateId, @RequestBody @Valid RejectCandidateReq request) {
+        service.notJoining(jobId, candidateId, request);
+        return ApiResult.success(true);
+    }
 }

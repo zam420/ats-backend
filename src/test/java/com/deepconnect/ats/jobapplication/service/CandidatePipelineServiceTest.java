@@ -28,6 +28,7 @@ import com.deepconnect.ats.common.exception.CustomException;
 import com.deepconnect.ats.common.exception.InternalServerException;
 import com.deepconnect.ats.job.model.JobPosition;
 import com.deepconnect.ats.job.model.JobRecruitmentPipelineRound;
+import com.deepconnect.ats.job.enums.JobStatus;
 import com.deepconnect.ats.job.repo.JobPositionRepository;
 import com.deepconnect.ats.job.repo.JobEvaluationPlanRoundRepository;
 import com.deepconnect.ats.job.repo.JobRecruitmentPipelineRoundRepository;
@@ -80,6 +81,27 @@ class CandidatePipelineServiceTest {
         stage.setRoundType(RecruitmentPipelineRoundType.APPLIED);
         stage.setName("Stage " + publicId);
         return stage;
+    }
+
+    @Test
+    void pipelineJobListExcludesDraftsForAdminsAndAssignedUsers() {
+        var draft = new JobPosition();
+        draft.setPublicId("draft");
+        draft.setStatus(JobStatus.DRAFT);
+        var open = new JobPosition();
+        open.setPublicId("open");
+        open.setStatus(JobStatus.OPEN);
+        var closed = new JobPosition();
+        closed.setPublicId("closed");
+        closed.setStatus(JobStatus.CLOSED);
+        var jobs = List.of(draft, open, closed);
+        when(positions.findAllForTenantNonAdminAsList(2L, 1L, "user")).thenReturn(jobs);
+        assertEquals(List.of("open", "closed"), service.jobs().stream().map(item -> item.getId()).toList());
+        when(access.isUserInJobPositionAdminRole(any())).thenReturn(true);
+        when(positions.findAllForTenantAdminAsList(2L)).thenReturn(jobs);
+        assertEquals(List.of("open", "closed"), service.jobs().stream().map(item -> item.getId()).toList());
+        when(positions.findAllForTenantAdminAsList(2L)).thenReturn(List.of(draft));
+        assertTrue(service.jobs().isEmpty());
     }
 
     @Test
@@ -486,6 +508,74 @@ class CandidatePipelineServiceTest {
     @Test
     void rejectsStaleRejectionWithoutModifyingApplication() {
         assertThrows(CustomException.class, () -> service.reject("job", "candidate", new RejectCandidateReq("b", null, false)));
+        assertFalse(application.isClosed());
+        verify(applications, never()).save(any());
+    }
+
+    private List<JobRecruitmentPipelineRound> closureStages() {
+        var applied = stage(10L, "applied");
+        var evaluating = stage(11L, "evaluating");
+        evaluating.setRoundType(RecruitmentPipelineRoundType.EVALUATING);
+        var customOffer = stage(12L, "custom-offer");
+        customOffer.setRoundType(RecruitmentPipelineRoundType.CUSTOM);
+        var offered = stage(13L, "offered");
+        offered.setRoundType(RecruitmentPipelineRoundType.OFFERED);
+        var hired = stage(14L, "hired");
+        hired.setRoundType(RecruitmentPipelineRoundType.HIRED);
+        var customHired = stage(15L, "custom-hired");
+        customHired.setRoundType(RecruitmentPipelineRoundType.CUSTOM);
+        var onboarded = stage(16L, "onboarded");
+        onboarded.setRoundType(RecruitmentPipelineRoundType.ONBOARDED);
+        var after = stage(17L, "after");
+        after.setRoundType(RecruitmentPipelineRoundType.CUSTOM);
+        return List.of(applied, evaluating, customOffer, offered, hired, customHired, onboarded, after);
+    }
+
+    @Test
+    void closesOffersAndNonJoiningCandidatesWithRejectionDetails() {
+        var rounds = closureStages();
+        when(stages.findByJobPositionIdOrderByOrderAsc(5L)).thenReturn(rounds);
+        for (int i = 2; i <= 5; i++) {
+            var stage = rounds.get(i);
+            application.setClosed(false);
+            application.setRecruitmentPipelineStage(stage.getId());
+            var request = new RejectCandidateReq(stage.getPublicId(), i == 5 ? "  " : "  candidate reason  ", false);
+            if (i < 4) service.cancelOffer("job", "candidate", request);
+            else service.notJoining("job", "candidate", request);
+            assertTrue(application.isClosed());
+            assertEquals(i < 4 ? JobApplicationCloseType.OFFER_CANCELLED : JobApplicationCloseType.NOT_JOINED,
+                    application.getApplicationCloseType());
+            assertEquals(i == 5 ? null : "candidate reason", application.getClosedReason());
+            assertEquals(Boolean.FALSE, application.getConsiderForOtherOpenings());
+            assertNotNull(application.getClosedAt());
+            assertEquals(stage.getName(), application.getClosedAtStageName());
+            assertEquals(stage.getRoundType().name(), application.getClosedAtStageType());
+            assertEquals(stage.getId(), application.getRecruitmentPipelineStage());
+            assertThrows(CustomException.class, () -> service.notJoining("job", "candidate", request));
+        }
+        verify(access, times(8)).assertReadAccess(any(), any());
+        verify(applications, times(4)).save(application);
+    }
+
+    @Test
+    void rejectsClosureOutsideOrderedBoundariesOrAtStaleStage() {
+        var rounds = closureStages();
+        when(stages.findByJobPositionIdOrderByOrderAsc(5L)).thenReturn(rounds);
+        for (int i = 0; i < rounds.size(); i++) {
+            var stage = rounds.get(i);
+            application.setRecruitmentPipelineStage(stage.getId());
+            var request = new RejectCandidateReq(stage.getPublicId(), null, true);
+            if (i < 2 || i >= 4)
+                assertThrows(CustomException.class, () -> service.cancelOffer("job", "candidate", request));
+            if (i < 4 || i >= 6)
+                assertThrows(CustomException.class, () -> service.notJoining("job", "candidate", request));
+        }
+        application.setRecruitmentPipelineStage(rounds.get(2).getId());
+        assertThrows(CustomException.class, () -> service.cancelOffer("job", "candidate",
+                new RejectCandidateReq("offered", null, true)));
+        when(stages.findByJobPositionIdOrderByOrderAsc(5L)).thenReturn(List.of(rounds.get(2)));
+        assertThrows(CustomException.class, () -> service.cancelOffer("job", "candidate",
+                new RejectCandidateReq("custom-offer", null, true)));
         assertFalse(application.isClosed());
         verify(applications, never()).save(any());
     }
