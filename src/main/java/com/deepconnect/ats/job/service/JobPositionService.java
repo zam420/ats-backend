@@ -405,6 +405,7 @@ public class JobPositionService {
         jobPosition.setStatus(JobStatus.CLOSED);
         jobPosition.setClosedByUserId(loggedInUser.getUserId());
         jobPosition.setClosedByUserPublicId(loggedInUser.getPublicId());
+        jobPosition.setClosedAt(LocalDateTime.now());
         this.saveForStatusUpdate(jobPosition);
     }
 

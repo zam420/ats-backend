@@ -9,6 +9,9 @@ C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\candidatep
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\candidatepipeline\CandidateEvaluationWorkflowTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\candidatepipeline\MyInterviewSecurityTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\candidatepipeline\MyInterviewServiceTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\dashboard\DashboardQueryTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\dashboard\DashboardSecurityTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\dashboard\DashboardServiceTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\department\controller\DepartmentBrandControllerTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\department\service\DepartmentHierarchyTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\emailtemplates\controller\EmailTemplateTestControllerTest.java

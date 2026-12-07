@@ -10,6 +10,12 @@ INSERT INTO `rbac_role` (`id`, `public_id`, `code`, `name`) VALUES(200, 'V1StPos
 
 # permissions
 
+-- Dashboard
+INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('kEStdaN1_Z5r','dash','Dashboard menu');
+INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('wbStdaN2_Z5r','dashhra','Dashboard for HRA');
+INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('wbStdaN3_Z5r','dashrec','Dashboard for Recruiter');
+INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('wbStdaN4_Z5r','dashhm','Dashboard for Hiring Manager');
+
 -- Tenant
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('kEStPos8_Z5r','clnsa','Client System Admin');
 INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('wbStPos8_Z5r','clna','Client Admin');
@@ -107,6 +113,7 @@ INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6t'
 
 -- role-permission
 -- System admin
+
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'clnsa', `id` FROM `rbac_permission` WHERE `code` = 'clnsa'; #Only available to System Admin - Client System admin
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'clnm', `id` FROM `rbac_permission` WHERE `code` = 'clnm'; #Only available to Client Admin and System Admin - Client admin
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'clna', `id` FROM `rbac_permission` WHERE `code` = 'clna'; #Only available to Client Admin and System Admin - Client admin
@@ -193,6 +200,8 @@ INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 2, 'clncur', `id` FROM `rbac_permission` WHERE `code` = 'clncur'; #available to all roles except Candidate
 
 -- HR Admin
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'dash', `id` FROM `rbac_permission` WHERE `code` = 'dash'; #Dashboard menu
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'dashhra', `id` FROM `rbac_permission` WHERE `code` = 'dashhra'; #Dashboard for HRA
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'clncur', `id` FROM `rbac_permission` WHERE `code` = 'clncur'; #available to all roles except Candidate
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'clncure', `id` FROM `rbac_permission` WHERE `code` = 'clncure'; #only available to System admin and HRA roles - edit current tenant
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 101, 'rpm', `id` FROM `rbac_permission` WHERE `code` = 'rpm'; #not available to HR Recruiter-Recruitment project menu
@@ -267,6 +276,8 @@ INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id
 
 ```sql
 -- HR Recruiters
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'dash', `id` FROM `rbac_permission` WHERE `code` = 'dash'; #Dashboard menu
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'dashrec', `id` FROM `rbac_permission` WHERE `code` = 'dashrec'; #Dashboard for Recruiter
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'clncur', `id` FROM `rbac_permission` WHERE `code` = 'clncur'; #available to all roles except Candidate
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'rps', `id` FROM `rbac_permission` WHERE `code` = 'rps';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'dpts', `id` FROM `rbac_permission` WHERE `code` = 'dpts'; #department search
@@ -322,6 +333,8 @@ INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 102, 'ats', `id` FROM `rbac_permission` WHERE `code` = 'ats';
 
 -- Hiring Managers
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 103, 'dash', `id` FROM `rbac_permission` WHERE `code` = 'dash'; #Dashboard menu
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 103, 'dashhm', `id` FROM `rbac_permission` WHERE `code` = 'dashhm'; #Dashboard for Hiring manager
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 103, 'clncur', `id` FROM `rbac_permission` WHERE `code` = 'clncur'; #available to all roles except Candidate
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 103, 'jpm', `id` FROM `rbac_permission` WHERE `code` = 'jpm';
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 103, 'jps', `id` FROM `rbac_permission` WHERE `code` = 'jps';

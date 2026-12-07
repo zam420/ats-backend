@@ -189,6 +189,9 @@ public class JobPosition extends OperatableBaseWithTenantEntity {
     @Column(name = "closedByUserPublicId", nullable = true)
     private String closedByUserPublicId;
 
+    @Column(name = "closedAt", nullable = true)
+    private LocalDateTime closedAt;
+
     @Column(name = "publishedAt", nullable = true)
     private LocalDateTime publishedAt;
     

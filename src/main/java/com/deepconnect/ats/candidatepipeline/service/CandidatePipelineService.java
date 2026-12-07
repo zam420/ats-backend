@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.deepconnect.ats.auth.service.AuthService;
 import com.deepconnect.ats.candidate.dto.CandidateClosureRes;
 import com.deepconnect.ats.candidate.dto.CandidateEvaluationSummary;
+import com.deepconnect.ats.candidate.dto.CandidatePipelineEvaluationRes;
 import com.deepconnect.ats.candidate.dto.CandidateResBase;
 import com.deepconnect.ats.candidatepipeline.dto.CandidatePipelineRes;
 import com.deepconnect.ats.candidatepipeline.dto.CandidateDirectoryRes;
@@ -102,8 +103,7 @@ public class CandidatePipelineService {
                 .filter(round -> round.getRoundType() == RecruitmentPipelineRoundType.EVALUATING)
                 .map(JobRecruitmentPipelineRound::getId).collect(Collectors.toSet());
         List<Long> evaluatingIds = candidates.stream()
-                .filter(candidate -> !candidate.isClosed() && candidate.isEvaluationsInitialized()
-                        && evaluationStageIds.contains(candidate.getRecruitmentPipelineStage()))
+                .filter(JobApplication::isEvaluationsInitialized)
                 .map(JobApplication::getId).toList();
         Map<Long, List<CandidateEvaluationRound>> evaluationsByCandidate = evaluatingIds.isEmpty() ? Map.of()
                 : evaluationRounds.findByJobApplicationIdInOrderByOrderAsc(evaluatingIds).stream()
@@ -119,7 +119,12 @@ public class CandidatePipelineService {
                 : users.findById(job.getOwnerId()).filter(owner -> job.getTenantId().equals(owner.getTenantId()))
                     .map(User::getName).orElse(null);
         Map<Long, List<CandidateResBase>> candidatesByRecruitmentPipelineStage = new HashMap<>();
+        Map<Long, JobRecruitmentPipelineRound> stageById = rounds.stream()
+                .collect(Collectors.toMap(JobRecruitmentPipelineRound::getId, stage -> stage));
         List<CandidateClosureRes> rejected = new ArrayList<>();
+        List<CandidateClosureRes> offerCancelled = new ArrayList<>();
+        List<CandidateClosureRes> notJoined = new ArrayList<>();
+        List<CandidatePipelineEvaluationRes> evaluationList = new ArrayList<>();
 
         for (JobRecruitmentPipelineRound round : rounds) 
                 candidatesByRecruitmentPipelineStage.put(round.getId(), new ArrayList<>());
@@ -128,15 +133,35 @@ public class CandidatePipelineService {
         Instant now = Instant.now();
         for (JobApplication application : candidates) {
             CandidateResBase candidate = CandidateResBase.from(application);
+            List<CandidateEvaluationRound> candidateRounds = application.isEvaluationsInitialized()
+                    ? evaluationsByCandidate.getOrDefault(application.getId(), List.of()) : List.of();
+            if (!application.isClosed() && application.isEvaluationsInitialized()
+                    && evaluationStageIds.contains(application.getRecruitmentPipelineStage())) {
+                CandidateEvaluationRound advanced = CandidateEvaluationWorkflow.advanceScheduledRound(application, candidateRounds, now);
+                if (advanced != null) evaluationRounds.save(advanced);
+                candidate.setEvaluation(CandidateEvaluationSummary.from(application, candidateRounds, jobOwner, interviewerNames));
+            }
+            if (application.isEvaluationsInitialized()) {
+                JobRecruitmentPipelineRound currentStage = stageById.get(application.getRecruitmentPipelineStage());
+                String stageName = currentStage == null ? application.getClosedAtStageName() : currentStage.getName();
+                String stageType = currentStage == null ? application.getClosedAtStageType() : currentStage.getRoundType().name();
+                evaluationList.add(new CandidatePipelineEvaluationRes(application, stageName, stageType,
+                        CandidateEvaluationWorkflow.displayedRound(application, candidateRounds), interviewerNames));
+            }
             if (application.isClosed()) {
                 closedApplicationCount++;
-                if (application.getApplicationCloseType() != JobApplicationCloseType.REJECTED) {
-                    throw new InternalServerException("Unsupported or missing application close type");
+                if (application.getApplicationCloseType() == null)
+                    throw new InternalServerException("Closed application is missing its close type");
+                switch (application.getApplicationCloseType()) {
+                    case REJECTED -> {
+                        if (application.getConsiderForOtherOpenings() == null)
+                            throw new InternalServerException("Rejected application is missing its consideration preference");
+                        rejected.add(CandidateClosureRes.from(application));
+                    }
+                    case OFFER_CANCELLED -> offerCancelled.add(CandidateClosureRes.from(application));
+                    case NOT_JOINED -> notJoined.add(CandidateClosureRes.from(application));
+                    default -> throw new InternalServerException("Unsupported application close type");
                 }
-                if (application.getConsiderForOtherOpenings() == null) {
-                    throw new InternalServerException("Rejected application is missing its consideration preference");
-                }
-                rejected.add(CandidateClosureRes.from(application));
                 continue;
             }
 
@@ -144,17 +169,12 @@ public class CandidatePipelineService {
             if (stageCandidates == null) 
                 throw new InternalServerException("Application references a missing pipeline stage");
 
-            if (application.isEvaluationsInitialized() && evaluationStageIds.contains(application.getRecruitmentPipelineStage())) {
-                List<CandidateEvaluationRound> candidateRounds = evaluationsByCandidate.getOrDefault(application.getId(), List.of());
-                CandidateEvaluationRound advanced = CandidateEvaluationWorkflow.advanceScheduledRound(application, candidateRounds, now);
-                if (advanced != null) evaluationRounds.save(advanced);
-                candidate.setEvaluation(CandidateEvaluationSummary.from(application, candidateRounds, jobOwner, interviewerNames));
-            }
             stageCandidates.add(candidate);
         }
 
         List<CandidatePipelineStageRes> stageRes = rounds.stream().map(round -> CandidatePipelineStageRes.from(round, candidatesByRecruitmentPipelineStage.get(round.getId()))).toList();
-        return CandidatePipelineRes.from(job.getPublicId(), job.getTitle(), candidates.size(), candidates.size() - closedApplicationCount, stageRes, rejected);
+        return CandidatePipelineRes.from(job.getPublicId(), job.getTitle(), candidates.size(), candidates.size() - closedApplicationCount,
+                stageRes, rejected, offerCancelled, notJoined, evaluationList);
     }
 
     @Transactional
@@ -182,6 +202,9 @@ public class CandidatePipelineService {
                             job.getId(), application.getEvaluationPlanVersion()));
                 }
                 application.setRecruitmentPipelineStage(to.getId());
+                if (to.getRoundType() == RecruitmentPipelineRoundType.ONBOARDED) {
+                    application.setOnBoardedDateTime(LocalDateTime.now());
+                }
                 applications.save(application);
                 return;
             }

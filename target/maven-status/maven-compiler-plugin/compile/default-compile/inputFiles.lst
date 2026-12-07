@@ -30,6 +30,7 @@ C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\candidate\
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\candidate\dto\CandidateEvaluationDto.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\candidate\dto\CandidateEvaluationSummary.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\candidate\dto\CandidateJobDescriptionRes.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\candidate\dto\CandidatePipelineEvaluationRes.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\candidate\dto\CandidateResBase.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\candidate\dto\CandidateResMin.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\candidate\dto\MyInterviewDto.java
@@ -146,6 +147,11 @@ C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\controller
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\controller\InterviewExtController.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\controller\RecruitmentExtController.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\controller\TalentPoolController.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\dashboard\controller\DashboardController.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\dashboard\dto\DashboardRes.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\dashboard\enums\StatisticsPeriod.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\dashboard\repo\DashboardRepository.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\dashboard\service\DashboardService.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\department\controller\DepartmentController.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\department\dto\DepartmentReq.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\department\dto\DepartmentRes.java

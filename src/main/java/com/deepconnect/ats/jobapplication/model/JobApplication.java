@@ -78,6 +78,9 @@ public class JobApplication extends BaseEntity {
     @Column(name = "closed_at")
     private LocalDateTime closedAt;
 
+    @Column(name = "on_boarded_date_time")
+    private LocalDateTime onBoardedDateTime;
+
     @Column(name = "closed_at_stage_name", length = 30)
     @Length(max = 30, message = "{field.jobApplication.closedAtStageName}{validation.lengthMax}")
     private String closedAtStageName;

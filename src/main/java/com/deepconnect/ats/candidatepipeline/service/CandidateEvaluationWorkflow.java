@@ -66,6 +66,17 @@ public final class CandidateEvaluationWorkflow {
 
     public static CandidateEvaluationRound currentRound(JobApplication application, List<CandidateEvaluationRound> rounds) {
         validateRounds(application, rounds);
+        return findCurrentRound(rounds);
+    }
+
+    public static CandidateEvaluationRound displayedRound(JobApplication application, List<CandidateEvaluationRound> rounds) {
+        validateRounds(application, rounds, true);
+        CandidateEvaluationRound current = findCurrentRound(rounds);
+        return current != null ? current : rounds.stream()
+                .max(Comparator.comparing(CandidateEvaluationRound::getOrder)).orElse(null);
+    }
+
+    private static CandidateEvaluationRound findCurrentRound(List<CandidateEvaluationRound> rounds) {
         return rounds.stream()
                 .filter(round -> !round.getStatus().isTerminal())
                 .min(Comparator.comparing(CandidateEvaluationRound::getOrder))
@@ -251,7 +262,11 @@ public final class CandidateEvaluationWorkflow {
     }
 
     private static void validateRounds(JobApplication application, List<CandidateEvaluationRound> rounds) {
-        if (application.getId() == null || application.isClosed() || !application.isEvaluationsInitialized() || rounds == null) {
+        validateRounds(application, rounds, false);
+    }
+
+    private static void validateRounds(JobApplication application, List<CandidateEvaluationRound> rounds, boolean allowClosed) {
+        if (application.getId() == null || (!allowClosed && application.isClosed()) || !application.isEvaluationsInitialized() || rounds == null) {
             throw stale();
         }
         Set<Integer> orders = new HashSet<>();

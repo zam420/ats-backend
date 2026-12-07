@@ -169,6 +169,21 @@ class CandidatePipelineServiceTest {
     }
 
     @Test
+    void movingToOnboardedRecordsTheTransitionTime() {
+        var from = stage(10L, "a");
+        var onboarded = stage(11L, "b");
+        onboarded.setRoundType(RecruitmentPipelineRoundType.ONBOARDED);
+        when(stages.findByJobPositionIdOrderByOrderAsc(5L)).thenReturn(List.of(from, onboarded));
+        LocalDateTime before = LocalDateTime.now();
+
+        service.move("job", "candidate", new MoveCandidateReq("a", "b"));
+
+        assertNotNull(application.getOnBoardedDateTime());
+        assertFalse(application.getOnBoardedDateTime().isBefore(before));
+        assertFalse(application.getOnBoardedDateTime().isAfter(LocalDateTime.now()));
+    }
+
+    @Test
     void rejectsSkippingBackwardAndStaleMoves() {
         assertThrows(CustomException.class, () -> service.move("job", "candidate", new MoveCandidateReq("a", "c")));
         assertThrows(CustomException.class, () -> service.move("job", "candidate", new MoveCandidateReq("b", "a")));
@@ -341,6 +356,118 @@ class CandidatePipelineServiceTest {
     }
 
     @Test
+    void evaluationListIncludesActiveAdvancedAndRejectedCandidatesWithDisplayedRoundInterviewers() {
+        JobPosition job = positions.findForUpdate("job", 2L).orElseThrow();
+        job.setTenantId(2L);
+        job.setOwnerId(20L);
+        var owner = new User();
+        owner.setTenantId(2L);
+        owner.setFirstName("Job");
+        owner.setLastName("Owner");
+        when(users.findById(20L)).thenReturn(Optional.of(owner));
+        var evaluating = stage(10L, "evaluating");
+        evaluating.setRoundType(RecruitmentPipelineRoundType.EVALUATING);
+        var hired = stage(11L, "hired");
+        hired.setRoundType(RecruitmentPipelineRoundType.HIRED);
+        when(stages.findByJobPositionIdOrderByOrderAsc(5L)).thenReturn(List.of(evaluating, hired));
+
+        application.setId(7L);
+        application.setPublicId("active");
+        application.setEvaluationsInitialized(true);
+        var advanced = new JobApplication();
+        advanced.setId(8L);
+        advanced.setPublicId("advanced");
+        advanced.setRecruitmentPipelineStage(11L);
+        advanced.setEvaluationsInitialized(true);
+        advanced.setEvaluationDecision(CandidateEvaluationDecision.HIRE);
+        var rejected = new JobApplication();
+        rejected.setId(9L);
+        rejected.setPublicId("rejected");
+        rejected.setClosed(true);
+        rejected.setApplicationCloseType(JobApplicationCloseType.REJECTED);
+        rejected.setConsiderForOtherOpenings(false);
+        rejected.setClosedAtStageName("Former evaluation");
+        rejected.setClosedAtStageType("EVALUATING");
+        rejected.setEvaluationsInitialized(true);
+        rejected.setEvaluationDecision(CandidateEvaluationDecision.NO_HIRE);
+        var noEvaluation = new JobApplication();
+        noEvaluation.setId(10L);
+        noEvaluation.setRecruitmentPipelineStage(10L);
+        when(applications.findByJobPositionIdOrderByCreatedAtDesc(5L)).thenReturn(List.of(application, advanced, rejected, noEvaluation));
+
+        var oldRound = new CandidateEvaluationRound();
+        oldRound.setJobApplicationId(7L);
+        oldRound.setName("Previous round");
+        oldRound.setOrder(0);
+        oldRound.setStatus(CandidateEvaluationStatus.COMPLETED);
+        oldRound.setResult(EvaluationResult.HIRE);
+        oldRound.setInterviewers(List.of("old"));
+        var current = new CandidateEvaluationRound();
+        current.setJobApplicationId(7L);
+        current.setName("Current round");
+        current.setOrder(1);
+        current.setInterviewers(List.of("first", "second"));
+        var earlierFinished = new CandidateEvaluationRound();
+        earlierFinished.setJobApplicationId(8L);
+        earlierFinished.setName("Earlier round");
+        earlierFinished.setOrder(0);
+        earlierFinished.setStatus(CandidateEvaluationStatus.COMPLETED);
+        earlierFinished.setResult(EvaluationResult.HIRE);
+        var finished = new CandidateEvaluationRound();
+        finished.setJobApplicationId(8L);
+        finished.setName("Final round");
+        finished.setOrder(1);
+        finished.setStatus(CandidateEvaluationStatus.COMPLETED);
+        finished.setResult(EvaluationResult.HIRE);
+        finished.setInterviewers(List.of("second"));
+        var cancelled = new CandidateEvaluationRound();
+        cancelled.setJobApplicationId(9L);
+        cancelled.setName("Cancelled round");
+        cancelled.setOrder(0);
+        cancelled.setStatus(CandidateEvaluationStatus.CANCELLED);
+        when(evaluationRounds.findByJobApplicationIdInOrderByOrderAsc(List.of(7L, 8L, 9L)))
+                .thenReturn(List.of(current, oldRound, finished, earlierFinished, cancelled));
+        var first = new User();
+        first.setPublicId("first");
+        first.setFirstName("First");
+        first.setLastName("Interviewer");
+        var second = new User();
+        second.setPublicId("second");
+        second.setFirstName("Second");
+        second.setLastName("Interviewer");
+        when(users.findByTenantIdAndPublicIdIn(eq(2L), any())).thenReturn(List.of(first, second));
+
+        var result = service.board("job");
+        assertEquals(3, result.getEvaluations().size());
+        var activeEvaluation = result.getEvaluations().get(0);
+        assertEquals("active", activeEvaluation.getId());
+        assertEquals("Current round", activeEvaluation.getRoundName());
+        assertEquals("EVALUATING", activeEvaluation.getStageType());
+        assertEquals(CandidateEvaluationStatus.PENDING, activeEvaluation.getStatus());
+        assertEquals(List.of("First Interviewer", "Second Interviewer"), activeEvaluation.getInterviewers());
+        assertNull(activeEvaluation.getDecision());
+        assertEquals(List.of("Job Owner"), result.getStages().get(0).getCandidates().get(0).getEvaluation().currentOwners());
+        assertEquals("HIRED", result.getEvaluations().get(1).getStageType());
+        assertEquals("Final round", result.getEvaluations().get(1).getRoundName());
+        assertEquals(CandidateEvaluationDecision.HIRE, result.getEvaluations().get(1).getDecision());
+        assertEquals(List.of("Second Interviewer"), result.getEvaluations().get(1).getInterviewers());
+        assertEquals("Former evaluation", result.getEvaluations().get(2).getStageName());
+        assertEquals("Cancelled round", result.getEvaluations().get(2).getRoundName());
+        assertEquals("EVALUATING", result.getEvaluations().get(2).getStageType());
+        assertEquals(CandidateEvaluationStatus.CANCELLED, result.getEvaluations().get(2).getStatus());
+        assertEquals(CandidateEvaluationDecision.NO_HIRE, result.getEvaluations().get(2).getDecision());
+        assertTrue(result.getEvaluations().get(2).getInterviewers().isEmpty());
+        var json = new ObjectMapper().findAndRegisterModules()
+                .setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE).valueToTree(result);
+        assertEquals(0, json.path("evaluations").get(0).path("status").asInt());
+        assertEquals("Current round", json.path("evaluations").get(0).path("round_name").asText());
+        assertEquals("PENDING", json.path("evaluations").get(0).path("status_name").asText());
+        assertEquals(1, json.path("evaluations").get(2).path("decision").asInt());
+        verify(access).assertReadAccess(any(), eq(job));
+        verify(users).findByTenantIdAndPublicIdIn(eq(2L), any());
+    }
+
+    @Test
     void recordsRejectionAndPreventsFurtherMoves() {
         service.reject("job", "candidate", new RejectCandidateReq("a", "  Not a fit  ", true));
         assertTrue(application.isClosed());
@@ -407,8 +534,23 @@ class CandidatePipelineServiceTest {
         job.setId(5L);
         when(positions.findForUpdate("job", 2L)).thenReturn(Optional.of(job));
         application.setClosed(true);
+        application.setId(7L);
+        application.setEvaluationsInitialized(true);
         application.setApplicationCloseType(JobApplicationCloseType.OFFER_CANCELLED);
         when(applications.findByJobPositionIdOrderByCreatedAtDesc(5L)).thenReturn(List.of(application));
+        var result = service.board("job");
+        assertTrue(result.getRejectedCandidates().isEmpty());
+        assertEquals(1, result.getOfferCancelledCandidates().size());
+        assertTrue(result.getNotJoinedCandidates().isEmpty());
+        assertEquals(1, result.getEvaluations().size());
+        assertNull(result.getEvaluations().get(0).getRoundName());
+        application.setApplicationCloseType(JobApplicationCloseType.NOT_JOINED);
+        result = service.board("job");
+        assertTrue(result.getRejectedCandidates().isEmpty());
+        assertTrue(result.getOfferCancelledCandidates().isEmpty());
+        assertEquals(1, result.getNotJoinedCandidates().size());
+        assertEquals(1, result.getEvaluations().size());
+        application.setApplicationCloseType(null);
         assertThrows(InternalServerException.class, () -> service.board("job"));
         assertThrows(CustomException.class, () -> service.move("job", "candidate", new MoveCandidateReq("a", "b")));
     }

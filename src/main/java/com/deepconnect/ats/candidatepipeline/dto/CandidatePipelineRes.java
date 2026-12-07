@@ -3,6 +3,7 @@ package com.deepconnect.ats.candidatepipeline.dto;
 import java.util.List;
 
 import com.deepconnect.ats.candidate.dto.CandidateClosureRes;
+import com.deepconnect.ats.candidate.dto.CandidatePipelineEvaluationRes;
 
 import lombok.Data;
 
@@ -16,6 +17,9 @@ public class CandidatePipelineRes {
     
     public List<CandidatePipelineStageRes> stages;
     public List<CandidateClosureRes> rejectedCandidates;
+    public List<CandidateClosureRes> offerCancelledCandidates;
+    public List<CandidateClosureRes> notJoinedCandidates;
+    public List<CandidatePipelineEvaluationRes> evaluations;
 
     public static CandidatePipelineRes from(
         String jobId, 
@@ -23,7 +27,10 @@ public class CandidatePipelineRes {
         long totalApplications, 
         long pipelineCount,
         List<CandidatePipelineStageRes> stages, 
-        List<CandidateClosureRes> rejectedCandidates
+        List<CandidateClosureRes> rejectedCandidates,
+        List<CandidateClosureRes> offerCancelledCandidates,
+        List<CandidateClosureRes> notJoinedCandidates,
+        List<CandidatePipelineEvaluationRes> evaluations
     ) {
         CandidatePipelineRes res = new CandidatePipelineRes();
         res.jobId = jobId;
@@ -32,6 +39,9 @@ public class CandidatePipelineRes {
         res.pipelineCount = pipelineCount;
         res.stages = stages;
         res.rejectedCandidates = rejectedCandidates;
+        res.offerCancelledCandidates = offerCancelledCandidates;
+        res.notJoinedCandidates = notJoinedCandidates;
+        res.evaluations = evaluations;
         return res;
     }
     
