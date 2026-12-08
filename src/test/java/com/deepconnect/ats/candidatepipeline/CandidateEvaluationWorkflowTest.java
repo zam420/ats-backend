@@ -51,6 +51,7 @@ class CandidateEvaluationWorkflowTest {
         assertEquals(10L, rounds.get(0).getPlanRoundId());
         assertEquals("Round 10", rounds.get(0).getName());
         assertEquals(CandidateEvaluationStatus.PENDING, rounds.get(0).getStatus());
+        assertNotNull(rounds.get(0).getStatusChangedAt());
     }
 
     @Test
@@ -201,6 +202,7 @@ class CandidateEvaluationWorkflowTest {
         assertNull(extra.getPlanRoundId());
         assertEquals(1, extra.getOrder());
         assertEquals(CandidateEvaluationStatus.PENDING, extra.getStatus());
+        assertNotNull(extra.getStatusChangedAt());
         assertThrows(CustomException.class, () -> CandidateEvaluationWorkflow.changeInterviewers(application, rounds,
                 "extra", List.of("new-user")));
         CandidateEvaluationWorkflow.recordResult(application, rounds, "first", EvaluationResult.STRONG_HIRE);

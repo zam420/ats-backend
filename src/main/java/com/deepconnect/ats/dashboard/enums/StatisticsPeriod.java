@@ -1,6 +1,8 @@
 package com.deepconnect.ats.dashboard.enums;
 
+import java.time.DayOfWeek;
 import java.time.LocalDateTime;
+import java.time.temporal.TemporalAdjusters;
 
 import com.deepconnect.ats.common.enums.LocalizedBaseEnum;
 import com.fasterxml.jackson.annotation.JsonValue;
@@ -23,12 +25,22 @@ public enum StatisticsPeriod implements LocalizedBaseEnum {
         this.key = "enums.statisticsPeriod." + key;
     }
 
-    public LocalDateTime cutoff(LocalDateTime end) {
+    public LocalDateTime start(LocalDateTime reference) {
+        var date = reference.toLocalDate();
         return switch (this) {
-            case ONE_DAY -> end.minusDays(1);
-            case ONE_WEEK -> end.minusWeeks(1);
-            case TWO_WEEKS -> end.minusWeeks(2);
-            case ONE_MONTH -> end.minusMonths(1);
+            case ONE_DAY -> date.atStartOfDay();
+            case ONE_WEEK -> date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).atStartOfDay();
+            case TWO_WEEKS -> date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks(1).atStartOfDay();
+            case ONE_MONTH -> date.withDayOfMonth(1).atStartOfDay();
+        };
+    }
+
+    public LocalDateTime endExclusive(LocalDateTime reference) {
+        var date = reference.toLocalDate();
+        return switch (this) {
+            case ONE_DAY -> date.plusDays(1).atStartOfDay();
+            case ONE_WEEK, TWO_WEEKS -> date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).plusWeeks(1).atStartOfDay();
+            case ONE_MONTH -> date.withDayOfMonth(1).plusMonths(1).atStartOfDay();
         };
     }
 }

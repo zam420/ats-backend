@@ -18,6 +18,18 @@ public class DashboardRes {
     private long offerCancelled;
     private long notJoined;
     private long onboarded;
+    private EvaluationCounts evaluations;
+    private EvaluationCounts myInterviews;
+
+    @Data
+    @AllArgsConstructor
+    public static class EvaluationCounts {
+        private long completed;
+        private long pendingSchedules;
+        private long scheduled;
+        private long awaitingFeedback;
+        private long pendingHiringDecision;
+    }
 
     @Data
     public static class Change {

@@ -57,6 +57,7 @@ public final class CandidateEvaluationWorkflow {
             round.setDescription(template.getDescription());
             round.setRoundType(template.getRoundType());
             round.setInterviewers(template.getInterviewers() == null ? null : new ArrayList<>(template.getInterviewers()));
+            round.setStatusChangedAt(Instant.now());
             result.add(round);
         }
         application.setEvaluationsInitialized(true);
@@ -230,6 +231,7 @@ public final class CandidateEvaluationWorkflow {
         round.setDescription(description);
         round.setRoundType(type);
         round.setInterviewers(checkedInterviewers);
+        round.setStatusChangedAt(Instant.now());
         rounds.stream().filter(item -> item.getOrder() > selected.getOrder())
                 .forEach(item -> item.setOrder(item.getOrder() + 1));
         return round;

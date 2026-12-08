@@ -1,6 +1,7 @@
 package com.deepconnect.ats.dashboard.service;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Map;
@@ -16,6 +17,7 @@ import com.deepconnect.ats.dashboard.enums.StatisticsPeriod;
 import com.deepconnect.ats.dashboard.repo.DashboardRepository;
 import com.deepconnect.ats.jobapplication.enums.JobApplicationCloseType;
 import com.deepconnect.ats.recruitmentpipeline.enums.RecruitmentPipelineRoundType;
+import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus;
 
 import lombok.RequiredArgsConstructor;
 
@@ -29,9 +31,15 @@ public class DashboardService {
     public DashboardRes hra(StatisticsPeriod period) {
         Long tenantId = AuthService.getLoggedInTenantId();
         if (tenantId == null) throw new InternalServerException("Dashboard requires a tenant");
-        LocalDateTime end = LocalDateTime.now();
-        LocalDateTime start = period.cutoff(end);
-        LocalDateTime previousStart = period.cutoff(start);
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime start = period.start(now);
+        LocalDateTime end = period.endExclusive(now);
+        LocalDateTime previousStart = period.start(start.minusNanos(1));
+        var instantStart = start.atZone(ZoneId.systemDefault()).toInstant();
+        var instantEnd = end.atZone(ZoneId.systemDefault()).toInstant();
+        var user = AuthService.getLoggedInUser();
+        if (user.getUserId() == null || user.getPublicId() == null || user.getPublicId().isBlank())
+            throw new InternalServerException("Dashboard requires a user identity");
         var newJobs = new DashboardRes.Change(repository.countPublished(tenantId, start, end),
                 repository.countPublished(tenantId, previousStart, start));
         var closedJobs = new DashboardRes.Change(repository.countClosedJobs(tenantId, start, end),
@@ -57,10 +65,28 @@ public class DashboardService {
             if (entry.getType() == null) throw new InternalServerException("Closed application is missing its close type");
             closed.put(entry.getType(), entry.getTotal());
         }
+        Map<CandidateEvaluationStatus, Long> evaluationRounds = new EnumMap<>(CandidateEvaluationStatus.class);
+        Map<CandidateEvaluationStatus, Long> myRounds = new EnumMap<>(CandidateEvaluationStatus.class);
+        for (var entry : repository.countEvaluationRounds(tenantId, user.getUserId(), user.getPublicId(), instantStart, instantEnd)) {
+            evaluationRounds.put(entry.getStatus(), entry.getTotal());
+            myRounds.put(entry.getStatus(), entry.getMine());
+        }
+        var evaluationCounts = new DashboardRes.EvaluationCounts(
+                repository.countCompletedEvaluations(tenantId, instantStart, instantEnd),
+                evaluationRounds.getOrDefault(CandidateEvaluationStatus.PENDING, 0L),
+                evaluationRounds.getOrDefault(CandidateEvaluationStatus.SCHEDULED, 0L),
+                evaluationRounds.getOrDefault(CandidateEvaluationStatus.AWAITING_FEEDBACK, 0L),
+                repository.countPendingDecisions(tenantId, instantStart, instantEnd));
+        var myInterviewCounts = new DashboardRes.EvaluationCounts(
+                repository.countMySubmittedFeedback(tenantId, user.getPublicId(), instantStart, instantEnd),
+                myRounds.getOrDefault(CandidateEvaluationStatus.PENDING, 0L),
+                myRounds.getOrDefault(CandidateEvaluationStatus.SCHEDULED, 0L),
+                myRounds.getOrDefault(CandidateEvaluationStatus.AWAITING_FEEDBACK, 0L),
+                repository.countMyPendingDecisions(tenantId, user.getUserId(), instantStart, instantEnd));
         return new DashboardRes(newJobs, repository.countActiveJobs(tenantId), closedJobs, newCandidates,
                 activeApplications, stages, closed.getOrDefault(JobApplicationCloseType.REJECTED, 0L),
                 closed.getOrDefault(JobApplicationCloseType.OFFER_CANCELLED, 0L),
                 closed.getOrDefault(JobApplicationCloseType.NOT_JOINED, 0L),
-                repository.countOnboarded(tenantId, start, end));
+                repository.countOnboarded(tenantId, start, end), evaluationCounts, myInterviewCounts);
     }
 }
