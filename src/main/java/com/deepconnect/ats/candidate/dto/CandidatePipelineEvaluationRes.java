@@ -1,10 +1,12 @@
 package com.deepconnect.ats.candidate.dto;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationDecision;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus;
+import com.deepconnect.ats.candidatepipeline.enums.EvaluationLocationType;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationRound;
 import com.deepconnect.ats.jobapplication.model.JobApplication;
 
@@ -19,17 +21,30 @@ public class CandidatePipelineEvaluationRes extends CandidateResBase {
     private final CandidateEvaluationStatus status;
     private final String statusName;
     private final CandidateEvaluationDecision decision;
+    private final Instant scheduledAt;
+    private final EvaluationLocationType locationType;
+    private final Integer durationMinutes;
 
     public CandidatePipelineEvaluationRes(JobApplication application, String stageName, String stageType,
             CandidateEvaluationRound round, Map<String, String> interviewerNames) {
+        this(application, stageName, stageType, round, interviewerNames, round == null ? null : round.getStatus());
+    }
+
+    public CandidatePipelineEvaluationRes(JobApplication application, String stageName, String stageType,
+            CandidateEvaluationRound round, Map<String, String> interviewerNames, CandidateEvaluationStatus status) {
         super(application);
         this.stageName = stageName;
         this.stageType = stageType;
         this.roundName = round == null ? null : round.getName();
         this.interviewers = round == null || round.getInterviewers() == null ? List.of()
                 : round.getInterviewers().stream().map(id -> interviewerNames.getOrDefault(id, id)).toList();
-        this.status = round == null ? null : round.getStatus();
+        this.status = status;
         this.statusName = status == null ? null : status.name();
         this.decision = application.getEvaluationDecision();
+        boolean showSchedule = round != null && status != null
+                && status != CandidateEvaluationStatus.PENDING && status != CandidateEvaluationStatus.CANCELLED;
+        this.scheduledAt = showSchedule ? round.getScheduledAt() : null;
+        this.locationType = showSchedule ? round.getLocationType() : null;
+        this.durationMinutes = showSchedule ? round.getDurationMinutes() : null;
     }
 }

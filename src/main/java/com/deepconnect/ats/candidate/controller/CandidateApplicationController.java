@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.deepconnect.ats.candidate.dto.CandidateApplicationRes;
+import com.deepconnect.ats.candidate.dto.CandidateEvaluationDirectoryRes;
 import com.deepconnect.ats.candidate.dto.CandidateJobDescriptionRes;
 import com.deepconnect.ats.candidate.dto.CandidateResMin;
 import com.deepconnect.ats.candidate.service.CandidateApplicationService;
@@ -41,6 +42,12 @@ public class CandidateApplicationController {
     @GetMapping("/all")
     public ApiResult<List<CandidateDirectoryRes>> candidates() {
         return ApiResult.success(candidatePipelineService.candidates());
+    }
+
+    @PreAuthorize("hasAuthority('jpc')")
+    @GetMapping("/evaluations/all")
+    public ApiResult<List<CandidateEvaluationDirectoryRes>> evaluations() {
+        return ApiResult.success(candidatePipelineService.evaluationDirectory());
     }
 
     @PreAuthorize("hasAuthority('jps')")

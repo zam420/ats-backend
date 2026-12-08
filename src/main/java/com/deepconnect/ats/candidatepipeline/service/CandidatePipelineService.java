@@ -14,9 +14,11 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.deepconnect.ats.auth.dto.LoggedInUserDetails;
 import com.deepconnect.ats.auth.service.AuthService;
 import com.deepconnect.ats.candidate.dto.CandidateClosureRes;
 import com.deepconnect.ats.candidate.dto.CandidateEvaluationSummary;
+import com.deepconnect.ats.candidate.dto.CandidateEvaluationDirectoryRes;
 import com.deepconnect.ats.candidate.dto.CandidatePipelineEvaluationRes;
 import com.deepconnect.ats.candidate.dto.CandidateResBase;
 import com.deepconnect.ats.candidatepipeline.dto.CandidatePipelineRes;
@@ -25,6 +27,7 @@ import com.deepconnect.ats.candidatepipeline.dto.CandidatePipelineStageRes;
 import com.deepconnect.ats.candidatepipeline.dto.MoveCandidateReq;
 import com.deepconnect.ats.candidatepipeline.dto.RejectCandidateReq;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationDecision;
+import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus;
 import com.deepconnect.ats.candidatepipeline.repo.CandidateEvaluationRoundRepository;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationRound;
 import com.deepconnect.ats.common.enums.CustomExceptionType;
@@ -65,9 +68,7 @@ public class CandidatePipelineService {
     @Transactional(readOnly = true)
     public List<JobPositionCandidatePipelineRes> jobs() {
         var user = AuthService.getLoggedInUser();
-        List<JobPosition> jobs = access.isUserInJobPositionAdminRole(user)
-                ? positions.findAllForTenantAdminAsList(user.getTenantId())
-                : positions.findAllForTenantNonAdminAsList(user.getTenantId(), user.getUserId(), user.getPublicId());
+        List<JobPosition> jobs = accessibleJobs(user);
         return JobPositionCandidatePipelineRes.from(jobs.stream()
                 .filter(job -> job.getStatus() != JobStatus.DRAFT).toList());
     }
@@ -75,16 +76,10 @@ public class CandidatePipelineService {
     @Transactional(readOnly = true)
     public List<CandidateDirectoryRes> candidates() {
         var user = AuthService.getLoggedInUser();
-        List<JobPosition> jobs = access.isUserInJobPositionAdminRole(user)
-                ? positions.findAllForTenantAdminAsList(user.getTenantId())
-                : positions.findAllForTenantNonAdminAsList(user.getTenantId(), user.getUserId(), user.getPublicId());
+        List<JobPosition> jobs = accessibleJobs(user);
         if (jobs.isEmpty()) return List.of();
         Map<Long, JobPosition> jobsById = jobs.stream().collect(Collectors.toMap(JobPosition::getId, job -> job));
-        Set<Long> departmentIds = jobs.stream().map(JobPosition::getDepartmentId)
-                .filter(java.util.Objects::nonNull).collect(Collectors.toSet());
-        Map<Long, String> departmentNames = departmentIds.isEmpty() ? Map.of()
-                : departments.findByTenantIdAndIdIn(user.getTenantId(), departmentIds).stream()
-                        .collect(Collectors.toMap(Department::getId, Department::getName));
+        Map<Long, String> departmentNames = departmentNames(jobs, user.getTenantId());
         var ids = jobsById.keySet();
         Map<Long, JobRecruitmentPipelineRound> stagesById = stages.findByJobPositionIdIn(ids).stream()
                 .collect(Collectors.toMap(JobRecruitmentPipelineRound::getId, stage -> stage));
@@ -105,6 +100,69 @@ public class CandidatePipelineService {
                     stage == null ? null : stage.getRoundType().name(), application.getClosedAtStageName(),
                     application.getClosedAtStageType(), application.getConsiderForOtherOpenings());
         }).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<CandidateEvaluationDirectoryRes> evaluationDirectory() {
+        var user = AuthService.getLoggedInUser();
+        List<JobPosition> jobs = accessibleJobs(user);
+        if (jobs.isEmpty()) return List.of();
+        Map<Long, JobPosition> jobsById = jobs.stream().collect(Collectors.toMap(JobPosition::getId, job -> job));
+        List<JobApplication> candidates = applications.findByJobPositionIdIn(jobsById.keySet()).stream()
+                .filter(JobApplication::isEvaluationsInitialized)
+                .filter(application -> !application.isConcluded()
+                        || (application.isClosed() && application.getApplicationCloseType() == JobApplicationCloseType.REJECTED))
+                .toList();
+        if (candidates.isEmpty()) return List.of();
+        Map<Long, String> departmentNames = departmentNames(jobs, user.getTenantId());
+        Map<Long, JobRecruitmentPipelineRound> stagesById = stages.findByJobPositionIdIn(jobsById.keySet()).stream()
+                .collect(Collectors.toMap(JobRecruitmentPipelineRound::getId, stage -> stage));
+        List<Long> candidateIds = candidates.stream().map(JobApplication::getId).toList();
+        Map<Long, List<CandidateEvaluationRound>> roundsByCandidate = evaluationRounds
+                .findByJobApplicationIdInOrderByOrderAsc(candidateIds).stream()
+                .collect(Collectors.groupingBy(CandidateEvaluationRound::getJobApplicationId));
+        Set<String> interviewerIds = roundsByCandidate.values().stream().flatMap(List::stream)
+                .filter(round -> round.getInterviewers() != null).flatMap(round -> round.getInterviewers().stream())
+                .collect(Collectors.toSet());
+        Map<String, String> interviewerNames = interviewerIds.isEmpty() ? Map.of()
+                : users.findByTenantIdAndPublicIdIn(user.getTenantId(), interviewerIds).stream()
+                        .collect(Collectors.toMap(User::getPublicId, interviewer ->
+                                interviewer.getName().isBlank() ? interviewer.getPublicId() : interviewer.getName()));
+        Instant now = Instant.now();
+        return candidates.stream().map(application -> {
+            JobPosition job = jobsById.get(application.getJobPositionId());
+            JobRecruitmentPipelineRound stage = stagesById.get(application.getRecruitmentPipelineStage());
+            if (stage != null && !job.getId().equals(stage.getJobPositionId()))
+                throw new InternalServerException("Application references another job's pipeline stage");
+            if (!application.isClosed() && stage == null)
+                throw new InternalServerException("Application references a missing pipeline stage");
+            String department = job.getDepartmentId() == null ? null : departmentNames.get(job.getDepartmentId());
+            if (job.getDepartmentId() != null && department == null)
+                throw new InternalServerException("Job references a missing department");
+            CandidateEvaluationRound round = CandidateEvaluationWorkflow.displayedRound(application,
+                    roundsByCandidate.getOrDefault(application.getId(), List.of()));
+            CandidateEvaluationStatus status = round == null ? null : round.getStatus();
+            if (!application.isClosed() && stage != null && stage.getRoundType() == RecruitmentPipelineRoundType.EVALUATING
+                    && CandidateEvaluationWorkflow.shouldAdvanceScheduledRound(application, round, now))
+                status = CandidateEvaluationStatus.AWAITING_FEEDBACK;
+            return new CandidateEvaluationDirectoryRes(application, job, department,
+                    stage == null ? application.getClosedAtStageName() : stage.getName(),
+                    stage == null ? application.getClosedAtStageType() : stage.getRoundType().name(), round,
+                    interviewerNames, status, application.isClosed());
+        }).toList();
+    }
+
+    private List<JobPosition> accessibleJobs(LoggedInUserDetails user) {
+        return access.isUserInJobPositionAdminRole(user)
+                ? positions.findAllForTenantAdminAsList(user.getTenantId())
+                : positions.findAllForTenantNonAdminAsList(user.getTenantId(), user.getUserId(), user.getPublicId());
+    }
+
+    private Map<Long, String> departmentNames(List<JobPosition> jobs, Long tenantId) {
+        Set<Long> ids = jobs.stream().map(JobPosition::getDepartmentId)
+                .filter(java.util.Objects::nonNull).collect(Collectors.toSet());
+        return ids.isEmpty() ? Map.of() : departments.findByTenantIdAndIdIn(tenantId, ids).stream()
+                .collect(Collectors.toMap(Department::getId, Department::getName));
     }
 
     @Transactional

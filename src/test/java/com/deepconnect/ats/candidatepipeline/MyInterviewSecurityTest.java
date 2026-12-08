@@ -32,6 +32,7 @@ class MyInterviewSecurityTest {
     static class Config {
         @Bean CandidateApplicationService applications() { return mock(CandidateApplicationService.class); }
         @Bean CandidateEvaluationService evaluations() { return mock(CandidateEvaluationService.class); }
+        @Bean CandidatePipelineService pipeline() { return mock(CandidatePipelineService.class); }
         @Bean MyInterviewService interviews() { return mock(MyInterviewService.class); }
         @Bean CandidateApplicationController applicationController(CandidateApplicationService s, CandidatePipelineService p) { return new CandidateApplicationController(s, p); }
         @Bean CandidateEvaluationController evaluationController(CandidateEvaluationService s) { return new CandidateEvaluationController(s); }
@@ -39,6 +40,22 @@ class MyInterviewSecurityTest {
     }
 
     @AfterEach void clear() { SecurityContextHolder.clearContext(); }
+
+    @Test
+    void evaluationDirectoryRequiresJobCreationPermission() {
+        try (var context = new AnnotationConfigApplicationContext(Config.class)) {
+            var apps = context.getBean(CandidateApplicationController.class);
+            for (String authority : List.of("jps", "itvs")) {
+                SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                        "user", null, List.of(new SimpleGrantedAuthority(authority))));
+                assertThrows(AccessDeniedException.class, apps::evaluations);
+            }
+            SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                    "user", null, List.of(new SimpleGrantedAuthority("jpc"))));
+            apps.evaluations();
+            verify(context.getBean(CandidatePipelineService.class)).evaluationDirectory();
+        }
+    }
 
     @Test
     void interviewerPermissionIsLimitedToReadAndOwnFeedbackEndpoints() {

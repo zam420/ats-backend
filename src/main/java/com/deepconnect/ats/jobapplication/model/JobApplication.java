@@ -19,6 +19,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -83,6 +84,20 @@ public class JobApplication extends BaseEntity {
 
     @Column(name = "on_boarded_date_time")
     private LocalDateTime onBoardedDateTime;
+
+    @Column(name = "is_onboarded", nullable = false)
+    private boolean onboarded;
+
+    public void setOnBoardedDateTime(LocalDateTime onBoardedDateTime) {
+        this.onBoardedDateTime = onBoardedDateTime;
+        if (onBoardedDateTime != null) onboarded = true;
+    }
+
+    @Transient
+    @JsonIgnore
+    public boolean isConcluded() {
+        return closed || onboarded;
+    }
 
     @Column(name = "closed_at_stage_name", length = 30)
     @Length(max = 30, message = "{field.jobApplication.closedAtStageName}{validation.lengthMax}")

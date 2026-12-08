@@ -30,6 +30,14 @@ class CandidateApplicationControllerTest {
     @TempDir Path root;
 
     @Test
+    void evaluationDirectoryUsesCandidateEndpoint() throws Exception {
+        var pipeline = mock(CandidatePipelineService.class);
+        var mvc = MockMvcBuilders.standaloneSetup(new CandidateApplicationController(mock(CandidateApplicationService.class), pipeline)).build();
+        mvc.perform(get("/api/candidate/evaluations/all")).andExpect(status().isOk());
+        verify(pipeline).evaluationDirectory();
+    }
+
+    @Test
     void resumeIsAnUncacheableAttachment() throws Exception {
         var service = mock(CandidateApplicationService.class);
         var pipelineService = mock(CandidatePipelineService.class);
