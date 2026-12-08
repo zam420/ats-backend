@@ -40,7 +40,7 @@ class JobRichTextWriteTest {
     private final JobPositionService service = new JobPositionService(plans, pipelines,
             mock(JobPositionAccessService.class), mock(ScreeningQuestionsFormService.class), 
             mock(JobApplicationService.class),
-            mock(UserServiceV2.class), mock(EnumsResService.class),
+            mock(UserServiceV2.class), mock(EnumsResService.class), mock(com.deepconnect.ats.emailtemplates.service.EmailTemplateService.class),
             positions, 
             mock(JobEvaluationPlanRoundRepository.class), mock(JobRecruitmentPipelineRoundRepository.class), 
             mock(JobScreeningQuestionRepository.class), mock(JobApplicationRepository.class), mock(com.deepconnect.ats.department.repo.DepartmentRepository.class));

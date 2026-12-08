@@ -28,6 +28,10 @@ import com.deepconnect.ats.common.service.LocalizationService;
 import com.deepconnect.ats.department.model.Department;
 import com.deepconnect.ats.department.repo.DepartmentRepository;
 import com.deepconnect.ats.evaluationplan.service.EvaluationPlanService;
+import com.deepconnect.ats.emailtemplates.dto.EmailTemplateRes;
+import com.deepconnect.ats.emailtemplates.enums.EmailTemplateType;
+import com.deepconnect.ats.emailtemplates.service.EmailTemplateService;
+import com.deepconnect.ats.job.dto.JobAutomatedEmails;
 import com.deepconnect.ats.job.dto.JobPositionReq;
 import com.deepconnect.ats.job.dto.JobPositionDetailsRes;
 import com.deepconnect.ats.job.enums.JobFunction;
@@ -55,10 +59,11 @@ class JobFunctionDepartmentTest {
     private final JobPositionRepository positions = mock(JobPositionRepository.class);
     private final LocalizationService localization = mock(LocalizationService.class);
     private final UserServiceV2 users = mock(UserServiceV2.class);
+    private final EmailTemplateService emailTemplates = mock(EmailTemplateService.class);
     private final JobPositionService service = new JobPositionService(
             mock(EvaluationPlanService.class), mock(RecruitmentPipelineService.class),
             mock(JobPositionAccessService.class), mock(ScreeningQuestionsFormService.class),
-            mock(JobApplicationService.class), users, new EnumsResService(localization),
+            mock(JobApplicationService.class), users, new EnumsResService(localization), emailTemplates,
             positions, mock(JobEvaluationPlanRoundRepository.class), mock(JobRecruitmentPipelineRoundRepository.class),
             mock(JobScreeningQuestionRepository.class), mock(JobApplicationRepository.class), departments);
 
@@ -181,6 +186,82 @@ class JobFunctionDepartmentTest {
         var filters = service.getFilters();
         assertTrue(filters.getCurrencyTypes().stream().anyMatch(option -> option.getId().equals(CurrencyType.CNY.getId())));
         assertEquals(4, filters.getExpatSponsorshipTypes().size());
+    }
+
+    @Test
+    void automatedEmailSettingsValidateAccessTypeAndRoundTrip() {
+        var acknowledgement = mock(EmailTemplateRes.class);
+        when(acknowledgement.getId()).thenReturn("ack");
+        when(acknowledgement.getEmailTemplateType()).thenReturn(EmailTemplateType.APPLICATION_ACKNOWLEDGEMTN);
+        var rejection = mock(EmailTemplateRes.class);
+        when(rejection.getId()).thenReturn("reject");
+        when(rejection.getEmailTemplateType()).thenReturn(EmailTemplateType.REJECTION);
+        when(emailTemplates.findAllAsList()).thenReturn(List.of(acknowledgement, rejection));
+        var job = new JobPosition();
+        var settings = new JobAutomatedEmails();
+        settings.setApplicationAcknowledgementTemplate("ack");
+        settings.setRejectionTemplate("reject");
+        settings.setFutureHireRejectionTemplate("reject");
+        ReflectionTestUtils.invokeMethod(service, "updateAutomatedEmails", job, settings);
+        assertEquals("ack", JobAutomatedEmails.from(job).getApplicationAcknowledgementTemplate());
+        assertEquals("reject", JobAutomatedEmails.from(job).getFutureHireRejectionTemplate());
+        assertEquals(2, service.getFilters().getEmailTemplates().size());
+        job.setTenant(new Tenant());
+        var mapper = new ObjectMapper().setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
+        var json = mapper.valueToTree(JobPositionDetailsRes.from(job));
+        assertEquals("ack", json.get("automated_emails").get("application_acknowledgement_template").asText());
+        assertEquals("reject", json.get("automated_emails").get("future_hire_rejection_template").asText());
+        assertFalse(json.get("automated_emails").has("valid_rejection_templates"));
+
+        settings.setOnlineEvaluationInviteTemplate("reject");
+        assertThrows(InternalServerException.class,
+            () -> ReflectionTestUtils.invokeMethod(service, "updateAutomatedEmails", job, settings));
+        settings.setOnlineEvaluationInviteTemplate("inaccessible");
+        assertThrows(InternalServerException.class,
+            () -> ReflectionTestUtils.invokeMethod(service, "updateAutomatedEmails", job, settings));
+        settings.setOnlineEvaluationInviteTemplate(null);
+        settings.setRejectionTemplate(null);
+        try (var factory = Validation.buildDefaultValidatorFactory()) {
+            assertTrue(factory.getValidator().validate(settings).isEmpty());
+        }
+        when(emailTemplates.findAllAsList()).thenReturn(List.of());
+        ReflectionTestUtils.invokeMethod(service, "updateAutomatedEmails", job, settings);
+        assertEquals("ack", job.getApplicationAcknowledgementTemplate());
+        assertNull(job.getRejectionTemplate());
+        assertEquals("reject", JobAutomatedEmails.from(job).getFutureHireRejectionTemplate());
+    }
+
+    @Test
+    void omittedEmailSettingsPreserveExistingJobConfiguration() {
+        var department = new Department();
+        department.setId(42L);
+        department.setPublicId("dept");
+        department.setTenantId(2L);
+        when(departments.findByDeactivatedFalseAndPublicId("dept")).thenReturn(Optional.of(department));
+        when(positions.save(any(JobPosition.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        var job = new JobPosition();
+        job.setRejectionTemplate("reject");
+        save(job, request());
+        assertEquals("reject", job.getRejectionTemplate());
+        verifyNoInteractions(emailTemplates);
+    }
+
+    @Test
+    void automatedEmailMigrationDefaultsExistingJobsToDisabled() throws Exception {
+        try (var connection = DriverManager.getConnection("jdbc:h2:mem:job_emails");
+                var statement = connection.createStatement();
+                var migration = getClass().getResourceAsStream("/sql/sprint_57.sql")) {
+            assertNotNull(migration);
+            statement.execute("CREATE TABLE job_position (id BIGINT PRIMARY KEY)");
+            statement.execute("INSERT INTO job_position (id) VALUES (1)");
+            for (String sql : new String(migration.readAllBytes(), StandardCharsets.UTF_8).split(";")) {
+                if (!sql.isBlank()) statement.execute(sql);
+            }
+            try (var result = statement.executeQuery("SELECT application_acknowledgement_template, rejection_template, future_hire_rejection_template, online_evaluation_invite_template, onsite_evaluation_invite_template FROM job_position")) {
+                assertTrue(result.next());
+                for (int i = 1; i <= 5; i++) assertNull(result.getString(i));
+            }
+        }
     }
 
     @Test

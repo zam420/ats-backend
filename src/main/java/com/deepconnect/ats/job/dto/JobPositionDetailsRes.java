@@ -27,6 +27,7 @@ public class JobPositionDetailsRes extends JobPositionResBase {
     private CurrencyType salaryCurrency;
     private ExpatSponsorshipType expatSponsorship;
     private JobQuestionsDisplayMode applicationQuestionsDisplayMode;
+    private JobAutomatedEmails automatedEmails;
     private List<ScreeningQuestionReqRes> screeningQuestions;
     private List<RecruitmentPipelineRoundReqRes> recruitmentPipelineRounds;
     private List<EvaluationPlanRoundReqRes> evaluationPlanRounds;
@@ -54,6 +55,7 @@ public class JobPositionDetailsRes extends JobPositionResBase {
         res.setSalaryCurrency(entity.getSalaryCurrency());
         res.setExpatSponsorship(entity.getExpatSponsorship());
         res.setApplicationQuestionsDisplayMode(entity.getApplicationQuestionsDisplayMode());
+        res.setAutomatedEmails(JobAutomatedEmails.from(entity));
         if(!CollectionUtils.isEmpty(entity.getScreeningQuestions())) {
             res.setScreeningQuestions(entity.getScreeningQuestions().stream().map(ScreeningQuestionReqRes::from).toList());
         }

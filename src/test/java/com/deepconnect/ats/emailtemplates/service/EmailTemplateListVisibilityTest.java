@@ -75,6 +75,17 @@ class EmailTemplateListVisibilityTest {
                     }
                 }
             }
+            var otherTenant = EmailTemplate.builder().name("otherTenant").subject("Subject").content("Body")
+                    .fromEmailAddress("test@example.com").emailTemplateType(EmailTemplateType.REJECTION).build();
+            otherTenant.setCreatedByUserId(1L);
+            otherTenant.setCreatedByUserPublicId("user");
+            otherTenant.setTenantId(99L);
+            otherTenant.setOwnerId(3L);
+            otherTenant.setOwnerPublicId("other");
+            otherTenant.setOwnerName("Owner");
+            session.persist(otherTenant);
+            session.persist(EmailTemplateShare.builder().emailTemplateId(otherTenant.getId())
+                    .emailTemplatePublicId(otherTenant.getPublicId()).userId(1L).userPublicId("user").build());
             session.getTransaction().commit();
         }
     }
@@ -101,6 +112,11 @@ class EmailTemplateListVisibilityTest {
             auth.when(AuthService::getLoggedInUser).thenReturn(user);
             auth.when(AuthService::getLoggedInTenantId).thenReturn(2L);
 
+            var selectable = service.findAllAsList();
+            assertEquals(6, selectable.size());
+            assertEquals(Set.of(EmailTemplateType.REJECTION, EmailTemplateType.ONLINE_EVALUATION_INVITE),
+                    selectable.stream().map(EmailTemplateRes::getEmailTemplateType).collect(Collectors.toSet()));
+
             var query = new AtsPageQuery();
             query.setPageSize(1);
             query.setOrderBy("name");
@@ -123,6 +139,7 @@ class EmailTemplateListVisibilityTest {
             assertEquals(List.of(2L, 2L, 2L, 6L), responses(service, query).stream().map(AtsPageRsp::getTotalCount).toList());
 
             auth.when(AuthService::getLoggedInUser).thenReturn(admin);
+            assertEquals(15, service.findAllAsList().size());
             query.setPageNum(1);
             query.setPageSize(100);
             var adminResponses = responses(service, query);

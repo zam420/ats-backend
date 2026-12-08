@@ -52,7 +52,7 @@ class CandidatePipelineEditingTest {
     private final JobPositionService service = new JobPositionService(mock(EvaluationPlanService.class),
             mock(RecruitmentPipelineService.class), mock(JobPositionAccessService.class),
             mock(ScreeningQuestionsFormService.class), applicationService,
-            mock(UserServiceV2.class), mock(EnumsResService.class),
+            mock(UserServiceV2.class), mock(EnumsResService.class), mock(com.deepconnect.ats.emailtemplates.service.EmailTemplateService.class),
             positions, evaluationRounds, stages,
             mock(JobScreeningQuestionRepository.class), applications, mock(com.deepconnect.ats.department.repo.DepartmentRepository.class));
     private final JobPosition job = new JobPosition();

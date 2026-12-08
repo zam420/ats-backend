@@ -222,6 +222,7 @@ C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\evaluation
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\controller\JobPositionController.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\controller\JobsController.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\controller\PublicJobBoardController.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\dto\JobAutomatedEmails.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\dto\JobDepartmentOptionRes.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\dto\JobFiltersRes.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\dto\JobFiltersResForCandidate.java

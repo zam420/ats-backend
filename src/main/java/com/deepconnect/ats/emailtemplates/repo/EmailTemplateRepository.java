@@ -76,7 +76,7 @@ public interface EmailTemplateRepository extends OperatableBaseWithTenantReposit
     @Query("SELECT ip FROM EmailTemplate ip WHERE ip.deactivated = false"
      + " AND ((ip.tenantId = :tenantId AND ip.ownerId = :loggedInUserId)"                                  //owner within tenant
      + " OR (ip.tenantId = :tenantId AND ip.isPublicForTenant = true)"                              //tenant-public plans
-     + " OR EXISTS (SELECT 1 FROM EmailTemplateShare s WHERE s.emailTemplateId = ip.id AND s.userId = :loggedInUserId)" //shared with user
+     + " OR (ip.tenantId = :tenantId AND EXISTS (SELECT 1 FROM EmailTemplateShare s WHERE s.emailTemplateId = ip.id AND s.userId = :loggedInUserId))" //shared with user
      + " OR ip.isPublicForAll = true)"                                                             //system templates
      + " AND (ip.emailTemplateType IS NULL OR ip.emailTemplateType IN :visibleTypes)")
     Page<EmailTemplate> findAllForTenantNonAdmin(@Param("tenantId") Long tenantId, @Param("loggedInUserId") Long loggedInUserId,
@@ -85,9 +85,11 @@ public interface EmailTemplateRepository extends OperatableBaseWithTenantReposit
     @Query("SELECT ip FROM EmailTemplate ip WHERE ip.deactivated = false"
      + " AND ((ip.tenantId = :tenantId AND ip.ownerId = :loggedInUserId)"                                  //owner within tenant
      + " OR (ip.tenantId = :tenantId AND ip.isPublicForTenant = true)"                              //tenant-public plans
-     + " OR EXISTS (SELECT 1 FROM EmailTemplateShare s WHERE s.emailTemplateId = ip.id AND s.userId = :loggedInUserId)" //shared with user
-     + " OR ip.isPublicForAll = true)")                                                             //system templates
-    List<EmailTemplate> findAllForTenantNonAdminAsList(@Param("tenantId") Long tenantId, @Param("loggedInUserId") Long loggedInUserId);
+     + " OR (ip.tenantId = :tenantId AND EXISTS (SELECT 1 FROM EmailTemplateShare s WHERE s.emailTemplateId = ip.id AND s.userId = :loggedInUserId))" //shared with user
+     + " OR ip.isPublicForAll = true)"
+     + " AND (ip.emailTemplateType IS NULL OR ip.emailTemplateType IN :visibleTypes)")
+    List<EmailTemplate> findAllForTenantNonAdminAsList(@Param("tenantId") Long tenantId, @Param("loggedInUserId") Long loggedInUserId,
+            @Param("visibleTypes") List<EmailTemplateType> visibleTypes);
     
 
     // @Query("SELECT * FROM EvaluationPlan WHERE deactivated = false AND (tenantId = :tenantId OR isPublicForAll = true)")

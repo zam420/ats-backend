@@ -291,7 +291,7 @@ public class EmailTemplateService {
         boolean isAdmin = emailTemplateAccessService.isUserInInterviewPlanAdminRole(AuthService.getLoggedInUser());
         List<EmailTemplate> plans = isAdmin 
             ? emailTemplateRepository.findAllForTenantAdminAsList(AuthService.getLoggedInTenantId()) 
-            : emailTemplateRepository.findAllForTenantNonAdminAsList(AuthService.getLoggedInTenantId(), AuthService.getLoggedInUser().getUserId());
+            : emailTemplateRepository.findAllForTenantNonAdminAsList(AuthService.getLoggedInTenantId(), AuthService.getLoggedInUser().getUserId(), NON_ADMIN_TEMPLATE_TYPES);
         return plans.stream().map(EmailTemplateRes::from).map(this::localizeTemplateType).toList();
     }
 

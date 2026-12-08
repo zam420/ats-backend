@@ -42,7 +42,7 @@ class JobPositionStatusTest {
     private final JobPositionService service = new JobPositionService(
             mock(EvaluationPlanService.class), mock(RecruitmentPipelineService.class), access,
             mock(ScreeningQuestionsFormService.class), mock(JobApplicationService.class),
-            mock(UserServiceV2.class), enumResService, positions,
+            mock(UserServiceV2.class), enumResService, mock(com.deepconnect.ats.emailtemplates.service.EmailTemplateService.class), positions,
             mock(JobEvaluationPlanRoundRepository.class), mock(JobRecruitmentPipelineRoundRepository.class),
             mock(JobScreeningQuestionRepository.class), mock(JobApplicationRepository.class), mock(com.deepconnect.ats.department.repo.DepartmentRepository.class));
     private final JobPosition position = new JobPosition();

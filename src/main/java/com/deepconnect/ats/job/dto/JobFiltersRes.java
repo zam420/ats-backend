@@ -13,6 +13,7 @@ import com.deepconnect.ats.screeningquestionsform.dto.ScreeningQuestionsFormResM
 import com.deepconnect.ats.recruitmentpipeline.dto.RecruitmentPipelineRes;
 import com.deepconnect.ats.recruitmentpipeline.dto.RecruitmentPipelineResMin;
 import com.deepconnect.ats.user.dto.UserSummaryRes;
+import com.deepconnect.ats.emailtemplates.dto.EmailTemplateRes;
 
 
 @Data
@@ -32,6 +33,7 @@ public class JobFiltersRes {
     private List<EvaluationPlanResMin> evaluationPlans;
     private List<RecruitmentPipelineResMin> recruitmentPipelines;
     private List<ScreeningQuestionsFormResMin> screeningQuestionsForms;
+    private List<EmailTemplateRes> emailTemplates;
     private List<UserSummaryRes> recruiters;
     private List<UserSummaryRes> hiringManagers;
     private List<UserSummaryRes> interviewers;
@@ -54,6 +56,7 @@ public class JobFiltersRes {
         List<EvaluationPlanRes> evaluationPlans, 
         List<RecruitmentPipelineRes> recruitmentPipelines,
         List<ScreeningQuestionsFormRes> screeningQuestionsForms,
+        List<EmailTemplateRes> emailTemplates,
         List<UserSummaryRes> recruiters,
         List<UserSummaryRes> hiringManagers,
         List<UserSummaryRes> interviewers,
@@ -75,6 +78,7 @@ public class JobFiltersRes {
         res.setEvaluationPlans(EvaluationPlanResMin.fromResList(evaluationPlans));
         res.setRecruitmentPipelines(RecruitmentPipelineResMin.fromResList(recruitmentPipelines));
         res.setScreeningQuestionsForms(ScreeningQuestionsFormResMin.fromResList(screeningQuestionsForms));
+        res.setEmailTemplates(emailTemplates);
         res.setRecruiters(recruiters);
         res.setHiringManagers(hiringManagers);
         res.setInterviewers(interviewers);

@@ -153,6 +153,21 @@ public class JobPosition extends OperatableBaseWithTenantEntity {
     @Builder.Default
     private JobQuestionsDisplayMode applicationQuestionsDisplayMode = JobQuestionsDisplayMode.SEPARATE_TABS;
 
+    @Column(name = "application_acknowledgement_template", length = 12)
+    private String applicationAcknowledgementTemplate;
+
+    @Column(name = "rejection_template", length = 12)
+    private String rejectionTemplate;
+
+    @Column(name = "future_hire_rejection_template", length = 12)
+    private String futureHireRejectionTemplate;
+
+    @Column(name = "online_evaluation_invite_template", length = 12)
+    private String onlineEvaluationInviteTemplate;
+
+    @Column(name = "onsite_evaluation_invite_template", length = 12)
+    private String onsiteEvaluationInviteTemplate;
+
 
     /* SCREENING QUESTION FORMS FIELDS */
 

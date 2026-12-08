@@ -8,6 +8,10 @@ import com.deepconnect.ats.common.exception.CustomException;
 import com.deepconnect.ats.common.service.EnumsResService;
 import com.deepconnect.ats.dto.AtsPageRsp;
 import com.deepconnect.ats.job.dto.JobFiltersRes;
+import com.deepconnect.ats.job.dto.JobAutomatedEmails;
+import com.deepconnect.ats.emailtemplates.dto.EmailTemplateRes;
+import com.deepconnect.ats.emailtemplates.enums.EmailTemplateType;
+import com.deepconnect.ats.emailtemplates.service.EmailTemplateService;
 import com.deepconnect.ats.job.dto.JobDepartmentOptionRes;
 import com.deepconnect.ats.job.dto.JobPositionSearchQuery;
 import com.deepconnect.ats.job.dto.JobPositionRes;
@@ -102,6 +106,7 @@ public class JobPositionService {
     private final JobApplicationService jobApplicationService;
     private final UserServiceV2 userService;
     private final EnumsResService enumsResService;
+    private final EmailTemplateService emailTemplateService;
 
     private final JobPositionRepository jobPositionRepository;
     private final JobEvaluationPlanRoundRepository jobEvaluationPlanRoundRepository;
@@ -140,6 +145,9 @@ public class JobPositionService {
         position.setExperienceLevelType(enumsResService.resolve(req.getExperienceLevelType(), JobExperienceLevelType.values()));
         position.setJobFunction(enumsResService.resolve(req.getJobFunction(), JobFunction.values()));
         position.setApplicationQuestionsDisplayMode(enumsResService.resolve(req.getApplicationQuestionsDisplayMode(), JobQuestionsDisplayMode.values()));
+        if (req.getAutomatedEmails() != null) {
+            updateAutomatedEmails(position, req.getAutomatedEmails());
+        }
 
         position = jobPositionRepository.save(position);
         if (evaluationPlanRoundsChanged){
@@ -209,6 +217,39 @@ public class JobPositionService {
         }
 
         return position.getPublicId();
+    }
+
+    private void updateAutomatedEmails(JobPosition position, JobAutomatedEmails settings) {
+        JobAutomatedEmails previous = JobAutomatedEmails.from(position);
+        boolean needsValidation = changedSelection(settings.getApplicationAcknowledgementTemplate(), previous.getApplicationAcknowledgementTemplate())
+            || changedSelection(settings.getRejectionTemplate(), previous.getRejectionTemplate())
+            || changedSelection(settings.getFutureHireRejectionTemplate(), previous.getFutureHireRejectionTemplate())
+            || changedSelection(settings.getOnlineEvaluationInviteTemplate(), previous.getOnlineEvaluationInviteTemplate())
+            || changedSelection(settings.getOnsiteEvaluationInviteTemplate(), previous.getOnsiteEvaluationInviteTemplate());
+        List<EmailTemplateRes> accessible = needsValidation ? emailTemplateService.findAllAsList() : List.of();
+        validateEmailSelection(settings.getApplicationAcknowledgementTemplate(), previous.getApplicationAcknowledgementTemplate(), EmailTemplateType.APPLICATION_ACKNOWLEDGEMTN, accessible);
+        validateEmailSelection(settings.getRejectionTemplate(), previous.getRejectionTemplate(), EmailTemplateType.REJECTION, accessible);
+        validateEmailSelection(settings.getFutureHireRejectionTemplate(), previous.getFutureHireRejectionTemplate(), EmailTemplateType.REJECTION, accessible);
+        validateEmailSelection(settings.getOnlineEvaluationInviteTemplate(), previous.getOnlineEvaluationInviteTemplate(), EmailTemplateType.ONLINE_EVALUATION_INVITE, accessible);
+        validateEmailSelection(settings.getOnsiteEvaluationInviteTemplate(), previous.getOnsiteEvaluationInviteTemplate(), EmailTemplateType.ONSITE_EVALUATION_INVITE, accessible);
+        position.setApplicationAcknowledgementTemplate(settings.getApplicationAcknowledgementTemplate());
+        position.setRejectionTemplate(settings.getRejectionTemplate());
+        position.setFutureHireRejectionTemplate(settings.getFutureHireRejectionTemplate());
+        position.setOnlineEvaluationInviteTemplate(settings.getOnlineEvaluationInviteTemplate());
+        position.setOnsiteEvaluationInviteTemplate(settings.getOnsiteEvaluationInviteTemplate());
+    }
+
+    private boolean changedSelection(String selected, String previous) {
+        return selected != null && !Objects.equals(selected, previous);
+    }
+
+    private void validateEmailSelection(String selected, String previous, EmailTemplateType type, List<EmailTemplateRes> accessible) {
+        if (selected == null) return;
+        if (!StringUtils.hasText(selected) || selected.length() > 12 ||
+                (changedSelection(selected, previous) && accessible.stream().noneMatch(template ->
+                    selected.equals(template.getId()) && template.getEmailTemplateType() == type))) {
+            throw new InternalServerException("Invalid or inaccessible automated email template");
+        }
     }
 
     @Transactional
@@ -520,6 +561,7 @@ public class JobPositionService {
             evaluationPlanService.findAllAsList(),
             recruitmentPipelineService.findAllAsList(),
             screeningQuestionsFormService.findAllAsList(),
+            emailTemplateService.findAllAsList(),
             userService.findActiveByRolesForTenant(Set.of(RoleType.RECRUITER, RoleType.HR_ADMIN)),
             userService.findActiveByRolesForTenant(Set.of(RoleType.HIRING_MANAGER, RoleType.HR_ADMIN, RoleType.RECRUITER)),
             userService.findActiveUsersForTenant(),
