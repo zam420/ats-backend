@@ -3,6 +3,7 @@ package com.deepconnect.ats.candidate.dto;
 import lombok.Data;
 import java.time.LocalDateTime;
 
+import com.deepconnect.ats.jobapplication.enums.AIEvaluationType;
 import com.deepconnect.ats.jobapplication.model.JobApplication;
 
 @Data
@@ -16,8 +17,10 @@ public class CandidateResBase {
     protected String currentLocation;
     protected LocalDateTime createdAt;
     protected CandidateEvaluationSummary evaluation;
+    protected AIEvaluationType aiEvaluation;
 
     protected CandidateResBase(JobApplication application) {
+        this.aiEvaluation = application.getAiEvaluation();
         this.id = application.getPublicId();
         this.firstName = application.getFirstName();
         this.lastName = application.getLastName();
