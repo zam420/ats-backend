@@ -9,6 +9,7 @@ import com.deepconnect.ats.screeningquestionsform.model.ScreeningQuestionBase;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Comparator;
 
 public final class ScreeningQuestionHelper {
 
@@ -48,7 +49,7 @@ public final class ScreeningQuestionHelper {
 
     /**
      * Checks whether two lists of screening questions are equal. Null lists are treated as empty.
-     * The lists are equal when they have the same size and, comparing position by position,
+     * The lists are equal when they have the same size and, after sorting by order,
      * every pair has the same order, question type, label, description, options, default option,
      * mandatory flag, multi-select flag, character limit and heading level. Label and description
      * are compared with null and blank treated as the same value. Options are compared in sequence.
@@ -62,6 +63,10 @@ public final class ScreeningQuestionHelper {
         List<? extends ScreeningQuestionBase> b = incoming == null ? List.of() : incoming;
         if (a.size() != b.size())
             return false;
+        Comparator<ScreeningQuestionBase> byOrder =
+                Comparator.comparing(ScreeningQuestionBase::getOrder, Comparator.nullsLast(Comparator.naturalOrder()));
+        a = a.stream().sorted(byOrder).toList();
+        b = b.stream().sorted(byOrder).toList();
         for (int i = 0; i < a.size(); i++) {
             ScreeningQuestionBase x = a.get(i);
             ScreeningQuestionBase y = b.get(i);

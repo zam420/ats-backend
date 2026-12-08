@@ -7,12 +7,15 @@ import java.util.List;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.AssertTrue;
 import org.hibernate.validator.constraints.Length;
 import org.hibernate.validator.constraints.Range;
 
 import com.deepconnect.ats.evaluationplan.dto.EvaluationPlanRoundReqRes;
 import com.deepconnect.ats.recruitmentpipeline.dto.RecruitmentPipelineRoundReqRes;
 import com.deepconnect.ats.screeningquestionsform.dto.ScreeningQuestionReqRes;
+import com.deepconnect.ats.job.enums.JobWorkArrangementType;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Data
 public class JobPositionReq {
@@ -33,6 +36,8 @@ public class JobPositionReq {
     @NotNull(message = "{field.job.workArrangementType}{validation.notBlank}")
     private Integer workArrangementType;
 
+    private Integer expatSponsorship = 0;
+
     @NotNull(message = "{field.job.experienceLevelType}{validation.notBlank}")
     private Integer experienceLevelType;
 
@@ -41,6 +46,21 @@ public class JobPositionReq {
 
     @NotEmpty(message = "{field.job.workLocation}{validation.notEmpty}")
     private List<Integer> workLocation;
+
+    @Length(max = 50, message = "{field.job.minSalary} {validation.lengthMax}")
+    private String minSalary;
+
+    @Length(max = 50, message = "{field.job.maxSalary} {validation.lengthMax}")
+    private String maxSalary;
+
+    private Integer salaryCurrency;
+
+    @AssertTrue(message = "{validation.remoteOnlyOnsite}")
+    @JsonIgnore
+    public boolean isValidWorkLocationArrangement() {
+        return workLocation == null || workLocation.isEmpty() || !workLocation.stream().allMatch(Integer.valueOf(0)::equals)
+                || !JobWorkArrangementType.ONSITE.getId().equals(workArrangementType);
+    }
 
     @NotBlank(message = "{field.job.requisitionId}{validation.notBlank}")
     @Length(min=4, max = 20, message = "{field.job.requisitionId}{validation.length}")

@@ -154,7 +154,6 @@ C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\dashboard\
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\dashboard\enums\DashboardScope.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\dashboard\enums\StatisticsPeriod.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\dashboard\repo\DashboardRepository.java
-C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\dashboard\service\DashboardAccessService.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\dashboard\service\DashboardService.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\department\controller\DepartmentController.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\department\dto\DepartmentReq.java
@@ -235,6 +234,8 @@ C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\dto\Jo
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\dto\JobPositionResBase.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\dto\JobPositionSearchQuery.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\dto\JobPositionSummaryResForCandidate.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\enums\CurrencyType.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\enums\ExpatSponsorshipType.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\enums\JobEmploymentType.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\enums\JobExperienceLevelType.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\job\enums\JobFunction.java

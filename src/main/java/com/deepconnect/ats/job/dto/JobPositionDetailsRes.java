@@ -13,6 +13,8 @@ import com.deepconnect.ats.recruitmentpipeline.dto.RecruitmentPipelineRoundReqRe
 import com.deepconnect.ats.screeningquestionsform.dto.ScreeningQuestionReqRes;
 import com.deepconnect.ats.job.enums.JobQuestionsDisplayMode;
 import com.deepconnect.ats.job.enums.JobStatus;
+import com.deepconnect.ats.job.enums.CurrencyType;
+import com.deepconnect.ats.job.enums.ExpatSponsorshipType;
 
 @Getter
 @Setter
@@ -20,6 +22,10 @@ public class JobPositionDetailsRes extends JobPositionResBase {
 
     private List<String> recruiters;
     private List<String> hiringManagers;
+    private String minSalary;
+    private String maxSalary;
+    private CurrencyType salaryCurrency;
+    private ExpatSponsorshipType expatSponsorship;
     private JobQuestionsDisplayMode applicationQuestionsDisplayMode;
     private List<ScreeningQuestionReqRes> screeningQuestions;
     private List<RecruitmentPipelineRoundReqRes> recruitmentPipelineRounds;
@@ -43,6 +49,10 @@ public class JobPositionDetailsRes extends JobPositionResBase {
     protected static void copyDetails(JobPosition entity, JobPositionDetailsRes res) {
         res.setRecruiters(entity.getRecruiters());
         res.setHiringManagers(entity.getHiringManagers());
+        res.setMinSalary(entity.getMinSalary());
+        res.setMaxSalary(entity.getMaxSalary());
+        res.setSalaryCurrency(entity.getSalaryCurrency());
+        res.setExpatSponsorship(entity.getExpatSponsorship());
         res.setApplicationQuestionsDisplayMode(entity.getApplicationQuestionsDisplayMode());
         if(!CollectionUtils.isEmpty(entity.getScreeningQuestions())) {
             res.setScreeningQuestions(entity.getScreeningQuestions().stream().map(ScreeningQuestionReqRes::from).toList());

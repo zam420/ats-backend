@@ -1,4 +1,24 @@
 -------------------------------------------------------------------------------
 Test set: com.deepconnect.ats.job.dto.JobPositionResTest
 -------------------------------------------------------------------------------
-Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.267 s -- in com.deepconnect.ats.job.dto.JobPositionResTest
+Tests run: 3, Failures: 0, Errors: 2, Skipped: 0, Time elapsed: 0.330 s <<< FAILURE! -- in com.deepconnect.ats.job.dto.JobPositionResTest
+com.deepconnect.ats.job.dto.JobPositionResTest.nestedJobDataSerializesWithoutAccessingLazyTypes -- Time elapsed: 0.225 s <<< ERROR!
+java.lang.NullPointerException: Cannot invoke "com.deepconnect.ats.tenant.model.Tenant.isJobBoardEnabled()" because "tenant" is null
+	at com.deepconnect.ats.job.dto.JobPositionResBase.publicPath(JobPositionResBase.java:47)
+	at com.deepconnect.ats.job.dto.JobPositionDetailsRes.copyDetails(JobPositionDetailsRes.java:68)
+	at com.deepconnect.ats.job.dto.JobPositionDetailsRes.from(JobPositionDetailsRes.java:45)
+	at com.deepconnect.ats.job.dto.JobPositionResTest.nestedJobDataSerializesWithoutAccessingLazyTypes(JobPositionResTest.java:71)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+
+com.deepconnect.ats.job.dto.JobPositionResTest.includesHiringManagersAsPublicIdsInResponse -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NullPointerException: Cannot invoke "com.deepconnect.ats.tenant.model.Tenant.isJobBoardEnabled()" because "tenant" is null
+	at com.deepconnect.ats.job.dto.JobPositionResBase.publicPath(JobPositionResBase.java:47)
+	at com.deepconnect.ats.job.dto.JobPositionDetailsRes.copyDetails(JobPositionDetailsRes.java:68)
+	at com.deepconnect.ats.job.dto.JobPositionDetailsRes.from(JobPositionDetailsRes.java:45)
+	at com.deepconnect.ats.job.dto.JobPositionResTest.includesHiringManagersAsPublicIdsInResponse(JobPositionResTest.java:42)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+

@@ -7,6 +7,8 @@ import static org.mockito.Mockito.*;
 import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
+import java.util.Locale;
+import java.sql.DriverManager;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -17,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.context.support.ResourceBundleMessageSource;
 
 import com.deepconnect.ats.auth.dto.LoggedInUserDetails;
 import com.deepconnect.ats.common.exception.InternalServerException;
@@ -28,6 +31,9 @@ import com.deepconnect.ats.evaluationplan.service.EvaluationPlanService;
 import com.deepconnect.ats.job.dto.JobPositionReq;
 import com.deepconnect.ats.job.dto.JobPositionDetailsRes;
 import com.deepconnect.ats.job.enums.JobFunction;
+import com.deepconnect.ats.job.enums.CurrencyType;
+import com.deepconnect.ats.job.enums.ExpatSponsorshipType;
+import com.deepconnect.ats.job.enums.JobWorkArrangementType;
 import com.deepconnect.ats.job.model.JobPosition;
 import com.deepconnect.ats.job.repo.JobEvaluationPlanRoundRepository;
 import com.deepconnect.ats.job.repo.JobPositionRepository;
@@ -112,17 +118,109 @@ class JobFunctionDepartmentTest {
         when(departments.findByDeactivatedFalseAndPublicId("dept")).thenReturn(Optional.of(department));
         when(positions.save(any(JobPosition.class))).thenAnswer(invocation -> invocation.getArgument(0));
         var job = new JobPosition();
-        save(job, request());
+        var req = request();
+        req.setMinSalary("100");
+        req.setMaxSalary("200");
+        req.setSalaryCurrency(CurrencyType.USD.getId());
+        req.setExpatSponsorship(ExpatSponsorshipType.SUPPORTED_LOCAL_RESIDENTS_ONLY.getId());
+        save(job, req);
         assertEquals(42L, job.getDepartmentId());
         assertEquals("dept", job.getDepartmentPublicId());
         assertEquals(JobFunction.ENGINEERING, job.getJobFunction());
+        assertEquals("100", job.getMinSalary());
+        assertEquals("200", job.getMaxSalary());
+        assertEquals(CurrencyType.USD, job.getSalaryCurrency());
+        assertEquals(ExpatSponsorshipType.SUPPORTED_LOCAL_RESIDENTS_ONLY, job.getExpatSponsorship());
 
         job.setTenant(new Tenant());
         var mapper = new ObjectMapper().setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
         var json = mapper.valueToTree(JobPositionDetailsRes.from(job));
         assertEquals("dept", json.get("department").asText());
+        assertEquals("100", json.get("min_salary").asText());
+        assertEquals(CurrencyType.USD.getId(), json.get("salary_currency").asInt());
+        assertEquals(ExpatSponsorshipType.SUPPORTED_LOCAL_RESIDENTS_ONLY.getId(), json.get("expat_sponsorship").asInt());
         assertFalse(json.has("department_id"));
         assertFalse(json.has("department_public_id"));
+        req.setMinSalary(null);
+        req.setMaxSalary(null);
+        req.setSalaryCurrency(null);
+        save(job, req);
+        assertNull(job.getMinSalary());
+        assertNull(job.getMaxSalary());
+        assertNull(job.getSalaryCurrency());
+    }
+
+    @Test
+    void validatesRemoteOnlyOnsiteAndSalaryLength() {
+        var req = new JobPositionReq();
+        assertEquals(ExpatSponsorshipType.NOT_SUPPORTED.getId(), req.getExpatSponsorship());
+        assertEquals(ExpatSponsorshipType.NOT_SUPPORTED, new JobPosition().getExpatSponsorship());
+        assertEquals(ExpatSponsorshipType.NOT_SUPPORTED, JobPosition.builder().build().getExpatSponsorship());
+        try (var factory = Validation.buildDefaultValidatorFactory()) {
+            var validator = factory.getValidator();
+            req.setWorkLocation(List.of(0));
+            req.setWorkArrangementType(JobWorkArrangementType.ONSITE.getId());
+            assertFalse(validator.validateProperty(req, "validWorkLocationArrangement").isEmpty());
+            req.setWorkLocation(List.of(0, 0));
+            assertFalse(validator.validateProperty(req, "validWorkLocationArrangement").isEmpty());
+            req.setWorkLocation(List.of(0, 501));
+            assertTrue(validator.validateProperty(req, "validWorkLocationArrangement").isEmpty());
+            req.setWorkLocation(List.of(0));
+            req.setWorkArrangementType(JobWorkArrangementType.REMOTE.getId());
+            assertTrue(validator.validateProperty(req, "validWorkLocationArrangement").isEmpty());
+            req.setMinSalary("x".repeat(50));
+            req.setMaxSalary("x".repeat(51));
+            assertTrue(validator.validateProperty(req, "minSalary").isEmpty());
+            assertFalse(validator.validateProperty(req, "maxSalary").isEmpty());
+        }
+    }
+
+    @Test
+    void filtersIncludeCurrencyAndSponsorshipOptions() {
+        when(localization.getLocalizedString(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
+        var filters = service.getFilters();
+        assertTrue(filters.getCurrencyTypes().stream().anyMatch(option -> option.getId().equals(CurrencyType.CNY.getId())));
+        assertEquals(4, filters.getExpatSponsorshipTypes().size());
+    }
+
+    @Test
+    void optionsHaveLabelsInEverySupportedLocale() {
+        var messages = new ResourceBundleMessageSource();
+        messages.setBasename("localization/enums/enums");
+        messages.setDefaultEncoding("UTF-8");
+        for (var locale : List.of(Locale.US, Locale.GERMANY, Locale.FRANCE,
+                new Locale("es", "ES"), new Locale("pt", "PT"), Locale.SIMPLIFIED_CHINESE)) {
+            for (var currency : CurrencyType.values()) {
+                assertEquals(currency.name(), messages.getMessage(currency.getKey(), null, locale));
+            }
+            for (var sponsorship : ExpatSponsorshipType.values()) {
+                assertFalse(messages.getMessage(sponsorship.getKey(), null, locale).isBlank());
+            }
+        }
+        assertEquals("Supported (Local residents only)", messages.getMessage(
+                ExpatSponsorshipType.SUPPORTED_LOCAL_RESIDENTS_ONLY.getKey(), null, Locale.US));
+    }
+
+    @Test
+    void migrationDefaultsExistingAndNewJobs() throws Exception {
+        try (var connection = DriverManager.getConnection("jdbc:h2:mem:job_configuration");
+                var statement = connection.createStatement();
+                var migration = getClass().getResourceAsStream("/sql/sprint_56.sql")) {
+            assertNotNull(migration);
+            statement.execute("CREATE TABLE job_position (id BIGINT PRIMARY KEY)");
+            statement.execute("INSERT INTO job_position (id) VALUES (1)");
+            for (String sql : new String(migration.readAllBytes(), StandardCharsets.UTF_8).split(";")) {
+                if (!sql.isBlank()) statement.execute(sql);
+            }
+            statement.execute("INSERT INTO job_position (id) VALUES (2)");
+            try (var result = statement.executeQuery("SELECT expat_sponsorship FROM job_position ORDER BY id")) {
+                assertTrue(result.next());
+                assertEquals("NOT_SUPPORTED", result.getString(1));
+                assertTrue(result.next());
+                assertEquals("NOT_SUPPORTED", result.getString(1));
+                assertFalse(result.next());
+            }
+        }
     }
 
     @Test

@@ -5,6 +5,7 @@ import com.deepconnect.ats.evaluationplan.model.EvaluationPlanRoundBase;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Comparator;
 
 public final class EvaluationPlanRoundHelper {
     private EvaluationPlanRoundHelper() {
@@ -12,7 +13,7 @@ public final class EvaluationPlanRoundHelper {
 
     /**
      * Checks whether two lists of rounds are equal. Null lists are treated as empty.
-     * The lists are equal when they have the same size and, comparing position by position,
+     * The lists are equal when they have the same size and, after sorting by order,
      * every pair of rounds has the same order, round type, name, description and interviewers.
      * Name and description are compared with null and blank treated as the same value.
      * Interviewers are compared in sequence (same size, same ids in the same order).
@@ -26,6 +27,10 @@ public final class EvaluationPlanRoundHelper {
         List<? extends EvaluationPlanRoundBase> b = incoming == null ? List.of() : incoming;
         if (a.size() != b.size())
             return false;
+        Comparator<EvaluationPlanRoundBase> byOrder =
+                Comparator.comparing(EvaluationPlanRoundBase::getOrder, Comparator.nullsLast(Comparator.naturalOrder()));
+        a = a.stream().sorted(byOrder).toList();
+        b = b.stream().sorted(byOrder).toList();
         for (int i = 0; i < a.size(); i++) {
             EvaluationPlanRoundBase x = a.get(i);
             EvaluationPlanRoundBase y = b.get(i);

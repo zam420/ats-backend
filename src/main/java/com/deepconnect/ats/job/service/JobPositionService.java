@@ -132,6 +132,11 @@ public class JobPositionService {
         position.setHiringManagers(req.getHiringManagers());
         position.setEmploymentType(enumsResService.resolve(req.getEmploymentType(), JobEmploymentType.values()));
         position.setWorkArrangementType(enumsResService.resolve(req.getWorkArrangementType(), JobWorkArrangementType.values()));
+        position.setExpatSponsorship(req.getExpatSponsorship() == null ? ExpatSponsorshipType.NOT_SUPPORTED
+            : enumsResService.resolve(req.getExpatSponsorship(), ExpatSponsorshipType.values()));
+        position.setMinSalary(req.getMinSalary());
+        position.setMaxSalary(req.getMaxSalary());
+        position.setSalaryCurrency(enumsResService.resolve(req.getSalaryCurrency(), CurrencyType.values()));
         position.setExperienceLevelType(enumsResService.resolve(req.getExperienceLevelType(), JobExperienceLevelType.values()));
         position.setJobFunction(enumsResService.resolve(req.getJobFunction(), JobFunction.values()));
         position.setApplicationQuestionsDisplayMode(enumsResService.resolve(req.getApplicationQuestionsDisplayMode(), JobQuestionsDisplayMode.values()));
@@ -505,6 +510,8 @@ public class JobPositionService {
             enumsResService.from(JobWorkArrangementType.values()),
             enumsResService.from(JobExperienceLevelType.values()),
             enumsResService.from(JobFunction.values()),
+            enumsResService.from(CurrencyType.values()),
+            enumsResService.from(ExpatSponsorshipType.values()),
             departmentRepository.findAllForTenantAdmin(AuthService.getLoggedInTenantId()).stream()
                 .map(JobDepartmentOptionRes::from).toList(),
             enumsResService.from(JobStatus.values()),

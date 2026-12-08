@@ -34,6 +34,8 @@ C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\servic
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\service\JobFunctionDepartmentTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\service\JobPositionStatusTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\service\JobScreeningQuestionVersionTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\job\service\OrderedComparisonTest.java
+C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\jobapplication\AIEvaluationTypeTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\jobapplication\dto\JobApplicationSummaryResTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\jobapplication\JobApplicationValidationTest.java
 C:\Work\Espressif\Code\java_backend\src\test\java\com\deepconnect\ats\jobapplication\repo\JobApplicationDateQueryTest.java

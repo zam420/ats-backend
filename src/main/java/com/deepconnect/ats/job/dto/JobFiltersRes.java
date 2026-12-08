@@ -22,6 +22,8 @@ public class JobFiltersRes {
     private List<EnumsRes> workArrangementTypes;
     private List<EnumsRes> experienceLevelTypes;
     private List<EnumsRes> jobFunctions;
+    private List<EnumsRes> currencyTypes;
+    private List<EnumsRes> expatSponsorshipTypes;
     private List<JobDepartmentOptionRes> departments;
 
     private List<EnumsRes> jobStatus;
@@ -43,6 +45,8 @@ public class JobFiltersRes {
         List<EnumsRes> workArrangementTypes, 
         List<EnumsRes> experienceLevelTypes,
         List<EnumsRes> jobFunctions,
+        List<EnumsRes> currencyTypes,
+        List<EnumsRes> expatSponsorshipTypes,
         List<JobDepartmentOptionRes> departments,
         List<EnumsRes> jobStatus,
         List<EnumsRes> jobQuestionsDisplayMode,
@@ -62,6 +66,8 @@ public class JobFiltersRes {
         res.setWorkArrangementTypes(workArrangementTypes);
         res.setExperienceLevelTypes(experienceLevelTypes);
         res.setJobFunctions(jobFunctions);
+        res.setCurrencyTypes(currencyTypes);
+        res.setExpatSponsorshipTypes(expatSponsorshipTypes);
         res.setDepartments(departments);
         res.setJobStatus(jobStatus);
         res.setJobQuestionsDisplayMode(jobQuestionsDisplayMode);

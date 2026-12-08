@@ -24,6 +24,8 @@ import com.deepconnect.ats.job.enums.JobFunction;
 import com.deepconnect.ats.job.enums.JobQuestionsDisplayMode;
 import com.deepconnect.ats.job.enums.JobStatus;
 import com.deepconnect.ats.job.enums.JobWorkArrangementType;
+import com.deepconnect.ats.job.enums.CurrencyType;
+import com.deepconnect.ats.job.enums.ExpatSponsorshipType;
 import com.deepconnect.ats.job.security.JobRichTextSerializer;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
@@ -69,6 +71,11 @@ public class JobPosition extends OperatableBaseWithTenantEntity {
     @NotNull(message = "{field.job.workArrangementType}{validation.notBlank}")
     private JobWorkArrangementType workArrangementType; 
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "expat_sponsorship", nullable = false, length = 50)
+    @Builder.Default
+    private ExpatSponsorshipType expatSponsorship = ExpatSponsorshipType.NOT_SUPPORTED;
+
     
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
@@ -90,6 +97,18 @@ public class JobPosition extends OperatableBaseWithTenantEntity {
     /* CONFIGURATION FIELDS */
 
     // FOR INTERNAL JOB CONFIGURATION
+
+    @Column(name = "min_salary", length = 50)
+    @Length(max = 50, message = "{field.job.minSalary} {validation.lengthMax}")
+    private String minSalary;
+
+    @Column(name = "max_salary", length = 50)
+    @Length(max = 50, message = "{field.job.maxSalary} {validation.lengthMax}")
+    private String maxSalary;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "salary_currency", length = 3)
+    private CurrencyType salaryCurrency;
 
     @Column(nullable = false, length = 20)
     @NotBlank(message = "{field.job.requisitionId}{validation.notBlank}")
