@@ -41,4 +41,10 @@ public class DashboardController {
     public ApiResult<DashboardRes> recruiter(@RequestParam(defaultValue = "1") Integer period) {
         return ApiResult.success(dashboard.recruiter(enums.resolve(period, StatisticsPeriod.values())));
     }
+
+    @GetMapping("/hiring-manager")
+    @PreAuthorize("hasAuthority('dashhm')")
+    public ApiResult<DashboardRes> hiringManager(@RequestParam(defaultValue = "1") Integer period) {
+        return ApiResult.success(dashboard.hiringManager(enums.resolve(period, StatisticsPeriod.values())));
+    }
 }

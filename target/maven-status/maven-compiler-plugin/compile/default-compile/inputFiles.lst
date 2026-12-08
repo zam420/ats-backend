@@ -151,6 +151,7 @@ C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\controller
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\controller\TalentPoolController.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\dashboard\controller\DashboardController.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\dashboard\dto\DashboardRes.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\dashboard\enums\DashboardScope.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\dashboard\enums\StatisticsPeriod.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\dashboard\repo\DashboardRepository.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\dashboard\service\DashboardService.java

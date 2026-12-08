@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.data.jpa.repository.Query;
 
 import com.deepconnect.ats.dashboard.repo.DashboardRepository;
+import com.deepconnect.ats.dashboard.enums.DashboardScope;
 import com.deepconnect.ats.dashboard.enums.StatisticsPeriod;
 import com.deepconnect.ats.job.enums.JobStatus;
 import com.deepconnect.ats.jobapplication.enums.JobApplicationCloseType;
@@ -42,6 +43,7 @@ public class DashboardQueryTest {
         LocalDateTime closedAt;
         Long ownerId;
         String recruiters;
+        String hiringManagers;
         protected Job() {}
         Job(long id, long tenantId, JobStatus status, LocalDateTime publishedAt, LocalDateTime closedAt) {
             this.id = id; this.tenantId = tenantId; this.status = status;
@@ -147,8 +149,10 @@ public class DashboardQueryTest {
             recruited.ownerId = 12L; recruited.recruiters = "[\"self\"]";
             Job unrelated = new Job(3, 7, JobStatus.OPEN, null, null);
             unrelated.ownerId = 12L; unrelated.recruiters = "[\"other\"]";
+            unrelated.hiringManagers = "[\"other\",\"self\"]";
             Job foreign = new Job(4, 8, JobStatus.OPEN, null, null);
             foreign.ownerId = 11L; foreign.recruiters = "[\"self\"]";
+            foreign.hiringManagers = "[\"self\"]";
             for (Job job : List.of(own, recruited, unrelated, foreign)) session.persist(job);
             Application first = new Application(1, own, 1, null);
             first.evaluationsCompleted = true; first.evaluationsCompletedAt = start;
@@ -202,15 +206,17 @@ public class DashboardQueryTest {
                     new Feedback(6, 21, "self", true, start)))
                 session.persist(feedback);
             session.flush();
-            assertEquals(3L, instantCount(session, "countCompletedEvaluations", start, end, false, null, null));
-            assertEquals(2L, instantCount(session, "countCompletedEvaluations", start, end, true, null, null));
-            assertEquals(3L, instantCount(session, "countPendingDecisions", start, end, false, null, null));
-            assertEquals(2L, instantCount(session, "countPendingDecisions", start, end, true, null, null));
-            assertEquals(2L, instantCount(session, "countMyPendingDecisions", start, end, false, 11L, null));
-            assertEquals(2L, instantCount(session, "countMySubmittedFeedback", start, end, false, null, "self"));
+            assertEquals(3L, instantCount(session, "countCompletedEvaluations", start, end, DashboardScope.HRA, null, null));
+            assertEquals(2L, instantCount(session, "countCompletedEvaluations", start, end, DashboardScope.RECRUITER, null, null));
+            assertEquals(1L, instantCount(session, "countCompletedEvaluations", start, end, DashboardScope.HIRING_MANAGER, null, null));
+            assertEquals(3L, instantCount(session, "countPendingDecisions", start, end, DashboardScope.HRA, null, null));
+            assertEquals(2L, instantCount(session, "countPendingDecisions", start, end, DashboardScope.RECRUITER, null, null));
+            assertEquals(1L, instantCount(session, "countPendingDecisions", start, end, DashboardScope.HIRING_MANAGER, null, null));
+            assertEquals(2L, instantCount(session, "countMyPendingDecisions", start, end, DashboardScope.HRA, 11L, null));
+            assertEquals(2L, instantCount(session, "countMySubmittedFeedback", start, end, DashboardScope.HRA, null, "self"));
             var query = session.createQuery(DashboardRepository.class.getMethod("countEvaluationRounds",
-                    Long.class, boolean.class, Long.class, String.class, Instant.class, Instant.class).getAnnotation(Query.class).value(), Tuple.class)
-                    .setParameter("tenantId", 7L).setParameter("recruiterOnly", false).setParameter("userId", 11L).setParameter("userPublicId", "self")
+                    Long.class, String.class, Long.class, String.class, Instant.class, Instant.class).getAnnotation(Query.class).value(), Tuple.class)
+                    .setParameter("tenantId", 7L).setParameter("scope", DashboardScope.HRA.name()).setParameter("userId", 11L).setParameter("userPublicId", "self")
                     .setParameter("start", start).setParameter("end", end);
             var grouped = query.getResultList();
             for (var expected : List.of(
@@ -222,7 +228,7 @@ public class DashboardQueryTest {
                 assertEquals(expected.getValue().get(1), row.get("mine"));
             }
             assertEquals(3, grouped.size());
-            query.setParameter("recruiterOnly", true);
+            query.setParameter("scope", DashboardScope.RECRUITER.name());
             var recruiterGroups = query.getResultList();
             for (var expected : List.of(
                     Map.entry(CandidateEvaluationStatus.PENDING, List.of(2L, 2L)),
@@ -232,7 +238,17 @@ public class DashboardQueryTest {
                 assertEquals(expected.getValue().get(0), row.get("total"));
                 assertEquals(expected.getValue().get(1), row.get("mine"));
             }
-            query.setParameter("recruiterOnly", false);
+            query.setParameter("scope", DashboardScope.HIRING_MANAGER.name());
+            var managerGroups = query.getResultList();
+            for (var expected : List.of(
+                    Map.entry(CandidateEvaluationStatus.PENDING, List.of(1L, 2L)),
+                    Map.entry(CandidateEvaluationStatus.SCHEDULED, List.of(2L, 3L)),
+                    Map.entry(CandidateEvaluationStatus.AWAITING_FEEDBACK, List.of(2L, 3L)))) {
+                var row = managerGroups.stream().filter(item -> item.get("status") == expected.getKey()).findFirst().orElseThrow();
+                assertEquals(expected.getValue().get(0), row.get("total"));
+                assertEquals(expected.getValue().get(1), row.get("mine"));
+            }
+            query.setParameter("scope", DashboardScope.HRA.name());
             query.setParameter("userId", 99L).setParameter("userPublicId", "unassigned");
             var unassigned = query.getResultList().stream()
                     .filter(item -> item.get("status") == CandidateEvaluationStatus.PENDING).findFirst().orElseThrow();
@@ -244,16 +260,16 @@ public class DashboardQueryTest {
         }
     }
 
-    private long instantCount(Session session, String method, Instant start, Instant end, boolean recruiterOnly, Long userId, String publicId) throws Exception {
+    private long instantCount(Session session, String method, Instant start, Instant end, DashboardScope scope, Long userId, String publicId) throws Exception {
         boolean scoped = method.equals("countCompletedEvaluations") || method.equals("countPendingDecisions");
-        Class<?>[] params = scoped ? new Class<?>[] {Long.class, boolean.class, Long.class, String.class, Instant.class, Instant.class}
+        Class<?>[] params = scoped ? new Class<?>[] {Long.class, String.class, Long.class, String.class, Instant.class, Instant.class}
                 : userId != null ? new Class<?>[] {Long.class, Long.class, Instant.class, Instant.class}
                 : publicId != null ? new Class<?>[] {Long.class, String.class, Instant.class, Instant.class}
                 : new Class<?>[] {Long.class, Instant.class, Instant.class};
         var hql = DashboardRepository.class.getMethod(method, params).getAnnotation(Query.class).value();
         var query = session.createQuery(hql, Long.class).setParameter("tenantId", 7L)
                 .setParameter("start", start).setParameter("end", end);
-        if (scoped) query.setParameter("recruiterOnly", recruiterOnly).setParameter("userId", 11L).setParameter("userPublicId", "self");
+        if (scoped) query.setParameter("scope", scope.name()).setParameter("userId", 11L).setParameter("userPublicId", "self");
         else {
             if (userId != null) query.setParameter("userId", userId);
             if (publicId != null) query.setParameter("userPublicId", publicId);
@@ -283,6 +299,8 @@ public class DashboardQueryTest {
             old.ownerId = 12L; old.recruiters = "[\"self\"]";
             other.ownerId = 11L; other.recruiters = "[\"self\"]";
             unrelated.ownerId = 12L; unrelated.recruiters = "[\"other\"]";
+            unrelated.hiringManagers = "[\"self\"]";
+            other.hiringManagers = "[\"self\"]";
             session.persist(own); session.persist(old); session.persist(other); session.persist(unrelated);
             session.persist(new Stage(1, 1, RecruitmentPipelineRoundType.APPLIED));
             session.persist(new Stage(2, 1, RecruitmentPipelineRoundType.CUSTOM));
@@ -323,30 +341,39 @@ public class DashboardQueryTest {
             session.persist(recruitedRejected);
             session.flush();
 
-            assertEquals(2L, count(session, "countActiveJobs", false, null, null));
-            assertEquals(1L, count(session, "countActiveJobs", true, null, null));
-            assertEquals(2L, count(session, "countPublished", false, start, end));
-            assertEquals(1L, count(session, "countPublished", true, start, end));
-            assertEquals(2L, count(session, "countClosedJobs", false, start, end));
-            assertEquals(1L, count(session, "countClosedJobs", true, start, end));
-            assertEquals(8L, count(session, "countNewApplications", false, start, end));
-            assertEquals(5L, count(session, "countNewApplications", true, start, end));
-            assertEquals(3L, count(session, "countOnboarded", false, start, end));
-            assertEquals(2L, count(session, "countOnboarded", true, start, end));
-            List<Tuple> stages = group(session, "countOpenApplicationsByStage", false, null, null);
+            assertEquals(2L, count(session, "countActiveJobs", DashboardScope.HRA, null, null));
+            assertEquals(1L, count(session, "countActiveJobs", DashboardScope.RECRUITER, null, null));
+            assertEquals(1L, count(session, "countActiveJobs", DashboardScope.HIRING_MANAGER, null, null));
+            assertEquals(2L, count(session, "countPublished", DashboardScope.HRA, start, end));
+            assertEquals(1L, count(session, "countPublished", DashboardScope.RECRUITER, start, end));
+            assertEquals(1L, count(session, "countPublished", DashboardScope.HIRING_MANAGER, start, end));
+            assertEquals(2L, count(session, "countClosedJobs", DashboardScope.HRA, start, end));
+            assertEquals(1L, count(session, "countClosedJobs", DashboardScope.RECRUITER, start, end));
+            assertEquals(1L, count(session, "countClosedJobs", DashboardScope.HIRING_MANAGER, start, end));
+            assertEquals(8L, count(session, "countNewApplications", DashboardScope.HRA, start, end));
+            assertEquals(5L, count(session, "countNewApplications", DashboardScope.RECRUITER, start, end));
+            assertEquals(3L, count(session, "countNewApplications", DashboardScope.HIRING_MANAGER, start, end));
+            assertEquals(3L, count(session, "countOnboarded", DashboardScope.HRA, start, end));
+            assertEquals(2L, count(session, "countOnboarded", DashboardScope.RECRUITER, start, end));
+            assertEquals(1L, count(session, "countOnboarded", DashboardScope.HIRING_MANAGER, start, end));
+            List<Tuple> stages = group(session, "countOpenApplicationsByStage", DashboardScope.HRA, null, null);
             assertEquals(3, stages.size());
             assertEquals(1L, stages.stream().filter(row -> row.get("type") == RecruitmentPipelineRoundType.CUSTOM)
                     .findFirst().orElseThrow().get("total"));
             assertEquals(3L, stages.stream().filter(row -> row.get("type") == RecruitmentPipelineRoundType.APPLIED)
                     .findFirst().orElseThrow().get("total"));
-            List<Tuple> recruiterStages = group(session, "countOpenApplicationsByStage", true, null, null);
+            List<Tuple> recruiterStages = group(session, "countOpenApplicationsByStage", DashboardScope.RECRUITER, null, null);
             assertEquals(2L, recruiterStages.stream().filter(row -> row.get("type") == RecruitmentPipelineRoundType.APPLIED)
                     .findFirst().orElseThrow().get("total"));
-            List<Tuple> closed = group(session, "countClosedApplications", false, start, end);
+            List<Tuple> managerStages = group(session, "countOpenApplicationsByStage", DashboardScope.HIRING_MANAGER, null, null);
+            assertEquals(1L, managerStages.stream().filter(row -> row.get("type") == RecruitmentPipelineRoundType.APPLIED)
+                    .findFirst().orElseThrow().get("total"));
+            List<Tuple> closed = group(session, "countClosedApplications", DashboardScope.HRA, start, end);
             assertEquals(1, closed.size());
             assertEquals(JobApplicationCloseType.REJECTED, closed.get(0).get("type"));
             assertEquals(3L, closed.get(0).get("total"));
-            assertEquals(2L, group(session, "countClosedApplications", true, start, end).get(0).get("total"));
+            assertEquals(2L, group(session, "countClosedApplications", DashboardScope.RECRUITER, start, end).get(0).get("total"));
+            assertEquals(1L, group(session, "countClosedApplications", DashboardScope.HIRING_MANAGER, start, end).get(0).get("total"));
             session.getTransaction().rollback();
         } finally {
             StandardServiceRegistryBuilder.destroy(registry);
@@ -355,20 +382,20 @@ public class DashboardQueryTest {
 
     private String query(String method, boolean dated) throws Exception {
         return DashboardRepository.class.getMethod(method, dated
-                ? new Class<?>[] {Long.class, boolean.class, Long.class, String.class, LocalDateTime.class, LocalDateTime.class}
-                : new Class<?>[] {Long.class, boolean.class, Long.class, String.class}).getAnnotation(Query.class).value();
+                ? new Class<?>[] {Long.class, String.class, Long.class, String.class, LocalDateTime.class, LocalDateTime.class}
+                : new Class<?>[] {Long.class, String.class, Long.class, String.class}).getAnnotation(Query.class).value();
     }
 
-    private long count(Session session, String method, boolean recruiterOnly, LocalDateTime start, LocalDateTime end) throws Exception {
+    private long count(Session session, String method, DashboardScope scope, LocalDateTime start, LocalDateTime end) throws Exception {
         var query = session.createQuery(query(method, start != null), Long.class).setParameter("tenantId", 7L)
-                .setParameter("recruiterOnly", recruiterOnly).setParameter("userId", 11L).setParameter("userPublicId", "self");
+                .setParameter("scope", scope.name()).setParameter("userId", 11L).setParameter("userPublicId", "self");
         if (start != null) query.setParameter("start", start).setParameter("end", end);
         return query.getSingleResult();
     }
 
-    private List<Tuple> group(Session session, String method, boolean recruiterOnly, LocalDateTime start, LocalDateTime end) throws Exception {
+    private List<Tuple> group(Session session, String method, DashboardScope scope, LocalDateTime start, LocalDateTime end) throws Exception {
         var query = session.createQuery(query(method, start != null), Tuple.class).setParameter("tenantId", 7L)
-                .setParameter("recruiterOnly", recruiterOnly).setParameter("userId", 11L).setParameter("userPublicId", "self");
+                .setParameter("scope", scope.name()).setParameter("userId", 11L).setParameter("userPublicId", "self");
         if (start != null) query.setParameter("start", start).setParameter("end", end);
         return query.getResultList();
     }

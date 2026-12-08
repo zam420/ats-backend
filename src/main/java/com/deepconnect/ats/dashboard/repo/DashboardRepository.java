@@ -15,7 +15,10 @@ import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus;
 
 public interface DashboardRepository extends JpaRepository<JobPosition, Long> {
     String JOB_MATCH = "(j.ownerId = :userId or function('ats_json_member', j.recruiters, :userPublicId) = 1)";
-    String JOB_SCOPE = "(:recruiterOnly = false or " + JOB_MATCH + ")";
+    String JOB_SCOPE = "(:scope = 'HRA' "
+            + "or (:scope = 'RECRUITER' and " + JOB_MATCH
+            + ") or (:scope = 'HIRING_MANAGER' "
+            + "and function('ats_json_member', j.hiringManagers, :userPublicId) = 1))";
 
     interface StageCount {
         RecruitmentPipelineRoundType getType();
@@ -34,32 +37,32 @@ public interface DashboardRepository extends JpaRepository<JobPosition, Long> {
     }
 
     @Query("select count(j) from JobPosition j where j.tenantId = :tenantId and j.status = com.deepconnect.ats.job.enums.JobStatus.OPEN and " + JOB_SCOPE)
-    long countActiveJobs(@Param("tenantId") Long tenantId, @Param("recruiterOnly") boolean recruiterOnly,
+    long countActiveJobs(@Param("tenantId") Long tenantId, @Param("scope") String scope,
             @Param("userId") Long userId, @Param("userPublicId") String userPublicId);
 
     @Query("select count(j) from JobPosition j where j.tenantId = :tenantId and j.publishedAt >= :start and j.publishedAt < :end and " + JOB_SCOPE)
-    long countPublished(@Param("tenantId") Long tenantId, @Param("recruiterOnly") boolean recruiterOnly,
+    long countPublished(@Param("tenantId") Long tenantId, @Param("scope") String scope,
             @Param("userId") Long userId, @Param("userPublicId") String userPublicId, @Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 
     @Query("select count(j) from JobPosition j where j.tenantId = :tenantId and j.closedAt >= :start and j.closedAt < :end and " + JOB_SCOPE)
-    long countClosedJobs(@Param("tenantId") Long tenantId, @Param("recruiterOnly") boolean recruiterOnly,
+    long countClosedJobs(@Param("tenantId") Long tenantId, @Param("scope") String scope,
             @Param("userId") Long userId, @Param("userPublicId") String userPublicId, @Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 
     @Query("select count(a) from JobApplication a join a.jobPosition j where j.tenantId = :tenantId and a.createdAt >= :start and a.createdAt < :end and " + JOB_SCOPE)
-    long countNewApplications(@Param("tenantId") Long tenantId, @Param("recruiterOnly") boolean recruiterOnly,
+    long countNewApplications(@Param("tenantId") Long tenantId, @Param("scope") String scope,
             @Param("userId") Long userId, @Param("userPublicId") String userPublicId, @Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 
     @Query("select s.roundType as type, count(a) as total from JobApplication a join a.jobPosition j "
             + "left join JobRecruitmentPipelineRound s on s.id = a.recruitmentPipelineStage and s.jobPositionId = j.id "
             + "where j.tenantId = :tenantId and a.closed = false and " + JOB_SCOPE + " group by s.roundType")
-    List<StageCount> countOpenApplicationsByStage(@Param("tenantId") Long tenantId, @Param("recruiterOnly") boolean recruiterOnly,
+    List<StageCount> countOpenApplicationsByStage(@Param("tenantId") Long tenantId, @Param("scope") String scope,
             @Param("userId") Long userId, @Param("userPublicId") String userPublicId);
 
     @Query("select a.applicationCloseType as type, count(a) as total from JobApplication a join a.jobPosition j "
             + "where j.tenantId = :tenantId and a.closed = true and a.closedAt >= :start and a.closedAt < :end "
             + "and " + JOB_SCOPE + " group by a.applicationCloseType")
     List<ClosedCount> countClosedApplications(@Param("tenantId") Long tenantId,
-            @Param("recruiterOnly") boolean recruiterOnly, @Param("userId") Long userId, @Param("userPublicId") String userPublicId,
+            @Param("scope") String scope, @Param("userId") Long userId, @Param("userPublicId") String userPublicId,
             @Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 
     @Query("select count(a) from JobApplication a join a.jobPosition j "
@@ -67,17 +70,17 @@ public interface DashboardRepository extends JpaRepository<JobPosition, Long> {
             + "where j.tenantId = :tenantId and a.closed = false "
             + "and s.roundType = com.deepconnect.ats.recruitmentpipeline.enums.RecruitmentPipelineRoundType.ONBOARDED "
             + "and a.onBoardedDateTime >= :start and a.onBoardedDateTime < :end and " + JOB_SCOPE)
-    long countOnboarded(@Param("tenantId") Long tenantId, @Param("recruiterOnly") boolean recruiterOnly,
+    long countOnboarded(@Param("tenantId") Long tenantId, @Param("scope") String scope,
             @Param("userId") Long userId, @Param("userPublicId") String userPublicId, @Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 
     @Query("select count(a) from JobApplication a join a.jobPosition j where j.tenantId = :tenantId "
             + "and a.evaluationsCompleted = true and a.evaluationsCompletedAt >= :start and a.evaluationsCompletedAt < :end and " + JOB_SCOPE)
-    long countCompletedEvaluations(@Param("tenantId") Long tenantId, @Param("recruiterOnly") boolean recruiterOnly,
+    long countCompletedEvaluations(@Param("tenantId") Long tenantId, @Param("scope") String scope,
             @Param("userId") Long userId, @Param("userPublicId") String userPublicId, @Param("start") Instant start, @Param("end") Instant end);
 
     @Query("select count(a) from JobApplication a join a.jobPosition j where j.tenantId = :tenantId "
             + "and a.evaluationDecisionPending = true and a.evaluationsCompletedAt >= :start and a.evaluationsCompletedAt < :end and " + JOB_SCOPE)
-    long countPendingDecisions(@Param("tenantId") Long tenantId, @Param("recruiterOnly") boolean recruiterOnly,
+    long countPendingDecisions(@Param("tenantId") Long tenantId, @Param("scope") String scope,
             @Param("userId") Long userId, @Param("userPublicId") String userPublicId, @Param("start") Instant start, @Param("end") Instant end);
 
     @Query("select count(a) from JobApplication a join a.jobPosition j where j.tenantId = :tenantId "
@@ -107,7 +110,7 @@ public interface DashboardRepository extends JpaRepository<JobPosition, Long> {
             + "and r.statusChangedAt >= :start and r.statusChangedAt < :end) "
             + "or (r.status = com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus.SCHEDULED "
             + "and r.scheduledAt >= :start and r.scheduledAt < :end)) group by r.status")
-    List<EvaluationRoundCount> countEvaluationRounds(@Param("tenantId") Long tenantId, @Param("recruiterOnly") boolean recruiterOnly,
+    List<EvaluationRoundCount> countEvaluationRounds(@Param("tenantId") Long tenantId, @Param("scope") String scope,
             @Param("userId") Long userId, @Param("userPublicId") String userPublicId,
             @Param("start") Instant start, @Param("end") Instant end);
 }

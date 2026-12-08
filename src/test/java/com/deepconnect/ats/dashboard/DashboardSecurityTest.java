@@ -72,6 +72,21 @@ class DashboardSecurityTest {
         verify(service).recruiter(StatisticsPeriod.ONE_WEEK);
     }
 
+    @Test
+    void hiringManagerStatisticsRequireHiringManagerPermission() {
+        authenticate("dash");
+        assertThrows(AccessDeniedException.class, () -> controller.hiringManager(1));
+        authenticate("dashrec");
+        assertThrows(AccessDeniedException.class, () -> controller.hiringManager(1));
+        authenticate("dashhra");
+        assertThrows(AccessDeniedException.class, () -> controller.hiringManager(1));
+        verifyNoInteractions(service);
+        authenticate("dashhm");
+        when(enums.resolve(eq(1), any(StatisticsPeriod[].class))).thenReturn(StatisticsPeriod.ONE_WEEK);
+        assertNotNull(controller.hiringManager(1));
+        verify(service).hiringManager(StatisticsPeriod.ONE_WEEK);
+    }
+
     private void authenticate(String... permissions) {
         var authorities = java.util.Arrays.stream(permissions).map(SimpleGrantedAuthority::new).toList();
         SecurityContextHolder.getContext().setAuthentication(

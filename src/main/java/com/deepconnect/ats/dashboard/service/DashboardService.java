@@ -13,6 +13,7 @@ import com.deepconnect.ats.auth.service.AuthService;
 import com.deepconnect.ats.common.exception.InternalServerException;
 import com.deepconnect.ats.common.service.LocalizationService;
 import com.deepconnect.ats.dashboard.dto.DashboardRes;
+import com.deepconnect.ats.dashboard.enums.DashboardScope;
 import com.deepconnect.ats.dashboard.enums.StatisticsPeriod;
 import com.deepconnect.ats.dashboard.repo.DashboardRepository;
 import com.deepconnect.ats.jobapplication.enums.JobApplicationCloseType;
@@ -29,15 +30,20 @@ public class DashboardService {
 
     @Transactional(readOnly = true)
     public DashboardRes hra(StatisticsPeriod period) {
-        return dashboard(period, false);
+        return dashboard(period, DashboardScope.HRA);
     }
 
     @Transactional(readOnly = true)
     public DashboardRes recruiter(StatisticsPeriod period) {
-        return dashboard(period, true);
+        return dashboard(period, DashboardScope.RECRUITER);
     }
 
-    private DashboardRes dashboard(StatisticsPeriod period, boolean recruiterOnly) {
+    @Transactional(readOnly = true)
+    public DashboardRes hiringManager(StatisticsPeriod period) {
+        return dashboard(period, DashboardScope.HIRING_MANAGER);
+    }
+
+    private DashboardRes dashboard(StatisticsPeriod period, DashboardScope scope) {
         Long tenantId = AuthService.getLoggedInTenantId();
         if (tenantId == null) throw new InternalServerException("Dashboard requires a tenant");
         LocalDateTime now = LocalDateTime.now();
@@ -51,15 +57,16 @@ public class DashboardService {
             throw new InternalServerException("Dashboard requires a user identity");
         var userId = user.getUserId();
         var userPublicId = user.getPublicId();
-        var newJobs = new DashboardRes.Change(repository.countPublished(tenantId, recruiterOnly, userId, userPublicId, start, end),
-                repository.countPublished(tenantId, recruiterOnly, userId, userPublicId, previousStart, start));
-        var closedJobs = new DashboardRes.Change(repository.countClosedJobs(tenantId, recruiterOnly, userId, userPublicId, start, end),
-                repository.countClosedJobs(tenantId, recruiterOnly, userId, userPublicId, previousStart, start));
-        var newCandidates = new DashboardRes.Change(repository.countNewApplications(tenantId, recruiterOnly, userId, userPublicId, start, end),
-                repository.countNewApplications(tenantId, recruiterOnly, userId, userPublicId, previousStart, start));
+        var queryScope = scope.name();
+        var newJobs = new DashboardRes.Change(repository.countPublished(tenantId, queryScope, userId, userPublicId, start, end),
+                repository.countPublished(tenantId, queryScope, userId, userPublicId, previousStart, start));
+        var closedJobs = new DashboardRes.Change(repository.countClosedJobs(tenantId, queryScope, userId, userPublicId, start, end),
+                repository.countClosedJobs(tenantId, queryScope, userId, userPublicId, previousStart, start));
+        var newCandidates = new DashboardRes.Change(repository.countNewApplications(tenantId, queryScope, userId, userPublicId, start, end),
+                repository.countNewApplications(tenantId, queryScope, userId, userPublicId, previousStart, start));
 
         Map<RecruitmentPipelineRoundType, Long> stageCounts = new EnumMap<>(RecruitmentPipelineRoundType.class);
-        for (var entry : repository.countOpenApplicationsByStage(tenantId, recruiterOnly, userId, userPublicId)) {
+        for (var entry : repository.countOpenApplicationsByStage(tenantId, queryScope, userId, userPublicId)) {
             if (entry.getType() == null) throw new InternalServerException("Application references a missing pipeline stage");
             stageCounts.put(entry.getType(), entry.getTotal());
         }
@@ -72,32 +79,32 @@ public class DashboardService {
                         type == RecruitmentPipelineRoundType.ONBOARDED ? 0L : stageCounts.getOrDefault(type, 0L)))
                 .toList();
         Map<JobApplicationCloseType, Long> closed = new EnumMap<>(JobApplicationCloseType.class);
-        for (var entry : repository.countClosedApplications(tenantId, recruiterOnly, userId, userPublicId, start, end)) {
+        for (var entry : repository.countClosedApplications(tenantId, queryScope, userId, userPublicId, start, end)) {
             if (entry.getType() == null) throw new InternalServerException("Closed application is missing its close type");
             closed.put(entry.getType(), entry.getTotal());
         }
         Map<CandidateEvaluationStatus, Long> evaluationRounds = new EnumMap<>(CandidateEvaluationStatus.class);
         Map<CandidateEvaluationStatus, Long> myRounds = new EnumMap<>(CandidateEvaluationStatus.class);
-        for (var entry : repository.countEvaluationRounds(tenantId, recruiterOnly, userId, userPublicId, instantStart, instantEnd)) {
+        for (var entry : repository.countEvaluationRounds(tenantId, queryScope, userId, userPublicId, instantStart, instantEnd)) {
             evaluationRounds.put(entry.getStatus(), entry.getTotal());
             myRounds.put(entry.getStatus(), entry.getMine());
         }
         var evaluationCounts = new DashboardRes.EvaluationCounts(
-                repository.countCompletedEvaluations(tenantId, recruiterOnly, userId, userPublicId, instantStart, instantEnd),
+                repository.countCompletedEvaluations(tenantId, queryScope, userId, userPublicId, instantStart, instantEnd),
                 evaluationRounds.getOrDefault(CandidateEvaluationStatus.PENDING, 0L),
                 evaluationRounds.getOrDefault(CandidateEvaluationStatus.SCHEDULED, 0L),
                 evaluationRounds.getOrDefault(CandidateEvaluationStatus.AWAITING_FEEDBACK, 0L),
-                repository.countPendingDecisions(tenantId, recruiterOnly, userId, userPublicId, instantStart, instantEnd));
+                repository.countPendingDecisions(tenantId, queryScope, userId, userPublicId, instantStart, instantEnd));
         var myInterviewCounts = new DashboardRes.EvaluationCounts(
                 repository.countMySubmittedFeedback(tenantId, userPublicId, instantStart, instantEnd),
                 myRounds.getOrDefault(CandidateEvaluationStatus.PENDING, 0L),
                 myRounds.getOrDefault(CandidateEvaluationStatus.SCHEDULED, 0L),
                 myRounds.getOrDefault(CandidateEvaluationStatus.AWAITING_FEEDBACK, 0L),
                 repository.countMyPendingDecisions(tenantId, userId, instantStart, instantEnd));
-        return new DashboardRes(newJobs, repository.countActiveJobs(tenantId, recruiterOnly, userId, userPublicId), closedJobs, newCandidates,
+        return new DashboardRes(newJobs, repository.countActiveJobs(tenantId, queryScope, userId, userPublicId), closedJobs, newCandidates,
                 activeApplications, stages, closed.getOrDefault(JobApplicationCloseType.REJECTED, 0L),
                 closed.getOrDefault(JobApplicationCloseType.OFFER_CANCELLED, 0L),
                 closed.getOrDefault(JobApplicationCloseType.NOT_JOINED, 0L),
-                repository.countOnboarded(tenantId, recruiterOnly, userId, userPublicId, start, end), evaluationCounts, myInterviewCounts);
+                repository.countOnboarded(tenantId, queryScope, userId, userPublicId, start, end), evaluationCounts, myInterviewCounts);
     }
 }
