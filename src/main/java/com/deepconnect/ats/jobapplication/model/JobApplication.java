@@ -68,6 +68,9 @@ public class JobApplication extends BaseEntity {
     @Column(name = "ai_evaluation", nullable = false, length = 30)
     private AIEvaluationType aiEvaluation = AIEvaluationType.NONE;
 
+    @Column(name = "ai_evaluation_reason", columnDefinition = "TEXT")
+    private String aiEvaluationReason;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "evaluation_decision", length = 30)
     private CandidateEvaluationDecision evaluationDecision;

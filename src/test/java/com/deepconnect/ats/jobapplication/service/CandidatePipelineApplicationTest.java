@@ -39,12 +39,13 @@ class CandidatePipelineApplicationTest {
     private final JobRecruitmentPipelineRoundRepository stages = mock(JobRecruitmentPipelineRoundRepository.class);
     private final JobApplicationRepository applications = mock(JobApplicationRepository.class);
     private final JobApplicationService service = new JobApplicationService(positions, applications,
-            mock(JobApplicationAnswerRepository.class), stages);
+            mock(JobApplicationAnswerRepository.class), stages, mock(org.springframework.context.ApplicationEventPublisher.class));
     private final JobApplicationReq request = new JobApplicationReq();
 
     @BeforeEach
     void setUp(@TempDir Path temp) {
         ReflectionTestUtils.setField(service, "storageRoot", temp.toString());
+        ReflectionTestUtils.setField(service, "jobApplicationsDir", "job-applications");
         ReflectionTestUtils.setField(service, "maxResumeSizeBytes", 5L * 1024 * 1024);
         var user = new LoggedInUserDetails(2L, 1L, "user", "user@example.com", "user name", false, false, List.of());
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(user, null, List.of()));

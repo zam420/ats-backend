@@ -14,6 +14,8 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
+import com.deepconnect.ats.aiscreening.AiScreeningRequestedEvent;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -55,6 +57,7 @@ public class JobApplicationService {
     private final JobApplicationRepository jobApplicationRepository;
     private final JobApplicationAnswerRepository jobApplicationAnswerRepository;
     private final JobRecruitmentPipelineRoundRepository jobRecruitmentPipelineRoundRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Value("${ats.storage.root:./uploads}")
     private String storageRoot;
@@ -174,6 +177,7 @@ public class JobApplicationService {
             answer.setJobApplicationId(application.getId());
         }
         jobApplicationAnswerRepository.saveAll(validated);
+        eventPublisher.publishEvent(new AiScreeningRequestedEvent(application.getId()));
         return application.getPublicId();
     }
 
