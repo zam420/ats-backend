@@ -3,11 +3,14 @@ package com.deepconnect.ats.job.dto;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.MutablePropertyValues;
+import org.springframework.validation.DataBinder;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class JobPositionSearchQueryTest {
     private final Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
@@ -15,6 +18,16 @@ class JobPositionSearchQueryTest {
     @Test
     void allowsInitialUnfilteredList() {
         assertTrue(validator.validate(new JobPositionSearchQuery()).isEmpty());
+    }
+
+    @Test
+    void bindsRepeatedSponsorshipFilterParametersIncludingZero() {
+        JobPositionSearchQuery query = new JobPositionSearchQuery();
+        DataBinder binder = new DataBinder(query);
+        binder.bind(new MutablePropertyValues().add("expatSponsorshipTypes", new String[] {"0", "2"}));
+        assertFalse(binder.getBindingResult().hasErrors());
+        assertEquals(List.of(0, 2), query.getExpatSponsorshipTypes());
+        assertTrue(validator.validate(query).isEmpty());
     }
 
     @Test

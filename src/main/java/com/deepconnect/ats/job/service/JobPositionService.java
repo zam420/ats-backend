@@ -535,6 +535,7 @@ public class JobPositionService {
             enumsResService.from(JobWorkArrangementType.values()),
             enumsResService.from(JobExperienceLevelType.values()),
             enumsResService.from(JobFunction.values()),
+            enumsResService.from(ExpatSponsorshipType.values()),
             enumsResService.from(JobPostedDateType.values()),
             enumsResService.from(ScreeningQuestionType.values())
         );

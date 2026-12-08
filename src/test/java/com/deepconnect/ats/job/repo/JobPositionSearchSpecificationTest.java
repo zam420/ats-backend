@@ -6,6 +6,7 @@ import com.deepconnect.ats.job.enums.JobPostedDateType;
 import com.deepconnect.ats.job.enums.JobEmploymentType;
 import com.deepconnect.ats.job.enums.JobWorkArrangementType;
 import com.deepconnect.ats.job.enums.JobExperienceLevelType;
+import com.deepconnect.ats.job.enums.ExpatSponsorshipType;
 import com.deepconnect.ats.job.model.JobPosition;
 import com.deepconnect.ats.jobapplication.dto.JobApplicationSearchQuery;
 import com.deepconnect.ats.jobapplication.model.JobApplication;
@@ -19,9 +20,39 @@ import java.util.List;
 import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
 class JobPositionSearchSpecificationTest {
+    @Test
+    void candidateSearchFiltersBySelectedSponsorshipTypes() {
+        JobPositionSearchQuery search = new JobPositionSearchQuery();
+        search.setExpatSponsorshipTypes(List.of(0, 2));
+        Root<JobPosition> root = mock(Root.class);
+        Path<ExpatSponsorshipType> sponsorship = mock(Path.class);
+        HibernateCriteriaBuilder cb = mock(HibernateCriteriaBuilder.class);
+        when(root.<ExpatSponsorshipType>get("expatSponsorship")).thenReturn(sponsorship);
+
+        JobPositionSearchSpecification.forCandidate(search).toPredicate(root, null, cb);
+        verify(sponsorship).in(List.of(ExpatSponsorshipType.NOT_SUPPORTED, ExpatSponsorshipType.SUPPORTED_LOCAL_RESIDENTS_ONLY));
+        search.setExpatSponsorshipTypes(List.of(99));
+        assertThrows(IllegalArgumentException.class,
+                () -> JobPositionSearchSpecification.forCandidate(search).toPredicate(root, null, cb));
+    }
+
+    @Test
+    void candidateSearchDoesNotRestrictSponsorshipWhenNoOptionIsSelected() {
+        JobPositionSearchQuery search = new JobPositionSearchQuery();
+        search.setExpatSponsorshipTypes(List.of());
+        Root<JobPosition> root = mock(Root.class);
+        Path<ExpatSponsorshipType> sponsorship = mock(Path.class);
+        HibernateCriteriaBuilder cb = mock(HibernateCriteriaBuilder.class);
+        when(root.<ExpatSponsorshipType>get("expatSponsorship")).thenReturn(sponsorship);
+
+        JobPositionSearchSpecification.forCandidate(search).toPredicate(root, null, cb);
+        verify(sponsorship, never()).in(anyCollection());
+    }
+
     @Test
     void applicationSearchUsesEnumValuesForJobFilters() {
         JobApplicationSearchQuery search = new JobApplicationSearchQuery();

@@ -286,6 +286,15 @@ class JobFunctionDepartmentTest {
     }
 
     @Test
+    void candidateFiltersProvideAllSponsorshipOptions() {
+        when(localization.getLocalizedString(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
+        var options = service.getFiltersForCandidates().getExpatSponsorshipTypes();
+        assertEquals(ExpatSponsorshipType.values().length, options.size());
+        assertTrue(options.stream().anyMatch(option -> option.getId().equals(ExpatSponsorshipType.SUPPORTED_LOCAL_RESIDENTS_ONLY.getId())
+                && option.getName().equals(ExpatSponsorshipType.SUPPORTED_LOCAL_RESIDENTS_ONLY.getKey())));
+    }
+
+    @Test
     void everyLocaleDefinesJobFunctionsAndValidationField() throws IOException {
         for (String locale : List.of("en_US", "de_DE", "fr_FR", "es_ES", "pt_PT", "zh_CN")) {
             Properties enums = loadProperties("/localization/enums/enums_" + locale + ".properties");
