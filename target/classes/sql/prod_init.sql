@@ -113,6 +113,8 @@ INSERT INTO `rbac_permission`(`public_id`, `code`, `name`) VALUES('V1StGXR8_Z6t'
 
 -- role-permission
 -- System admin
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'dash', `id` FROM `rbac_permission` WHERE `code` = 'dash'; #Dashboard menu
+INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'dashhra', `id` FROM `rbac_permission` WHERE `code` = 'dashhra'; #Dashboard for HRA
 
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'clnsa', `id` FROM `rbac_permission` WHERE `code` = 'clnsa'; #Only available to System Admin - Client System admin
 INSERT INTO `rbac_role_permission` (`role_id`, `permission_code`, `permission_id`) SELECT 1, 'clnm', `id` FROM `rbac_permission` WHERE `code` = 'clnm'; #Only available to Client Admin and System Admin - Client admin
