@@ -20,6 +20,8 @@ import com.deepconnect.ats.candidate.dto.CandidateApplicationRes;
 import com.deepconnect.ats.candidate.dto.CandidateJobDescriptionRes;
 import com.deepconnect.ats.candidate.dto.CandidateResMin;
 import com.deepconnect.ats.candidate.service.CandidateApplicationService;
+import com.deepconnect.ats.candidatepipeline.dto.CandidateDirectoryRes;
+import com.deepconnect.ats.candidatepipeline.service.CandidatePipelineService;
 import com.deepconnect.ats.dto.ApiResult;
 
 import jakarta.validation.constraints.NotBlank;
@@ -32,9 +34,17 @@ import lombok.RequiredArgsConstructor;
 public class CandidateApplicationController {
 
     private final CandidateApplicationService candidateApplicationService;
+    private final CandidatePipelineService candidatePipelineService;
+
+    //only available to HRA and REC
+    @PreAuthorize("hasAuthority('jpc')")
+    @GetMapping("/all")
+    public ApiResult<List<CandidateDirectoryRes>> candidates() {
+        return ApiResult.success(candidatePipelineService.candidates());
+    }
 
     @PreAuthorize("hasAuthority('jps')")
-    @GetMapping("/list/{jobId}")
+    @GetMapping("/all/{jobId}")
     public ApiResult<List<CandidateResMin>> findAllAsList(@PathVariable String jobId) {
         return ApiResult.success(candidateApplicationService.findAllAsList(jobId));
     }

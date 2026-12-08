@@ -26,6 +26,8 @@ import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationRound;
 import com.deepconnect.ats.candidatepipeline.repo.CandidateEvaluationRoundRepository;
 import com.deepconnect.ats.common.exception.CustomException;
 import com.deepconnect.ats.common.exception.InternalServerException;
+import com.deepconnect.ats.department.model.Department;
+import com.deepconnect.ats.department.repo.DepartmentRepository;
 import com.deepconnect.ats.job.model.JobPosition;
 import com.deepconnect.ats.job.model.JobRecruitmentPipelineRound;
 import com.deepconnect.ats.job.enums.JobStatus;
@@ -52,8 +54,9 @@ class CandidatePipelineServiceTest {
     private final CandidateEvaluationRoundRepository evaluationRounds = mock(CandidateEvaluationRoundRepository.class);
     private final JobEvaluationPlanRoundRepository evaluationPlans = mock(JobEvaluationPlanRoundRepository.class);
     private final UserRepository users = mock(UserRepository.class);
+    private final DepartmentRepository departments = mock(DepartmentRepository.class);
     private final CandidatePipelineService service = new CandidatePipelineService(positions, stages, applications, access,
-            evaluations, evaluationRounds, evaluationPlans, users);
+            evaluations, evaluationRounds, evaluationPlans, users, departments);
     private final JobApplication application = new JobApplication();
 
     @BeforeEach
@@ -111,6 +114,11 @@ class CandidatePipelineServiceTest {
         job.setPublicId("job-public");
         job.setTitle("Engineer");
         job.setStatus(com.deepconnect.ats.job.enums.JobStatus.OPEN);
+        job.setDepartmentId(20L);
+        var department = new Department();
+        department.setId(20L);
+        department.setName("Engineering");
+        when(departments.findByTenantIdAndIdIn(eq(2L), any())).thenReturn(List.of(department));
         JobPosition otherJob = new JobPosition();
         otherJob.setId(6L);
         otherJob.setPublicId("other-job");
@@ -150,8 +158,13 @@ class CandidatePipelineServiceTest {
         assertEquals("other-job", result.get(1).jobId());
         assertEquals("ONBOARDED", json.get("stage_type").asText());
         assertEquals(1, json.get("job_status").asInt());
+        assertEquals("Engineering", json.get("job_department").asText());
+        assertNull(result.get(1).jobDepartment());
+        verify(departments).findByTenantIdAndIdIn(eq(2L), argThat(ids -> ids.size() == 1 && ids.contains(20L)));
         verify(positions, never()).findAllForTenantAdminAsList(any());
         verify(applications).findByJobPositionIdIn(argThat(ids -> ids.size() == 2 && ids.contains(5L) && ids.contains(6L)));
+        when(departments.findByTenantIdAndIdIn(eq(2L), any())).thenReturn(List.of());
+        assertThrows(InternalServerException.class, service::candidates);
     }
 
     @Test

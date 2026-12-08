@@ -15,12 +15,12 @@ import org.springframework.http.converter.json.MappingJackson2HttpMessageConvert
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.deepconnect.ats.candidatepipeline.controller.CandidatePipelineController;
+import com.deepconnect.ats.candidatepipeline.service.CandidatePipelineService;
 import com.deepconnect.ats.candidate.controller.CandidateApplicationController;
 import com.deepconnect.ats.candidate.dto.CandidateResMin;
 import com.deepconnect.ats.candidate.service.CandidateApplicationService;
 import com.deepconnect.ats.candidatepipeline.dto.MoveCandidateReq;
 import com.deepconnect.ats.candidatepipeline.dto.RejectCandidateReq;
-import com.deepconnect.ats.candidatepipeline.service.CandidatePipelineService;
 import com.deepconnect.ats.jobapplication.enums.JobApplicationCloseType;
 import com.deepconnect.ats.jobapplication.model.JobApplication;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -32,9 +32,10 @@ class CandidateApplicationControllerTest {
     @Test
     void resumeIsAnUncacheableAttachment() throws Exception {
         var service = mock(CandidateApplicationService.class);
+        var pipelineService = mock(CandidatePipelineService.class);
         Path file = Files.write(root.resolve("resume.pdf"), new byte[] {1, 2, 3});
         when(service.resume("candidate")).thenReturn(new CandidateApplicationService.Resume(file, "CV.pdf"));
-        var mvc = MockMvcBuilders.standaloneSetup(new CandidateApplicationController(service)).build();
+        var mvc = MockMvcBuilders.standaloneSetup(new CandidateApplicationController(service, pipelineService)).build();
         mvc.perform(get("/api/candidate/candidate"))
                 .andExpect(status().isOk());
         verify(service).get("candidate");
@@ -51,7 +52,7 @@ class CandidateApplicationControllerTest {
     void docPreviewUsesCandidateServiceAndIsNotCached() throws Exception {
         var service = mock(CandidateApplicationService.class);
         when(service.resumeDocHtml("candidate")).thenReturn("<p><b>Resume</b></p>");
-        var mvc = MockMvcBuilders.standaloneSetup(new CandidateApplicationController(service)).build();
+        var mvc = MockMvcBuilders.standaloneSetup(new CandidateApplicationController(service, mock(CandidatePipelineService.class))).build();
         mvc.perform(get("/api/candidate/candidate/resume/doc-preview"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result").value("<p><b>Resume</b></p>"))
@@ -97,11 +98,12 @@ class CandidateApplicationControllerTest {
         application.setClosed(true);
         application.setApplicationCloseType(JobApplicationCloseType.REJECTED);
         var service = mock(CandidateApplicationService.class);
+        var pipelineService = mock(CandidatePipelineService.class);
         when(service.findAllAsList("job")).thenReturn(java.util.List.of(CandidateResMin.from(application)));
         var mapper = new ObjectMapper().setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
-        var mvc = MockMvcBuilders.standaloneSetup(new CandidateApplicationController(service))
+        var mvc = MockMvcBuilders.standaloneSetup(new CandidateApplicationController(service, pipelineService))
                 .setMessageConverters(new MappingJackson2HttpMessageConverter(mapper)).build();
-        mvc.perform(get("/api/candidate/list/job"))
+        mvc.perform(get("/api/candidate/all/job"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result[0].id").value("candidate"))
                 .andExpect(jsonPath("$.result[0].name").value("Preferred Last"))

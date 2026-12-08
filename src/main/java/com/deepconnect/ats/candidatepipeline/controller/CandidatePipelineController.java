@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.deepconnect.ats.candidatepipeline.dto.CandidatePipelineRes;
-import com.deepconnect.ats.candidatepipeline.dto.CandidateDirectoryRes;
 import com.deepconnect.ats.candidatepipeline.dto.MoveCandidateReq;
 import com.deepconnect.ats.candidatepipeline.dto.RejectCandidateReq;
 import com.deepconnect.ats.candidatepipeline.service.CandidatePipelineService;
@@ -29,16 +28,12 @@ import lombok.RequiredArgsConstructor;
 @Validated
 @PreAuthorize("hasAuthority('jps')")
 public class CandidatePipelineController {
+
     private final CandidatePipelineService service;
 
-    @GetMapping("/jobs/list")
+    @GetMapping("/jobs")
     public ApiResult<List<JobPositionCandidatePipelineRes>> jobs() {
         return ApiResult.success(service.jobs());
-    }
-
-    @GetMapping("/candidates/list")
-    public ApiResult<List<CandidateDirectoryRes>> candidates() {
-        return ApiResult.success(service.candidates());
     }
 
     @GetMapping("/{jobId}")

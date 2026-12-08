@@ -1,6 +1,7 @@
 package com.deepconnect.ats.department.repo;
 import java.util.List;
 import java.util.Optional;
+import java.util.Collection;
 
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Lock;
@@ -25,6 +26,8 @@ public interface DepartmentRepository extends OperatableBaseRepository<Departmen
     boolean existsByTenantIdAndParentDepartmentIdAndDeactivatedFalse(Long tenantId, Long parentDepartmentId);
 
     List<Department> findByTenantIdAndParentDepartmentIdAndDeactivatedFalse(Long tenantId, Long parentDepartmentId);
+
+    List<Department> findByTenantIdAndIdIn(Long tenantId, Collection<Long> ids);
 
     @Query("SELECT ip FROM Department ip WHERE ip.deactivated = false AND ip.tenantId = :tenantId")
     List<Department> findAllForTenantAdmin(@Param("tenantId") Long tenantId);

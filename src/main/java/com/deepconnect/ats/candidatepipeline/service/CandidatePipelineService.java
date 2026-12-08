@@ -30,6 +30,8 @@ import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationRound;
 import com.deepconnect.ats.common.enums.CustomExceptionType;
 import com.deepconnect.ats.common.exception.CustomException;
 import com.deepconnect.ats.common.exception.InternalServerException;
+import com.deepconnect.ats.department.model.Department;
+import com.deepconnect.ats.department.repo.DepartmentRepository;
 import com.deepconnect.ats.job.dto.JobPositionCandidatePipelineRes;
 import com.deepconnect.ats.job.enums.JobStatus;
 import com.deepconnect.ats.job.model.JobPosition;
@@ -58,6 +60,7 @@ public class CandidatePipelineService {
     private final CandidateEvaluationRoundRepository evaluationRounds;
     private final JobEvaluationPlanRoundRepository evaluationPlans;
     private final UserRepository users;
+    private final DepartmentRepository departments;
 
     @Transactional(readOnly = true)
     public List<JobPositionCandidatePipelineRes> jobs() {
@@ -77,6 +80,11 @@ public class CandidatePipelineService {
                 : positions.findAllForTenantNonAdminAsList(user.getTenantId(), user.getUserId(), user.getPublicId());
         if (jobs.isEmpty()) return List.of();
         Map<Long, JobPosition> jobsById = jobs.stream().collect(Collectors.toMap(JobPosition::getId, job -> job));
+        Set<Long> departmentIds = jobs.stream().map(JobPosition::getDepartmentId)
+                .filter(java.util.Objects::nonNull).collect(Collectors.toSet());
+        Map<Long, String> departmentNames = departmentIds.isEmpty() ? Map.of()
+                : departments.findByTenantIdAndIdIn(user.getTenantId(), departmentIds).stream()
+                        .collect(Collectors.toMap(Department::getId, Department::getName));
         var ids = jobsById.keySet();
         Map<Long, JobRecruitmentPipelineRound> stagesById = stages.findByJobPositionIdIn(ids).stream()
                 .collect(Collectors.toMap(JobRecruitmentPipelineRound::getId, stage -> stage));
@@ -87,10 +95,13 @@ public class CandidatePipelineService {
                 throw new InternalServerException("Application references a missing pipeline stage");
             String firstName = application.getPreferredName() == null || application.getPreferredName().isBlank()
                     ? application.getFirstName() : application.getPreferredName();
+            String departmentName = job.getDepartmentId() == null ? null : departmentNames.get(job.getDepartmentId());
+            if (job.getDepartmentId() != null && departmentName == null)
+                throw new InternalServerException("Job references a missing department");
             return new CandidateDirectoryRes(application.getPublicId(), job.getPublicId(), firstName + " " + application.getLastName(),
                     application.getEmail(), application.getCountryCode() + " " + application.getPhoneNumber(),
                     application.getCurrentLocation(), application.getResumeName(), job.getTitle(), job.getStatus(),
-                    application.getCreatedAt(), application.isClosed(), stage == null ? null : stage.getName(),
+                    departmentName, application.getCreatedAt(), application.isClosed(), stage == null ? null : stage.getName(),
                     stage == null ? null : stage.getRoundType().name(), application.getClosedAtStageName(),
                     application.getClosedAtStageType(), application.getConsiderForOtherOpenings());
         }).toList();

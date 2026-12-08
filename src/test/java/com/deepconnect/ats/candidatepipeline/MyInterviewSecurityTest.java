@@ -23,6 +23,7 @@ import com.deepconnect.ats.candidate.controller.MyInterviewController;
 import com.deepconnect.ats.candidate.dto.CandidateEvaluationDto;
 import com.deepconnect.ats.candidate.service.CandidateApplicationService;
 import com.deepconnect.ats.candidatepipeline.service.CandidateEvaluationService;
+import com.deepconnect.ats.candidatepipeline.service.CandidatePipelineService;
 import com.deepconnect.ats.candidatepipeline.service.MyInterviewService;
 
 class MyInterviewSecurityTest {
@@ -32,7 +33,7 @@ class MyInterviewSecurityTest {
         @Bean CandidateApplicationService applications() { return mock(CandidateApplicationService.class); }
         @Bean CandidateEvaluationService evaluations() { return mock(CandidateEvaluationService.class); }
         @Bean MyInterviewService interviews() { return mock(MyInterviewService.class); }
-        @Bean CandidateApplicationController applicationController(CandidateApplicationService s) { return new CandidateApplicationController(s); }
+        @Bean CandidateApplicationController applicationController(CandidateApplicationService s, CandidatePipelineService p) { return new CandidateApplicationController(s, p); }
         @Bean CandidateEvaluationController evaluationController(CandidateEvaluationService s) { return new CandidateEvaluationController(s); }
         @Bean MyInterviewController myInterviewController(MyInterviewService s) { return new MyInterviewController(s); }
     }
