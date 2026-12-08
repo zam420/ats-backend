@@ -1,6 +1,7 @@
 package com.deepconnect.ats.jobapplication.model;
 
 import java.time.LocalDateTime;
+import java.time.Instant;
 
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.validator.constraints.Length;
@@ -8,6 +9,7 @@ import org.hibernate.validator.constraints.Length;
 import com.deepconnect.ats.common.model.BaseEntity;
 import com.deepconnect.ats.job.model.JobPosition;
 import com.deepconnect.ats.jobapplication.enums.JobApplicationCloseType;
+import com.deepconnect.ats.user.model.User;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationDecision;
 
@@ -65,6 +67,39 @@ public class JobApplication extends BaseEntity {
     @Column(name = "evaluation_decision", length = 30)
     private CandidateEvaluationDecision evaluationDecision;
 
+    @Column(name = "evaluations_completed", nullable = false)
+    private boolean evaluationsCompleted;
+
+    @Column(name = "evaluations_completed_at")
+    private Instant evaluationsCompletedAt;
+
+    @Column(name = "is_evaluation_decision_pending", nullable = false)
+    private boolean evaluationDecisionPending;
+
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "evaluationDecisionPendingOnUserId", referencedColumnName = "id", insertable = false, updatable = false)
+    private User evaluationDecisionPendingOnUser;
+
+    @Column(name = "evaluationDecisionPendingOnUserId", nullable = true)
+    private Long evaluationDecisionPendingOnUserId;
+
+    @Column(name = "evaluationDecisionPendingOnUserPublicId", nullable = true)
+    private String evaluationDecisionPendingOnUserPublicId;
+
+    @Column(name = "evaluation_decision_pending_on_user_name")
+    private String evaluationDecisionPendingOnUserName;
+
+    public void setEvaluationDecision(CandidateEvaluationDecision decision) {
+        this.evaluationDecision = decision;
+        if (decision != null) {
+            evaluationDecisionPending = false;
+            evaluationDecisionPendingOnUserId = null;
+            evaluationDecisionPendingOnUserPublicId = null;
+            evaluationDecisionPendingOnUserName = null;
+        }
+    }
+
     @Column(nullable = false)
     private boolean closed;
 
@@ -107,6 +142,18 @@ public class JobApplication extends BaseEntity {
     @Length(max = 30, message = "{field.jobApplication.closedAtStageType}{validation.lengthMax}")
     private String closedAtStageType;
 
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "closedByUserId", referencedColumnName = "id", insertable = false, updatable = false)
+    private User closedByUser; // The user who closed this record
+
+    @Column(name = "closedByUserId", nullable = true)
+    private Long closedByUserId;
+
+    @Column(name = "closedByUserPublicId", nullable = true)
+    private String closedByUserPublicId; // Denormalized for quick access
+
+    @JsonIgnore
     @Column(name = "candidate_user_id")
     private Long candidateUserId;
 

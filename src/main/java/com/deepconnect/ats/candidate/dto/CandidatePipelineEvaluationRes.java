@@ -21,6 +21,8 @@ public class CandidatePipelineEvaluationRes extends CandidateResBase {
     private final CandidateEvaluationStatus status;
     private final String statusName;
     private final CandidateEvaluationDecision decision;
+    private final boolean evaluationsCompleted;
+    private final boolean evaluationDecisionPending;
     private final Instant scheduledAt;
     private final EvaluationLocationType locationType;
     private final Integer durationMinutes;
@@ -45,6 +47,8 @@ public class CandidatePipelineEvaluationRes extends CandidateResBase {
         this.status = status;
         this.statusName = status == null ? null : status.name();
         this.decision = application.getEvaluationDecision();
+        this.evaluationsCompleted = application.isEvaluationsCompleted();
+        this.evaluationDecisionPending = application.isEvaluationDecisionPending();
         boolean showSchedule = round != null && status != null
                 && status != CandidateEvaluationStatus.PENDING && status != CandidateEvaluationStatus.CANCELLED;
         this.scheduledAt = showSchedule ? round.getScheduledAt() : null;

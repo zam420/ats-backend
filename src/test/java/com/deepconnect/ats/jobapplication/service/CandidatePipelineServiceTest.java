@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.time.LocalDateTime;
 import java.sql.DriverManager;
 
@@ -528,6 +529,8 @@ class CandidatePipelineServiceTest {
             round.setStatus(CandidateEvaluationStatus.COMPLETED); round.setResult(EvaluationResult.HIRE);
             service.reject("job", "candidate", new RejectCandidateReq("a", null, false));
             assertTrue(application.isClosed());
+                assertEquals(1L, application.getClosedByUserId());
+                assertEquals("user", application.getClosedByUserPublicId());
             assertEquals(JobApplicationCloseType.REJECTED, application.getApplicationCloseType());
             assertEquals(decision, application.getEvaluationDecision());
         }
@@ -611,6 +614,25 @@ class CandidatePipelineServiceTest {
         assertEquals(1, summary.strongNo());
         assertTrue(summary.currentOwners().isEmpty());
         assertEquals(EvaluationResult.STRONG_NO_HIRE, summary.roundResults().get(1).result());
+        application.setEvaluationsCompleted(true);
+        application.setEvaluationDecisionPending(true);
+        application.setEvaluationDecisionPendingOnUserId(22L);
+        application.setEvaluationDecisionPendingOnUserName("Old Name");
+        var manager = new User();
+        manager.setId(22L);
+        manager.setTenantId(2L);
+        manager.setFirstName("Current");
+        manager.setLastName("Manager");
+        when(users.findByIdIn(Set.of(22L))).thenReturn(List.of(manager));
+        var pendingBoard = new ObjectMapper().findAndRegisterModules()
+                .setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE).valueToTree(service.board("job"));
+        var pendingSummary = pendingBoard.path("stages").get(0).path("candidates").get(0).path("evaluation");
+        assertTrue(pendingSummary.path("evaluations_completed").asBoolean());
+        assertTrue(pendingSummary.path("evaluation_decision_pending").asBoolean());
+        assertEquals("Current Manager", pendingSummary.path("evaluation_decision_pending_on_user_name").asText());
+        assertTrue(pendingBoard.path("evaluations").get(0).path("evaluations_completed").asBoolean());
+        assertTrue(pendingBoard.path("evaluations").get(0).path("evaluation_decision_pending").asBoolean());
+        assertFalse(pendingBoard.toString().contains("candidate_user_id"));
         last.setResult(null);
         last.setStatus(CandidateEvaluationStatus.CANCELLED);
         var cancelled = new ObjectMapper().findAndRegisterModules()
@@ -814,6 +836,8 @@ class CandidatePipelineServiceTest {
             if (i < 4) service.cancelOffer("job", "candidate", request);
             else service.notJoining("job", "candidate", request);
             assertTrue(application.isClosed());
+            assertEquals(1L, application.getClosedByUserId());
+            assertEquals("user", application.getClosedByUserPublicId());
             assertEquals(i < 4 ? JobApplicationCloseType.OFFER_CANCELLED : JobApplicationCloseType.NOT_JOINED,
                     application.getApplicationCloseType());
             assertEquals(i == 5 ? null : "candidate reason", application.getClosedReason());

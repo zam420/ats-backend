@@ -190,6 +190,11 @@ public class CandidatePipelineService {
         String jobOwner = evaluatingIds.isEmpty() || job.getOwnerId() == null ? null
                 : users.findById(job.getOwnerId()).filter(owner -> job.getTenantId().equals(owner.getTenantId()))
                     .map(User::getName).orElse(null);
+        Set<Long> decisionOwnerIds = candidates.stream().map(JobApplication::getEvaluationDecisionPendingOnUserId)
+                .filter(java.util.Objects::nonNull).collect(Collectors.toSet());
+        Map<Long, String> decisionOwnerNames = decisionOwnerIds.isEmpty() ? Map.of()
+                : users.findByIdIn(decisionOwnerIds).stream().filter(user -> job.getTenantId().equals(user.getTenantId()))
+                    .collect(Collectors.toMap(User::getId, User::getName));
         Map<Long, List<CandidateResBase>> candidatesByRecruitmentPipelineStage = new HashMap<>();
         Map<CandidateResBase, LocalDateTime> stageEntryTimes = new IdentityHashMap<>();
         Map<Long, JobRecruitmentPipelineRound> stageById = rounds.stream()
@@ -213,7 +218,10 @@ public class CandidatePipelineService {
                     CandidateEvaluationRound advanced = CandidateEvaluationWorkflow.advanceScheduledRound(application, candidateRounds, now);
                     if (advanced != null) evaluationRounds.save(advanced);
                 }
-                candidate.setEvaluation(CandidateEvaluationSummary.from(application, candidateRounds, jobOwner, interviewerNames));
+                Long decisionOwnerId = application.getEvaluationDecisionPendingOnUserId();
+                String decisionOwner = decisionOwnerId == null ? application.getEvaluationDecisionPendingOnUserName()
+                        : decisionOwnerNames.getOrDefault(decisionOwnerId, application.getEvaluationDecisionPendingOnUserName());
+                candidate.setEvaluation(CandidateEvaluationSummary.from(application, candidateRounds, jobOwner, interviewerNames, decisionOwner));
             }
             if (application.isEvaluationsInitialized()) {
                 JobRecruitmentPipelineRound currentStage = stageById.get(application.getRecruitmentPipelineStage());
@@ -341,6 +349,8 @@ public class CandidatePipelineService {
         }
         String reason = request.reason() == null ? null : request.reason().trim();
         application.setClosed(true);
+        application.setClosedByUserId(AuthService.getLoggedInUser().getUserId());
+        application.setClosedByUserPublicId(AuthService.getLoggedInUser().getPublicId());
         application.setApplicationCloseType(closeType);
         application.setClosedReason(reason == null || reason.isEmpty() ? null : reason);
         application.setConsiderForOtherOpenings(request.considerForOtherOpenings());

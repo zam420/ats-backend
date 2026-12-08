@@ -39,6 +39,7 @@ import com.deepconnect.ats.rbac.enums.PermissionType;
 import com.deepconnect.ats.recruitmentpipeline.enums.RecruitmentPipelineRoundType;
 import com.deepconnect.ats.user.repo.UserRepository;
 import com.deepconnect.ats.user.dto.UserSummaryRes;
+import com.deepconnect.ats.user.model.User;
 
 import lombok.RequiredArgsConstructor;
 
@@ -160,6 +161,7 @@ public class CandidateEvaluationService {
         if (submit && CandidateEvaluationWorkflow.completeIfAllSubmitted(round,
                 feedbacks.findByCandidateEvaluationRoundId(round.getId()))) {
             rounds.save(round);
+            updateEvaluationCompletion(context);
         }
     }
 
@@ -191,6 +193,7 @@ public class CandidateEvaluationService {
             throw new InternalServerException("Not sufficient access to resolve conflicting feedback");
         }
         rounds.save(CandidateEvaluationWorkflow.recordResult(context.application(), context.rounds(), roundId, result));
+        updateEvaluationCompletion(context);
     }
 
     @Transactional
@@ -218,7 +221,36 @@ public class CandidateEvaluationService {
         Context context = lockContext(candidateId);
         ensureNoSubmittedFeedback(context, roundId);
         rounds.save(CandidateEvaluationWorkflow.cancel(context.application(), context.rounds(), roundId));
+        updateEvaluationCompletion(context);
         if (context.application().getEvaluationDecision() != null) applications.save(context.application());
+    }
+
+    private void updateEvaluationCompletion(Context context) {
+        JobApplication application = context.application();
+        if (application.getEvaluationDecision() != null || CandidateEvaluationWorkflow.currentRound(application, context.rounds()) != null
+                || context.rounds().stream().noneMatch(round -> round.getStatus() == CandidateEvaluationStatus.COMPLETED)) return;
+        JobPosition job = context.job();
+        String managerId = job.getHiringManagers() == null || job.getHiringManagers().isEmpty()
+                ? null : job.getHiringManagers().get(0);
+        User assignee = (managerId == null ? java.util.Optional.<User>empty()
+                : users.findByPublicIdAndDeactivatedFalseAndLockedFalse(managerId)
+                        .filter(user -> Objects.equals(user.getTenantId(), job.getTenantId())))
+                .orElseGet(() -> {
+                    if (job.getOwnerId() == null) throw new InternalServerException("Job has no owner for the evaluation decision");
+                    return users.findById(job.getOwnerId())
+                        .filter(user -> Objects.equals(user.getTenantId(), job.getTenantId()))
+                        .orElseThrow(() -> new InternalServerException("Cannot find the job owner for the evaluation decision"));
+                });
+        application.setEvaluationsCompleted(true);
+        application.setEvaluationsCompletedAt(context.rounds().stream()
+                .filter(round -> round.getStatus() == CandidateEvaluationStatus.COMPLETED)
+                .map(CandidateEvaluationRound::getStatusChangedAt).filter(Objects::nonNull)
+                .max(Comparator.naturalOrder()).orElse(null));
+        application.setEvaluationDecisionPending(true);
+        application.setEvaluationDecisionPendingOnUserId(assignee.getId());
+        application.setEvaluationDecisionPendingOnUserPublicId(assignee.getPublicId());
+        application.setEvaluationDecisionPendingOnUserName(assignee.getName());
+        applications.save(application);
     }
 
     private void ensureNoSubmittedFeedback(Context context, String roundId) {

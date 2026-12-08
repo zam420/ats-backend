@@ -14,11 +14,12 @@ import com.deepconnect.ats.jobapplication.model.JobApplication;
 public record CandidateEvaluationSummary(String currentRoundName, CandidateEvaluationStatus currentStatus, String currentStatusName,
         List<String> currentOwners, long completedRounds, int totalRounds,
         long strongYes, long yes, long no, long strongNo, long cancelled,
-        List<RoundResult> roundResults, CandidateEvaluationDecision decision) {
+        List<RoundResult> roundResults, CandidateEvaluationDecision decision, boolean evaluationsCompleted,
+        boolean evaluationDecisionPending, String evaluationDecisionPendingOnUserName) {
     public record RoundResult(String name, EvaluationResult result, String resultName, CandidateEvaluationStatus status) {}
 
     public static CandidateEvaluationSummary from(JobApplication application, List<CandidateEvaluationRound> rounds,
-            String jobOwner, Map<String, String> interviewerNames) {
+            String jobOwner, Map<String, String> interviewerNames, String decisionOwner) {
         CandidateEvaluationRound current = CandidateEvaluationWorkflow.currentRound(application, rounds);
         CandidateEvaluationRound displayed = current != null ? current : rounds.stream()
                 .max(Comparator.comparing(CandidateEvaluationRound::getOrder)).orElse(null);
@@ -39,7 +40,8 @@ public record CandidateEvaluationSummary(String currentRoundName, CandidateEvalu
                 rounds.stream().sorted(Comparator.comparing(CandidateEvaluationRound::getOrder))
                         .map(round -> new RoundResult(round.getName(), round.getResult(),
                                 round.getResult() == null ? null : round.getResult().name(), round.getStatus())).toList(),
-                application.getEvaluationDecision());
+                application.getEvaluationDecision(), application.isEvaluationsCompleted(),
+                application.isEvaluationDecisionPending(), decisionOwner);
     }
 
     private static long count(List<CandidateEvaluationRound> rounds, EvaluationResult result) {

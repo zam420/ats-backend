@@ -66,6 +66,13 @@ class CandidateEvaluationServiceTest {
         job.setOwnerId(9L);
         job.setRecruiters(List.of("recruiter", "outsider", "first", "second"));
         job.setHiringManagers(List.of("manager"));
+        User manager = new User();
+        manager.setId(2L);
+        manager.setPublicId("manager");
+        manager.setTenantId(2L);
+        manager.setFirstName("Hiring");
+        manager.setLastName("Manager");
+        when(users.findByPublicIdAndDeactivatedFalseAndLockedFalse("manager")).thenReturn(Optional.of(manager));
         application.setId(7L);
         application.setJobPositionId(5L);
         application.setRecruitmentPipelineStage(10L);
@@ -165,6 +172,79 @@ class CandidateEvaluationServiceTest {
         login(3L, "admin", true);
         service.decide("candidate", CandidateEvaluationDecision.HIRE);
         assertEquals(CandidateEvaluationDecision.HIRE, application.getEvaluationDecision());
+    }
+
+    @Test
+    void finalCompletionAssignsManagerAndDecisionClearsPendingFields() {
+        service.recordResult("candidate", "round", EvaluationResult.HIRE);
+        assertTrue(application.isEvaluationsCompleted());
+        assertEquals(round.getStatusChangedAt(), application.getEvaluationsCompletedAt());
+        assertTrue(application.isEvaluationDecisionPending());
+        assertEquals(2L, application.getEvaluationDecisionPendingOnUserId());
+        assertEquals("manager", application.getEvaluationDecisionPendingOnUserPublicId());
+        assertEquals("Hiring Manager", application.getEvaluationDecisionPendingOnUserName());
+        login(2L, "manager", false);
+        service.decide("candidate", CandidateEvaluationDecision.HIRE);
+        assertTrue(application.isEvaluationsCompleted());
+        assertFalse(application.isEvaluationDecisionPending());
+        assertNull(application.getEvaluationDecisionPendingOnUserId());
+        assertNull(application.getEvaluationDecisionPendingOnUserPublicId());
+        assertNull(application.getEvaluationDecisionPendingOnUserName());
+    }
+
+    @Test
+    void unavailableFirstManagerFallsBackToJobOwner() {
+        when(users.findByPublicIdAndDeactivatedFalseAndLockedFalse("manager")).thenReturn(Optional.empty());
+        User owner = new User();
+        owner.setId(9L);
+        owner.setPublicId("owner");
+        owner.setTenantId(2L);
+        owner.setFirstName("Job");
+        owner.setLastName("Owner");
+        when(users.findById(9L)).thenReturn(Optional.of(owner));
+        job.setHiringManagers(List.of("manager", "other-manager"));
+        service.recordResult("candidate", "round", EvaluationResult.HIRE);
+        assertEquals(9L, application.getEvaluationDecisionPendingOnUserId());
+        assertEquals("owner", application.getEvaluationDecisionPendingOnUserPublicId());
+        assertEquals("Job Owner", application.getEvaluationDecisionPendingOnUserName());
+    }
+
+    @Test
+    void completingAnEarlierRoundDoesNotMarkAllEvaluationsComplete() {
+        CandidateEvaluationRound next = new CandidateEvaluationRound();
+        next.setJobApplicationId(7L);
+        next.setPublicId("next");
+        next.setOrder(1);
+        when(rounds.findByJobApplicationIdOrderByOrderAsc(7L)).thenReturn(List.of(round, next));
+        service.recordResult("candidate", "round", EvaluationResult.HIRE);
+        assertFalse(application.isEvaluationsCompleted());
+        assertFalse(application.isEvaluationDecisionPending());
+        assertNull(application.getEvaluationsCompletedAt());
+        service.recordResult("candidate", "next", EvaluationResult.HIRE);
+        assertTrue(application.isEvaluationsCompleted());
+        assertEquals(next.getStatusChangedAt(), application.getEvaluationsCompletedAt());
+    }
+
+    @Test
+    void cancellingLastOutstandingRoundKeepsLastCompletionTimeAndCreatesPendingDecision() {
+        CandidateEvaluationRound next = new CandidateEvaluationRound();
+        next.setJobApplicationId(7L);
+        next.setPublicId("next");
+        next.setOrder(1);
+        when(rounds.findByJobApplicationIdOrderByOrderAsc(7L)).thenReturn(List.of(round, next));
+        service.recordResult("candidate", "round", EvaluationResult.HIRE);
+        service.cancelRound("candidate", "next");
+        assertTrue(application.isEvaluationsCompleted());
+        assertEquals(round.getStatusChangedAt(), application.getEvaluationsCompletedAt());
+        assertTrue(application.isEvaluationDecisionPending());
+    }
+
+    @Test
+    void cancellingEveryRoundDoesNotCreatePendingDecision() {
+        service.cancelRound("candidate", "round");
+        assertEquals(CandidateEvaluationDecision.NO_HIRE, application.getEvaluationDecision());
+        assertFalse(application.isEvaluationsCompleted());
+        assertFalse(application.isEvaluationDecisionPending());
     }
 
     @Test
@@ -329,6 +409,8 @@ class CandidateEvaluationServiceTest {
                         EvaluationResult.HIRE, null, null, null), true);
         assertEquals(CandidateEvaluationStatus.COMPLETED, round.getStatus());
         assertEquals(EvaluationResult.HIRE, round.getResult());
+        assertTrue(application.isEvaluationsCompleted());
+        assertTrue(application.isEvaluationDecisionPending());
         verify(rounds, times(2)).save(round);
     }
 
