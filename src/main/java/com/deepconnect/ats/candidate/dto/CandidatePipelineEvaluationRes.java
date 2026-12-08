@@ -24,6 +24,10 @@ public class CandidatePipelineEvaluationRes extends CandidateResBase {
     private final Instant scheduledAt;
     private final EvaluationLocationType locationType;
     private final Integer durationMinutes;
+    private final String closedAtStageName;
+    private final String closedAtStageType;
+    private final String closedReason;
+    private final Boolean considerForOtherOpenings;
 
     public CandidatePipelineEvaluationRes(JobApplication application, String stageName, String stageType,
             CandidateEvaluationRound round, Map<String, String> interviewerNames) {
@@ -46,5 +50,9 @@ public class CandidatePipelineEvaluationRes extends CandidateResBase {
         this.scheduledAt = showSchedule ? round.getScheduledAt() : null;
         this.locationType = showSchedule ? round.getLocationType() : null;
         this.durationMinutes = showSchedule ? round.getDurationMinutes() : null;
+        this.closedAtStageName = application.getClosedAtStageName();
+        this.closedAtStageType = application.getClosedAtStageType();
+        this.closedReason = application.getClosedReason();
+        this.considerForOtherOpenings = application.getConsiderForOtherOpenings();
     }
 }

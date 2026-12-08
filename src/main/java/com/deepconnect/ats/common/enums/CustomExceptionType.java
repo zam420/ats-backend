@@ -45,7 +45,7 @@ public enum CustomExceptionType {
     JOB_PIPELINE_INVALID("jobPipelineInvalid"),
     JOB_PIPELINE_STALE("jobPipelineStale"),
     JOB_EVALUATION_PASS_REQUIRED("jobEvaluationPassRequired"),
-    JOB_EVALUATION_FAIL_REQUIRED("jobEvaluationFailRequired"),
+    JOB_EVALUATION_DECISION_REQUIRED("jobEvaluationDecisionRequired"),
 
     EMAIL_TEMPLATE_FROM_NOT_ALLOWED("emailTemplateFromNotAllowed"),
     EMAIL_TEMPLATE_PLACEHOLDERS_REQUIRED("emailTemplatePlaceholdersRequired"),

@@ -19,6 +19,8 @@ public class CandidateEvaluationDirectoryRes extends CandidatePipelineEvaluation
     private final JobStatus jobStatus;
     private final String jobDepartment;
     private final boolean rejected;
+    private final boolean closed;
+    private final boolean onboarded;
 
     public CandidateEvaluationDirectoryRes(JobApplication application, JobPosition job, String department,
             String stageName, String stageType, CandidateEvaluationRound round, Map<String, String> interviewerNames,
@@ -31,5 +33,7 @@ public class CandidateEvaluationDirectoryRes extends CandidatePipelineEvaluation
         this.jobStatus = job.getStatus();
         this.jobDepartment = department;
         this.rejected = rejected;
+        this.closed = application.isClosed();
+        this.onboarded = application.isOnboarded();
     }
 }
