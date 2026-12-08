@@ -107,6 +107,13 @@ class CandidateEvaluationControllerTest {
         mvc.perform(post(base + "/rounds/round/schedule").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"scheduled_at\":\"2026-11-25T10:00:00Z\",\"duration_minutes\":45}"))
                 .andExpect(status().isBadRequest());
+        for (String type : List.of("ONLINE", "ONSITE")) {
+            String prefix = "{\"scheduled_at\":\"2026-11-25T10:00:00Z\",\"duration_minutes\":45,\"location_type\":\"" + type + "\"";
+            for (String location : List.of("", ",\"location\":null", ",\"location\":\"\"", ",\"location\":\"   \"")) {
+                mvc.perform(post(base + "/rounds/round/schedule").contentType(MediaType.APPLICATION_JSON)
+                        .content(prefix + location + "}")).andExpect(status().isBadRequest());
+            }
+        }
         mvc.perform(post(base + "/rounds/round/schedule").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"scheduled_at\":\"2026-11-25T10:00:00Z\",\"duration_minutes\":45,\"location_type\":\"ONSITE\",\"location\":\"" + "x".repeat(1001) + "\"}"))
                 .andExpect(status().isBadRequest());

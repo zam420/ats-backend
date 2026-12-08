@@ -204,12 +204,12 @@ public class CandidateEvaluationService {
             EvaluationLocationType locationType, String location) {
         Context context = lockContext(candidateId);
         if (durationMinutes == null || durationMinutes <= 0 || locationType == null
-                || (location != null && location.length() > 1000)) throw new CustomException(CustomExceptionType.JOB_PIPELINE_STALE);
+                || location == null || location.isBlank() || location.length() > 1000) throw new CustomException(CustomExceptionType.JOB_PIPELINE_STALE);
         ensureNoSubmittedFeedback(context, roundId);
         CandidateEvaluationRound round = CandidateEvaluationWorkflow.schedule(context.application(), context.rounds(), roundId, scheduledAt);
         round.setDurationMinutes(durationMinutes);
         round.setLocationType(locationType);
-        round.setLocation(blankToNull(location));
+        round.setLocation(location.trim());
         rounds.save(round);
     }
 

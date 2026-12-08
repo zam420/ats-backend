@@ -139,7 +139,7 @@ class CandidateEvaluationServiceTest {
 
     @Test
     void recruiterCanScheduleButCannotDecide() {
-        service.schedule("candidate", "round", Instant.parse("2026-11-25T10:00:00Z"), 45, EvaluationLocationType.ONLINE, null);
+        service.schedule("candidate", "round", Instant.parse("2026-11-25T10:00:00Z"), 45, EvaluationLocationType.ONLINE, "Meeting");
         assertEquals(CandidateEvaluationStatus.SCHEDULED, round.getStatus());
         verify(rounds).save(round);
         round.setStatus(CandidateEvaluationStatus.COMPLETED);
@@ -445,7 +445,7 @@ class CandidateEvaluationServiceTest {
                 .setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE).valueToTree(response);
         assertEquals("ONLINE", json.path("location_type").asText());
         assertEquals("https://example.com", json.path("location").asText());
-        service.schedule("candidate", "round", time, 45, EvaluationLocationType.ONSITE, "Office");
+        service.schedule("candidate", "round", time, 45, EvaluationLocationType.ONSITE, " Office ");
         assertEquals(EvaluationLocationType.ONSITE, round.getLocationType());
         assertEquals("Office", round.getLocation());
         assertNotNull(round.getStatusChangedAt());
@@ -454,6 +454,11 @@ class CandidateEvaluationServiceTest {
         assertThrows(CustomException.class, () -> service.schedule("candidate", "round",
                 time.plusSeconds(60), 0, EvaluationLocationType.ONSITE, "Office"));
         assertThrows(CustomException.class, () -> service.schedule("candidate", "round", time, 45, null, null));
+        for (var type : EvaluationLocationType.values()) {
+            assertThrows(CustomException.class, () -> service.schedule("candidate", "round", time, 45, type, null));
+            assertThrows(CustomException.class, () -> service.schedule("candidate", "round", time, 45, type, ""));
+            assertThrows(CustomException.class, () -> service.schedule("candidate", "round", time, 45, type, "  \t"));
+        }
         assertThrows(CustomException.class, () -> service.schedule("candidate", "round", time, 45, EvaluationLocationType.ONSITE, "x".repeat(1001)));
         assertEquals(time, round.getScheduledAt());
         assertEquals(List.of("interviewer"), round.getInterviewers());
@@ -571,7 +576,7 @@ class CandidateEvaluationServiceTest {
         when(feedbacks.findByCandidateEvaluationRoundId(17L)).thenReturn(List.of(draft, former));
 
         Instant time = Instant.parse("2026-11-25T10:00:00Z");
-        service.schedule("candidate", "round", time, 60, EvaluationLocationType.ONLINE, null);
+        service.schedule("candidate", "round", time, 60, EvaluationLocationType.ONLINE, "Meeting");
         assertEquals(CandidateEvaluationStatus.SCHEDULED, round.getStatus());
         assertEquals(time, round.getScheduledAt());
         verify(rounds).save(round);
@@ -582,7 +587,7 @@ class CandidateEvaluationServiceTest {
         round.setInterviewers(List.of("first"));
         round.setStatus(CandidateEvaluationStatus.AWAITING_FEEDBACK);
         Instant time = Instant.parse("2026-11-25T10:00:00Z");
-        service.schedule("candidate", "round", time, 60, EvaluationLocationType.ONLINE, null);
+        service.schedule("candidate", "round", time, 60, EvaluationLocationType.ONLINE, "Meeting");
         assertEquals(CandidateEvaluationStatus.SCHEDULED, round.getStatus());
         assertEquals(time, round.getScheduledAt());
         verifyNoInteractions(feedbacks);
