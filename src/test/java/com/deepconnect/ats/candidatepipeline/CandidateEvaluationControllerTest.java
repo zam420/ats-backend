@@ -19,6 +19,7 @@ import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import com.deepconnect.ats.candidate.controller.CandidateEvaluationController;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus;
 import com.deepconnect.ats.candidatepipeline.enums.EvaluationResult;
+import com.deepconnect.ats.candidatepipeline.enums.EvaluationLocationType;
 import com.deepconnect.ats.candidatepipeline.service.CandidateEvaluationService;
 import com.deepconnect.ats.evaluationplan.enums.EvaluationPlanRoundType;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -76,9 +77,9 @@ class CandidateEvaluationControllerTest {
     @Test
     void acceptsSnakeCaseScheduleAndNumericResult() throws Exception {
         mvc.perform(post(base + "/rounds/round/schedule").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"scheduled_at\":\"2026-11-25T10:00:00Z\",\"duration_minutes\":45}"))
+                .content("{\"scheduled_at\":\"2026-11-25T10:00:00Z\",\"duration_minutes\":45,\"location_type\":\"ONLINE\",\"location\":\"https://example.com\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true));
-        verify(service).schedule("candidate", "round", Instant.parse("2026-11-25T10:00:00Z"), 45);
+        verify(service).schedule("candidate", "round", Instant.parse("2026-11-25T10:00:00Z"), 45, EvaluationLocationType.ONLINE, "https://example.com");
         mvc.perform(post(base + "/rounds/round/result").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"result\":1}")).andExpect(status().isOk());
         verify(service).recordResult("candidate", "round", EvaluationResult.STRONG_NO_HIRE);
@@ -102,6 +103,12 @@ class CandidateEvaluationControllerTest {
                 .content("{}")).andExpect(status().isBadRequest());
         mvc.perform(post(base + "/rounds/round/schedule").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"scheduled_at\":\"2026-11-25T10:00:00Z\",\"duration_minutes\":0}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post(base + "/rounds/round/schedule").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"scheduled_at\":\"2026-11-25T10:00:00Z\",\"duration_minutes\":45}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post(base + "/rounds/round/schedule").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"scheduled_at\":\"2026-11-25T10:00:00Z\",\"duration_minutes\":45,\"location_type\":\"ONSITE\",\"location\":\"" + "x".repeat(1001) + "\"}"))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(service);
         mvc.perform(post(base + "/rounds").contentType(MediaType.APPLICATION_JSON)

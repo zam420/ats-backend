@@ -8,6 +8,7 @@ import org.hibernate.type.SqlTypes;
 import org.hibernate.validator.constraints.Length;
 
 import com.deepconnect.ats.candidatepipeline.enums.EvaluationResult;
+import com.deepconnect.ats.candidatepipeline.enums.EvaluationLocationType;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus;
 import com.deepconnect.ats.common.model.BaseEntity;
 import com.deepconnect.ats.evaluationplan.enums.EvaluationPlanRoundType;
@@ -73,6 +74,14 @@ public class CandidateEvaluationRound extends BaseEntity {
 
     @Column(name = "duration_minutes")
     private Integer durationMinutes;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "location_type", length = 20)
+    private EvaluationLocationType locationType;
+
+    @Length(max = 1000)
+    @Column(name = "location", length = 1000)
+    private String location;
 
     @Column(name = "status_changed_at")
     private Instant statusChangedAt;

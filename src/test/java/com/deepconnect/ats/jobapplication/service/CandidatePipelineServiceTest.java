@@ -184,10 +184,28 @@ class CandidatePipelineServiceTest {
 
     @Test
     void movesOnlyToImmediateNextStage() {
+        LocalDateTime before = LocalDateTime.now();
         service.move("job", "candidate", new MoveCandidateReq("a", "b"));
         assertEquals(11L, application.getRecruitmentPipelineStage());
+        assertNotNull(application.getStageEnteredAt());
+        assertFalse(application.getStageEnteredAt().isBefore(before));
         verify(applications).save(application);
         verify(access).assertReadAccess(any(), any());
+    }
+
+    @Test
+    void boardOrdersByStageEntryTimeWithCreationFallback() {
+        application.setPublicId("moved");
+        application.setCreatedAt(LocalDateTime.of(2026, 1, 1, 0, 0));
+        application.setStageEnteredAt(LocalDateTime.of(2026, 3, 1, 0, 0));
+        JobApplication newerApplication = new JobApplication();
+        newerApplication.setPublicId("newer");
+        newerApplication.setRecruitmentPipelineStage(10L);
+        newerApplication.setCreatedAt(LocalDateTime.of(2026, 2, 1, 0, 0));
+        when(applications.findByJobPositionIdOrderByCreatedAtDesc(5L)).thenReturn(List.of(newerApplication, application));
+
+        assertEquals(List.of("moved", "newer"), service.board("job").getStages().get(0).getCandidates().stream()
+                .map(candidate -> candidate.getId()).toList());
     }
 
     @Test
@@ -470,6 +488,7 @@ class CandidatePipelineServiceTest {
         assertNull(activeEvaluation.getDecision());
         assertEquals(List.of("Job Owner"), result.getStages().get(0).getCandidates().get(0).getEvaluation().currentOwners());
         assertEquals("HIRED", result.getEvaluations().get(1).getStageType());
+        assertEquals(CandidateEvaluationDecision.HIRE, result.getStages().get(1).getCandidates().get(0).getEvaluation().decision());
         assertEquals("Final round", result.getEvaluations().get(1).getRoundName());
         assertEquals(CandidateEvaluationDecision.HIRE, result.getEvaluations().get(1).getDecision());
         assertEquals(List.of("Second Interviewer"), result.getEvaluations().get(1).getInterviewers());

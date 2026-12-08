@@ -90,7 +90,7 @@ public class CandidateEvaluationController {
     @PreAuthorize("hasAuthority('jps')")
     public ApiResult<Boolean> schedule(@PathVariable @NotBlank String candidateId,
             @PathVariable @NotBlank String roundId, @RequestBody @Valid CandidateEvaluationDto.ScheduleRequest request) {
-        service.schedule(candidateId, roundId, request.scheduledAt(), request.durationMinutes());
+        service.schedule(candidateId, roundId, request.scheduledAt(), request.durationMinutes(), request.locationType(), request.location());
         return ApiResult.success(true);
     }
 

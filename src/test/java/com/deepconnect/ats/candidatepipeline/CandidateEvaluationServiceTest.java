@@ -21,6 +21,7 @@ import com.deepconnect.ats.auth.dto.LoggedInUserDetails;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationDecision;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus;
 import com.deepconnect.ats.candidatepipeline.enums.EvaluationResult;
+import com.deepconnect.ats.candidatepipeline.enums.EvaluationLocationType;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationFeedback;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationRound;
 import com.deepconnect.ats.candidatepipeline.repo.CandidateEvaluationFeedbackRepository;
@@ -117,7 +118,7 @@ class CandidateEvaluationServiceTest {
         assertThrows(CustomException.class, () -> service.getFeedback("candidate", "wrong-round"));
         assertThrows(CustomException.class, () -> service.saveFeedback("candidate", "wrong-round",
                 new com.deepconnect.ats.candidate.dto.CandidateEvaluationDto.FeedbackRequest(null, null, null, null), false));
-        assertThrows(InternalServerException.class, () -> service.schedule("candidate", "round", Instant.now(), 30));
+        assertThrows(InternalServerException.class, () -> service.schedule("candidate", "round", Instant.now(), 30, EvaluationLocationType.ONLINE, null));
         application.setClosed(true);
         assertTrue(service.getSubmittedFeedback("candidate", "round", "second").submitted());
         assertThrows(CustomException.class, () -> service.getFeedback("candidate", "round"));
@@ -138,7 +139,7 @@ class CandidateEvaluationServiceTest {
 
     @Test
     void recruiterCanScheduleButCannotDecide() {
-        service.schedule("candidate", "round", Instant.parse("2026-11-25T10:00:00Z"), 45);
+        service.schedule("candidate", "round", Instant.parse("2026-11-25T10:00:00Z"), 45, EvaluationLocationType.ONLINE, null);
         assertEquals(CandidateEvaluationStatus.SCHEDULED, round.getStatus());
         verify(rounds).save(round);
         round.setStatus(CandidateEvaluationStatus.COMPLETED);
@@ -432,14 +433,28 @@ class CandidateEvaluationServiceTest {
     void scheduleUpdatesTimeAndDurationWithoutChangingInterviewers() {
         round.setInterviewers(List.of("interviewer"));
         var time = Instant.parse("2026-11-25T10:00:00Z");
-        service.schedule("candidate", "round", time, 45);
+        service.schedule("candidate", "round", time, 45, EvaluationLocationType.ONLINE, "https://example.com");
         assertEquals(time, round.getScheduledAt());
         assertEquals(45, round.getDurationMinutes());
+        assertEquals(EvaluationLocationType.ONLINE, round.getLocationType());
+        assertEquals("https://example.com", round.getLocation());
+        var response = service.get("candidate").rounds().get(0);
+        assertEquals(EvaluationLocationType.ONLINE, response.locationType());
+        assertEquals("https://example.com", response.location());
+        var json = new ObjectMapper().findAndRegisterModules()
+                .setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE).valueToTree(response);
+        assertEquals("ONLINE", json.path("location_type").asText());
+        assertEquals("https://example.com", json.path("location").asText());
+        service.schedule("candidate", "round", time, 45, EvaluationLocationType.ONSITE, "Office");
+        assertEquals(EvaluationLocationType.ONSITE, round.getLocationType());
+        assertEquals("Office", round.getLocation());
         assertNotNull(round.getStatusChangedAt());
         assertEquals(List.of("interviewer"), round.getInterviewers());
         clearInvocations(rounds);
         assertThrows(CustomException.class, () -> service.schedule("candidate", "round",
-                time.plusSeconds(60), 0));
+                time.plusSeconds(60), 0, EvaluationLocationType.ONSITE, "Office"));
+        assertThrows(CustomException.class, () -> service.schedule("candidate", "round", time, 45, null, null));
+        assertThrows(CustomException.class, () -> service.schedule("candidate", "round", time, 45, EvaluationLocationType.ONSITE, "x".repeat(1001)));
         assertEquals(time, round.getScheduledAt());
         assertEquals(List.of("interviewer"), round.getInterviewers());
         verify(rounds, never()).save(any());
@@ -459,7 +474,7 @@ class CandidateEvaluationServiceTest {
         when(feedbacks.findByCandidateEvaluationRoundId(17L)).thenReturn(List.of(submitted));
 
         assertThrows(CustomException.class,
-                () -> service.schedule("candidate", "round", original.plusSeconds(3600), 60));
+                () -> service.schedule("candidate", "round", original.plusSeconds(3600), 60, EvaluationLocationType.ONSITE, "Office"));
         assertThrows(CustomException.class, () -> service.cancelRound("candidate", "round"));
         assertEquals(CandidateEvaluationStatus.AWAITING_FEEDBACK, round.getStatus());
         assertEquals(original, round.getScheduledAt());
@@ -468,7 +483,7 @@ class CandidateEvaluationServiceTest {
 
         round.setStatus(CandidateEvaluationStatus.SCHEDULED);
         assertThrows(CustomException.class,
-                () -> service.schedule("candidate", "round", original.plusSeconds(3600), 60));
+                () -> service.schedule("candidate", "round", original.plusSeconds(3600), 60, EvaluationLocationType.ONSITE, "Office"));
     }
 
     @Test
@@ -556,7 +571,7 @@ class CandidateEvaluationServiceTest {
         when(feedbacks.findByCandidateEvaluationRoundId(17L)).thenReturn(List.of(draft, former));
 
         Instant time = Instant.parse("2026-11-25T10:00:00Z");
-        service.schedule("candidate", "round", time, 60);
+        service.schedule("candidate", "round", time, 60, EvaluationLocationType.ONLINE, null);
         assertEquals(CandidateEvaluationStatus.SCHEDULED, round.getStatus());
         assertEquals(time, round.getScheduledAt());
         verify(rounds).save(round);
@@ -567,7 +582,7 @@ class CandidateEvaluationServiceTest {
         round.setInterviewers(List.of("first"));
         round.setStatus(CandidateEvaluationStatus.AWAITING_FEEDBACK);
         Instant time = Instant.parse("2026-11-25T10:00:00Z");
-        service.schedule("candidate", "round", time, 60);
+        service.schedule("candidate", "round", time, 60, EvaluationLocationType.ONLINE, null);
         assertEquals(CandidateEvaluationStatus.SCHEDULED, round.getStatus());
         assertEquals(time, round.getScheduledAt());
         verifyNoInteractions(feedbacks);

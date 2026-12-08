@@ -6,6 +6,7 @@ import java.util.List;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationDecision;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus;
 import com.deepconnect.ats.candidatepipeline.enums.EvaluationResult;
+import com.deepconnect.ats.candidatepipeline.enums.EvaluationLocationType;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationFeedback;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationRound;
 import com.deepconnect.ats.evaluationplan.enums.EvaluationPlanRoundType;
@@ -22,13 +23,15 @@ public final class CandidateEvaluationDto {
     public record Round(String id, Integer order, String name, String description, EvaluationPlanRoundType roundType,
             List<String> interviewers, CandidateEvaluationStatus status, String statusName,
             EvaluationResult result, String resultName,
-            Instant scheduledAt, Integer durationMinutes, Instant statusChangedAt, boolean canEnterFeedback,
+            Instant scheduledAt, Integer durationMinutes, EvaluationLocationType locationType, String location,
+            Instant statusChangedAt, boolean canEnterFeedback,
             List<String> submittedInterviewers, List<SubmittedFeedback> submittedFeedback) {
         public static Round from(CandidateEvaluationRound round, boolean canEnterFeedback, List<SubmittedFeedback> submittedFeedback) {
             return new Round(round.getPublicId(), round.getOrder(), round.getName(), round.getDescription(),
                     round.getRoundType(), round.getInterviewers(), round.getStatus(), round.getStatus().name(),
                     round.getResult(), round.getResult() == null ? null : round.getResult().name(),
-                    round.getScheduledAt(), round.getDurationMinutes(), round.getStatusChangedAt(), canEnterFeedback,
+                    round.getScheduledAt(), round.getDurationMinutes(), round.getLocationType(), round.getLocation(),
+                    round.getStatusChangedAt(), canEnterFeedback,
                     submittedFeedback.stream().map(SubmittedFeedback::interviewerId).toList(), submittedFeedback);
         }
     }
@@ -60,7 +63,8 @@ public final class CandidateEvaluationDto {
 
     public record ResultRequest(@NotNull EvaluationResult result) {}
     public record StatusRequest(@NotNull CandidateEvaluationStatus status) {}
-    public record ScheduleRequest(@NotNull Instant scheduledAt, @NotNull @Positive Integer durationMinutes) {}
+    public record ScheduleRequest(@NotNull Instant scheduledAt, @NotNull @Positive Integer durationMinutes,
+            @NotNull EvaluationLocationType locationType, @Size(max = 1000) String location) {}
     public record InterviewersRequest(@NotNull List<@NotBlank String> interviewers) {}
     public record AddRoundRequest(@NotBlank @Size(max = 30) String name, @Size(max = 100) String description,
             @NotNull EvaluationPlanRoundType roundType, @NotNull List<@NotBlank String> interviewers,

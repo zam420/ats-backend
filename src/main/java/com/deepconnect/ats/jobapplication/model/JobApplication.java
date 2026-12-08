@@ -51,6 +51,9 @@ public class JobApplication extends BaseEntity {
     @Column(name = "recruitment_pipeline_stage")
     private Long recruitmentPipelineStage;
 
+    @Column(name = "stage_entered_at")
+    private LocalDateTime stageEnteredAt;
+
     @Column(name = "evaluations_initialized", nullable = false)
     private boolean evaluationsInitialized;
 

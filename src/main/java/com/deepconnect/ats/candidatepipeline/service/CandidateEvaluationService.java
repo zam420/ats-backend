@@ -19,6 +19,7 @@ import com.deepconnect.ats.candidate.dto.CandidateEvaluationDto;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationDecision;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus;
 import com.deepconnect.ats.candidatepipeline.enums.EvaluationResult;
+import com.deepconnect.ats.candidatepipeline.enums.EvaluationLocationType;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationFeedback;
 import com.deepconnect.ats.candidatepipeline.model.CandidateEvaluationRound;
 import com.deepconnect.ats.candidatepipeline.repo.CandidateEvaluationFeedbackRepository;
@@ -199,12 +200,16 @@ public class CandidateEvaluationService {
     }
 
     @Transactional
-    public void schedule(String candidateId, String roundId, Instant scheduledAt, Integer durationMinutes) {
+    public void schedule(String candidateId, String roundId, Instant scheduledAt, Integer durationMinutes,
+            EvaluationLocationType locationType, String location) {
         Context context = lockContext(candidateId);
-        if (durationMinutes == null || durationMinutes <= 0) throw new CustomException(CustomExceptionType.JOB_PIPELINE_STALE);
+        if (durationMinutes == null || durationMinutes <= 0 || locationType == null
+                || (location != null && location.length() > 1000)) throw new CustomException(CustomExceptionType.JOB_PIPELINE_STALE);
         ensureNoSubmittedFeedback(context, roundId);
         CandidateEvaluationRound round = CandidateEvaluationWorkflow.schedule(context.application(), context.rounds(), roundId, scheduledAt);
         round.setDurationMinutes(durationMinutes);
+        round.setLocationType(locationType);
+        round.setLocation(blankToNull(location));
         rounds.save(round);
     }
 

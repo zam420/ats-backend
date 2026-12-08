@@ -55,7 +55,8 @@ class MyInterviewSecurityTest {
             interviews.list();
             assertThrows(AccessDeniedException.class, () -> apps.findAllAsList("job"));
             assertThrows(AccessDeniedException.class, () -> evaluations.schedule("candidate", "round",
-                    new CandidateEvaluationDto.ScheduleRequest(Instant.now(), 30)));
+                    new CandidateEvaluationDto.ScheduleRequest(Instant.now(), 30,
+                            com.deepconnect.ats.candidatepipeline.enums.EvaluationLocationType.ONLINE, null)));
             assertThrows(AccessDeniedException.class, () -> evaluations.cancelRound("candidate", "round"));
             assertThrows(AccessDeniedException.class, () -> evaluations.interviewers("candidate", "round",
                     new CandidateEvaluationDto.InterviewersRequest(List.of())));
