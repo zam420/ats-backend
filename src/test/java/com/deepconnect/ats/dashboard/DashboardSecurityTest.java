@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -38,21 +39,37 @@ class DashboardSecurityTest {
     @Autowired DashboardService service;
     @Autowired EnumsResService enums;
 
+    @BeforeEach
+    void resetMocks() { reset(service, enums); }
+
     @AfterEach
     void clear() { SecurityContextHolder.clearContext(); }
 
     @Test
-    void hraStatisticsRequireBothPermissions() {
+    void hraStatisticsRequireHraPermission() {
         authenticate("dash");
         assertNotNull(controller.periods());
         assertThrows(AccessDeniedException.class, () -> controller.hra(1));
-        authenticate("dashhra");
+        authenticate("dashrec");
         assertThrows(AccessDeniedException.class, () -> controller.hra(1));
         verifyNoInteractions(service);
-        authenticate("dash", "dashhra");
+        authenticate("dashhra");
         when(enums.resolve(eq(1), any(StatisticsPeriod[].class))).thenReturn(StatisticsPeriod.ONE_WEEK);
         assertNotNull(controller.hra(1));
         verify(service).hra(StatisticsPeriod.ONE_WEEK);
+    }
+
+    @Test
+    void recruiterStatisticsRequireRecruiterPermission() {
+        authenticate("dash");
+        assertThrows(AccessDeniedException.class, () -> controller.recruiter(1));
+        authenticate("dashhra");
+        assertThrows(AccessDeniedException.class, () -> controller.recruiter(1));
+        verifyNoInteractions(service);
+        authenticate("dashrec");
+        when(enums.resolve(eq(1), any(StatisticsPeriod[].class))).thenReturn(StatisticsPeriod.ONE_WEEK);
+        assertNotNull(controller.recruiter(1));
+        verify(service).recruiter(StatisticsPeriod.ONE_WEEK);
     }
 
     private void authenticate(String... permissions) {

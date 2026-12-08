@@ -41,19 +41,19 @@ class DashboardServiceTest {
     void usesTenantAndAdjacentPeriodsAndIncludesCustomStagesInActiveTotal() {
         var user = new LoggedInUserDetails(7L, 1L, "id", "email", "name", false, false, List.of());
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(user, null));
-        when(repository.countPublished(eq(7L), any(), any())).thenReturn(10L, 5L);
+        when(repository.countPublished(eq(7L), eq(false), eq(1L), eq("id"), any(), any())).thenReturn(10L, 5L);
         var counts = List.of(
                 stage(RecruitmentPipelineRoundType.APPLIED, 3),
                 stage(RecruitmentPipelineRoundType.CUSTOM, 2),
                 stage(RecruitmentPipelineRoundType.ONBOARDED, 4));
-        when(repository.countOpenApplicationsByStage(7L)).thenReturn(counts);
+        when(repository.countOpenApplicationsByStage(7L, false, 1L, "id")).thenReturn(counts);
         when(localization.getLocalizedString(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
         var pending = mock(DashboardRepository.EvaluationRoundCount.class);
         when(pending.getStatus()).thenReturn(CandidateEvaluationStatus.PENDING);
         when(pending.getTotal()).thenReturn(7L);
         when(pending.getMine()).thenReturn(2L);
-        when(repository.countEvaluationRounds(eq(7L), eq(1L), eq("id"), any(), any())).thenReturn(List.of(pending));
-        when(repository.countCompletedEvaluations(eq(7L), any(), any())).thenReturn(9L);
+        when(repository.countEvaluationRounds(eq(7L), eq(false), eq(1L), eq("id"), any(), any())).thenReturn(List.of(pending));
+        when(repository.countCompletedEvaluations(eq(7L), eq(false), eq(1L), eq("id"), any(), any())).thenReturn(9L);
         when(repository.countMySubmittedFeedback(eq(7L), eq("id"), any(), any())).thenReturn(3L);
         when(repository.countMyPendingDecisions(eq(7L), eq(1L), any(), any())).thenReturn(4L);
 
@@ -74,18 +74,50 @@ class DashboardServiceTest {
         assertEquals(4, result.getMyInterviews().getPendingHiringDecision());
         var starts = org.mockito.ArgumentCaptor.forClass(LocalDateTime.class);
         var ends = org.mockito.ArgumentCaptor.forClass(LocalDateTime.class);
-        verify(repository, times(2)).countPublished(eq(7L), starts.capture(), ends.capture());
+        verify(repository, times(2)).countPublished(eq(7L), eq(false), eq(1L), eq("id"), starts.capture(), ends.capture());
         assertEquals(starts.getAllValues().get(0), ends.getAllValues().get(1));
         assertEquals(starts.getAllValues().get(0).minusWeeks(1), starts.getAllValues().get(1));
         assertEquals(DayOfWeek.MONDAY, starts.getAllValues().get(0).getDayOfWeek());
         assertEquals(LocalTime.MIDNIGHT, starts.getAllValues().get(0).toLocalTime());
         assertEquals(starts.getAllValues().get(0).plusWeeks(1), ends.getAllValues().get(0));
-        verify(repository).countActiveJobs(7L);
+        verify(repository).countActiveJobs(7L, false, 1L, "id");
         var instantStarts = org.mockito.ArgumentCaptor.forClass(Instant.class);
         var instantEnds = org.mockito.ArgumentCaptor.forClass(Instant.class);
-        verify(repository).countEvaluationRounds(eq(7L), eq(1L), eq("id"), instantStarts.capture(), instantEnds.capture());
+        verify(repository).countEvaluationRounds(eq(7L), eq(false), eq(1L), eq("id"), instantStarts.capture(), instantEnds.capture());
         assertEquals(starts.getAllValues().get(0).atZone(ZoneId.systemDefault()).toInstant(), instantStarts.getValue());
         assertEquals(ends.getAllValues().get(0).atZone(ZoneId.systemDefault()).toInstant(), instantEnds.getValue());
+    }
+
+    @Test
+    void recruiterScopesJobStatisticsButKeepsMyInterviewsPersonal() {
+        var user = new LoggedInUserDetails(7L, 1L, "id", "email", "name", false, false, List.of());
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(user, null));
+        when(localization.getLocalizedString(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
+        var scheduled = mock(DashboardRepository.EvaluationRoundCount.class);
+        when(scheduled.getStatus()).thenReturn(CandidateEvaluationStatus.SCHEDULED);
+        when(scheduled.getTotal()).thenReturn(2L);
+        when(scheduled.getMine()).thenReturn(5L);
+        when(repository.countEvaluationRounds(eq(7L), eq(true), eq(1L), eq("id"), any(), any())).thenReturn(List.of(scheduled));
+        when(repository.countMySubmittedFeedback(eq(7L), eq("id"), any(), any())).thenReturn(3L);
+        when(repository.countMyPendingDecisions(eq(7L), eq(1L), any(), any())).thenReturn(4L);
+
+        var result = service.recruiter(StatisticsPeriod.ONE_WEEK);
+
+        assertEquals(2, result.getEvaluations().getScheduled());
+        assertEquals(5, result.getMyInterviews().getScheduled());
+        assertEquals(3, result.getMyInterviews().getCompleted());
+        assertEquals(4, result.getMyInterviews().getPendingHiringDecision());
+        verify(repository, times(2)).countPublished(eq(7L), eq(true), eq(1L), eq("id"), any(), any());
+        verify(repository, times(2)).countClosedJobs(eq(7L), eq(true), eq(1L), eq("id"), any(), any());
+        verify(repository, times(2)).countNewApplications(eq(7L), eq(true), eq(1L), eq("id"), any(), any());
+        verify(repository).countActiveJobs(7L, true, 1L, "id");
+        verify(repository).countOpenApplicationsByStage(7L, true, 1L, "id");
+        verify(repository).countClosedApplications(eq(7L), eq(true), eq(1L), eq("id"), any(), any());
+        verify(repository).countOnboarded(eq(7L), eq(true), eq(1L), eq("id"), any(), any());
+        verify(repository).countCompletedEvaluations(eq(7L), eq(true), eq(1L), eq("id"), any(), any());
+        verify(repository).countPendingDecisions(eq(7L), eq(true), eq(1L), eq("id"), any(), any());
+        verify(repository).countMySubmittedFeedback(eq(7L), eq("id"), any(), any());
+        verify(repository).countMyPendingDecisions(eq(7L), eq(1L), any(), any());
     }
 
     @Test

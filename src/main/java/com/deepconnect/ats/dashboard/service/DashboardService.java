@@ -29,6 +29,15 @@ public class DashboardService {
 
     @Transactional(readOnly = true)
     public DashboardRes hra(StatisticsPeriod period) {
+        return dashboard(period, false);
+    }
+
+    @Transactional(readOnly = true)
+    public DashboardRes recruiter(StatisticsPeriod period) {
+        return dashboard(period, true);
+    }
+
+    private DashboardRes dashboard(StatisticsPeriod period, boolean recruiterOnly) {
         Long tenantId = AuthService.getLoggedInTenantId();
         if (tenantId == null) throw new InternalServerException("Dashboard requires a tenant");
         LocalDateTime now = LocalDateTime.now();
@@ -40,15 +49,17 @@ public class DashboardService {
         var user = AuthService.getLoggedInUser();
         if (user.getUserId() == null || user.getPublicId() == null || user.getPublicId().isBlank())
             throw new InternalServerException("Dashboard requires a user identity");
-        var newJobs = new DashboardRes.Change(repository.countPublished(tenantId, start, end),
-                repository.countPublished(tenantId, previousStart, start));
-        var closedJobs = new DashboardRes.Change(repository.countClosedJobs(tenantId, start, end),
-                repository.countClosedJobs(tenantId, previousStart, start));
-        var newCandidates = new DashboardRes.Change(repository.countNewApplications(tenantId, start, end),
-                repository.countNewApplications(tenantId, previousStart, start));
+        var userId = user.getUserId();
+        var userPublicId = user.getPublicId();
+        var newJobs = new DashboardRes.Change(repository.countPublished(tenantId, recruiterOnly, userId, userPublicId, start, end),
+                repository.countPublished(tenantId, recruiterOnly, userId, userPublicId, previousStart, start));
+        var closedJobs = new DashboardRes.Change(repository.countClosedJobs(tenantId, recruiterOnly, userId, userPublicId, start, end),
+                repository.countClosedJobs(tenantId, recruiterOnly, userId, userPublicId, previousStart, start));
+        var newCandidates = new DashboardRes.Change(repository.countNewApplications(tenantId, recruiterOnly, userId, userPublicId, start, end),
+                repository.countNewApplications(tenantId, recruiterOnly, userId, userPublicId, previousStart, start));
 
         Map<RecruitmentPipelineRoundType, Long> stageCounts = new EnumMap<>(RecruitmentPipelineRoundType.class);
-        for (var entry : repository.countOpenApplicationsByStage(tenantId)) {
+        for (var entry : repository.countOpenApplicationsByStage(tenantId, recruiterOnly, userId, userPublicId)) {
             if (entry.getType() == null) throw new InternalServerException("Application references a missing pipeline stage");
             stageCounts.put(entry.getType(), entry.getTotal());
         }
@@ -61,32 +72,32 @@ public class DashboardService {
                         type == RecruitmentPipelineRoundType.ONBOARDED ? 0L : stageCounts.getOrDefault(type, 0L)))
                 .toList();
         Map<JobApplicationCloseType, Long> closed = new EnumMap<>(JobApplicationCloseType.class);
-        for (var entry : repository.countClosedApplications(tenantId, start, end)) {
+        for (var entry : repository.countClosedApplications(tenantId, recruiterOnly, userId, userPublicId, start, end)) {
             if (entry.getType() == null) throw new InternalServerException("Closed application is missing its close type");
             closed.put(entry.getType(), entry.getTotal());
         }
         Map<CandidateEvaluationStatus, Long> evaluationRounds = new EnumMap<>(CandidateEvaluationStatus.class);
         Map<CandidateEvaluationStatus, Long> myRounds = new EnumMap<>(CandidateEvaluationStatus.class);
-        for (var entry : repository.countEvaluationRounds(tenantId, user.getUserId(), user.getPublicId(), instantStart, instantEnd)) {
+        for (var entry : repository.countEvaluationRounds(tenantId, recruiterOnly, userId, userPublicId, instantStart, instantEnd)) {
             evaluationRounds.put(entry.getStatus(), entry.getTotal());
             myRounds.put(entry.getStatus(), entry.getMine());
         }
         var evaluationCounts = new DashboardRes.EvaluationCounts(
-                repository.countCompletedEvaluations(tenantId, instantStart, instantEnd),
+                repository.countCompletedEvaluations(tenantId, recruiterOnly, userId, userPublicId, instantStart, instantEnd),
                 evaluationRounds.getOrDefault(CandidateEvaluationStatus.PENDING, 0L),
                 evaluationRounds.getOrDefault(CandidateEvaluationStatus.SCHEDULED, 0L),
                 evaluationRounds.getOrDefault(CandidateEvaluationStatus.AWAITING_FEEDBACK, 0L),
-                repository.countPendingDecisions(tenantId, instantStart, instantEnd));
+                repository.countPendingDecisions(tenantId, recruiterOnly, userId, userPublicId, instantStart, instantEnd));
         var myInterviewCounts = new DashboardRes.EvaluationCounts(
-                repository.countMySubmittedFeedback(tenantId, user.getPublicId(), instantStart, instantEnd),
+                repository.countMySubmittedFeedback(tenantId, userPublicId, instantStart, instantEnd),
                 myRounds.getOrDefault(CandidateEvaluationStatus.PENDING, 0L),
                 myRounds.getOrDefault(CandidateEvaluationStatus.SCHEDULED, 0L),
                 myRounds.getOrDefault(CandidateEvaluationStatus.AWAITING_FEEDBACK, 0L),
-                repository.countMyPendingDecisions(tenantId, user.getUserId(), instantStart, instantEnd));
-        return new DashboardRes(newJobs, repository.countActiveJobs(tenantId), closedJobs, newCandidates,
+                repository.countMyPendingDecisions(tenantId, userId, instantStart, instantEnd));
+        return new DashboardRes(newJobs, repository.countActiveJobs(tenantId, recruiterOnly, userId, userPublicId), closedJobs, newCandidates,
                 activeApplications, stages, closed.getOrDefault(JobApplicationCloseType.REJECTED, 0L),
                 closed.getOrDefault(JobApplicationCloseType.OFFER_CANCELLED, 0L),
                 closed.getOrDefault(JobApplicationCloseType.NOT_JOINED, 0L),
-                repository.countOnboarded(tenantId, start, end), evaluationCounts, myInterviewCounts);
+                repository.countOnboarded(tenantId, recruiterOnly, userId, userPublicId, start, end), evaluationCounts, myInterviewCounts);
     }
 }

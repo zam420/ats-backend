@@ -31,8 +31,14 @@ public class DashboardController {
     }
 
     @GetMapping("/hra")
-    @PreAuthorize("hasAuthority('dash') and hasAuthority('dashhra')")
+    @PreAuthorize("hasAuthority('dashhra')")
     public ApiResult<DashboardRes> hra(@RequestParam(defaultValue = "1") Integer period) {
         return ApiResult.success(dashboard.hra(enums.resolve(period, StatisticsPeriod.values())));
+    }
+
+    @GetMapping("/recruiter")
+    @PreAuthorize("hasAuthority('dashrec')")
+    public ApiResult<DashboardRes> recruiter(@RequestParam(defaultValue = "1") Integer period) {
+        return ApiResult.success(dashboard.recruiter(enums.resolve(period, StatisticsPeriod.values())));
     }
 }
