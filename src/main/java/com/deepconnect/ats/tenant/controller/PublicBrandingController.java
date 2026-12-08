@@ -1,7 +1,6 @@
 package com.deepconnect.ats.tenant.controller;
 import java.util.Set;
 import com.deepconnect.ats.dto.ApiResult;
-import com.deepconnect.ats.tenant.controller.PublicBrandingController.Branding;
 import com.deepconnect.ats.tenant.enums.SubscriptionTier;
 import com.deepconnect.ats.tenant.enums.TenantType;
 import com.deepconnect.ats.tenant.repo.TenantRepository;

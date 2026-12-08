@@ -4,9 +4,7 @@ import org.hibernate.validator.constraints.Length;
 
 import jakarta.validation.constraints.NotBlank;
 
-import com.deepconnect.ats.common.model.OperatableBaseEntity;
 import com.deepconnect.ats.common.model.OperatableBaseWithTenantEntity;
-import com.deepconnect.ats.user.model.User;
 
 import jakarta.persistence.*;
 import lombok.*;

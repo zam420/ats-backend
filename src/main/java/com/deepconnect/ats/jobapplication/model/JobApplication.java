@@ -8,6 +8,7 @@ import org.hibernate.validator.constraints.Length;
 
 import com.deepconnect.ats.common.model.BaseEntity;
 import com.deepconnect.ats.job.model.JobPosition;
+import com.deepconnect.ats.jobapplication.enums.AIEvaluationType;
 import com.deepconnect.ats.jobapplication.enums.JobApplicationCloseType;
 import com.deepconnect.ats.user.model.User;
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -62,6 +63,10 @@ public class JobApplication extends BaseEntity {
 
     @Column(name = "evaluation_plan_version")
     private Integer evaluationPlanVersion;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "ai_evaluation", nullable = false, length = 30)
+    private AIEvaluationType aiEvaluation = AIEvaluationType.NONE;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "evaluation_decision", length = 30)

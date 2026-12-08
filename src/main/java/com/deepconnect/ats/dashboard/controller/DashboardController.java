@@ -22,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 @PreAuthorize("hasAuthority('dash')")
 public class DashboardController {
+
     private final DashboardService dashboard;
     private final EnumsResService enums;
 
@@ -30,21 +31,9 @@ public class DashboardController {
         return ApiResult.success(enums.from(StatisticsPeriod.values()));
     }
 
-    @GetMapping("/hra")
-    @PreAuthorize("hasAuthority('dashhra')")
-    public ApiResult<DashboardRes> hra(@RequestParam(defaultValue = "1") Integer period) {
-        return ApiResult.success(dashboard.hra(enums.resolve(period, StatisticsPeriod.values())));
+    @GetMapping("/")
+    public ApiResult<DashboardRes> getDashboard(@RequestParam(defaultValue = "1") Integer period) {
+        return ApiResult.success(dashboard.getDashboard(enums.resolve(period, StatisticsPeriod.values())));
     }
 
-    @GetMapping("/recruiter")
-    @PreAuthorize("hasAuthority('dashrec')")
-    public ApiResult<DashboardRes> recruiter(@RequestParam(defaultValue = "1") Integer period) {
-        return ApiResult.success(dashboard.recruiter(enums.resolve(period, StatisticsPeriod.values())));
-    }
-
-    @GetMapping("/hiring-manager")
-    @PreAuthorize("hasAuthority('dashhm')")
-    public ApiResult<DashboardRes> hiringManager(@RequestParam(defaultValue = "1") Integer period) {
-        return ApiResult.success(dashboard.hiringManager(enums.resolve(period, StatisticsPeriod.values())));
-    }
 }

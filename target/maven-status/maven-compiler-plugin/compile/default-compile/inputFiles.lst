@@ -154,6 +154,7 @@ C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\dashboard\
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\dashboard\enums\DashboardScope.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\dashboard\enums\StatisticsPeriod.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\dashboard\repo\DashboardRepository.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\dashboard\service\DashboardAccessService.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\dashboard\service\DashboardService.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\department\controller\DepartmentController.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\department\dto\DepartmentReq.java
@@ -260,6 +261,7 @@ C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\jobapplica
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\jobapplication\dto\JobApplicationReq.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\jobapplication\dto\JobApplicationSearchQuery.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\jobapplication\dto\JobApplicationSummaryRes.java
+C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\jobapplication\enums\AIEvaluationType.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\jobapplication\enums\JobApplicationCloseType.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\jobapplication\interfaces\PositionCount.java
 C:\Work\Espressif\Code\java_backend\src\main\java\com\deepconnect\ats\jobapplication\model\JobApplication.java

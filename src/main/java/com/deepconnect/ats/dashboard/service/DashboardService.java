@@ -17,6 +17,7 @@ import com.deepconnect.ats.dashboard.enums.DashboardScope;
 import com.deepconnect.ats.dashboard.enums.StatisticsPeriod;
 import com.deepconnect.ats.dashboard.repo.DashboardRepository;
 import com.deepconnect.ats.jobapplication.enums.JobApplicationCloseType;
+import com.deepconnect.ats.rbac.enums.PermissionType;
 import com.deepconnect.ats.recruitmentpipeline.enums.RecruitmentPipelineRoundType;
 import com.deepconnect.ats.candidatepipeline.enums.CandidateEvaluationStatus;
 
@@ -25,22 +26,23 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class DashboardService {
+
     private final DashboardRepository repository;
     private final LocalizationService localization;
 
     @Transactional(readOnly = true)
-    public DashboardRes hra(StatisticsPeriod period) {
-        return dashboard(period, DashboardScope.HRA);
-    }
-
-    @Transactional(readOnly = true)
-    public DashboardRes recruiter(StatisticsPeriod period) {
-        return dashboard(period, DashboardScope.RECRUITER);
-    }
-
-    @Transactional(readOnly = true)
-    public DashboardRes hiringManager(StatisticsPeriod period) {
-        return dashboard(period, DashboardScope.HIRING_MANAGER);
+    public DashboardRes getDashboard(StatisticsPeriod period) {
+        var loggedInUser = AuthService.getLoggedInUser();
+        if(loggedInUser.hasPermission(PermissionType.DASHBOARD_HRA)) {
+            return dashboard(period, DashboardScope.HRA);
+        }
+        else if(loggedInUser.hasPermission(PermissionType.DASHBOARD_RECRUITER)) {
+            return dashboard(period, DashboardScope.RECRUITER);
+        }
+        else if(loggedInUser.hasPermission(PermissionType.DASHBOARD_HIRING_MANAGER)) {
+            return dashboard(period, DashboardScope.HIRING_MANAGER);
+        }
+        throw new InternalServerException("User does not have permission to access any dashboard scope");
     }
 
     private DashboardRes dashboard(StatisticsPeriod period, DashboardScope scope) {

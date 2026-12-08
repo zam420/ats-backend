@@ -58,7 +58,7 @@ class DashboardServiceTest {
         when(repository.countMySubmittedFeedback(eq(7L), eq("id"), any(), any())).thenReturn(3L);
         when(repository.countMyPendingDecisions(eq(7L), eq(1L), any(), any())).thenReturn(4L);
 
-        var result = service.hra(StatisticsPeriod.ONE_WEEK);
+        var result = service.getDashboard(StatisticsPeriod.ONE_WEEK);
 
         assertEquals(10, result.getNewJobs().getCount());
         assertEquals(5, result.getNewJobs().getDifference());
@@ -102,7 +102,7 @@ class DashboardServiceTest {
         when(repository.countMySubmittedFeedback(eq(7L), eq("id"), any(), any())).thenReturn(3L);
         when(repository.countMyPendingDecisions(eq(7L), eq(1L), any(), any())).thenReturn(4L);
 
-        var result = service.recruiter(StatisticsPeriod.ONE_WEEK);
+        var result = service.getDashboard(StatisticsPeriod.ONE_WEEK);
 
         assertEquals(2, result.getEvaluations().getScheduled());
         assertEquals(5, result.getMyInterviews().getScheduled());
@@ -134,7 +134,7 @@ class DashboardServiceTest {
         when(repository.countMySubmittedFeedback(eq(7L), eq("id"), any(), any())).thenReturn(3L);
         when(repository.countMyPendingDecisions(eq(7L), eq(1L), any(), any())).thenReturn(4L);
 
-        var result = service.hiringManager(StatisticsPeriod.ONE_WEEK);
+        var result = service.getDashboard(StatisticsPeriod.ONE_WEEK);
 
         assertEquals(2, result.getEvaluations().getScheduled());
         assertEquals(5, result.getMyInterviews().getScheduled());

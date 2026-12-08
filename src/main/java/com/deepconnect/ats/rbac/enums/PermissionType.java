@@ -11,6 +11,10 @@ public enum PermissionType {
     DEPARTMENT_EDIT("dpte"),
     DEPARTMENT_SEARCH("dpts"),
 
+    DASHBOARD_HRA("dashhra"),
+    DASHBOARD_RECRUITER("dashrec"),
+    DASHBOARD_HIRING_MANAGER("dashhm"),
+
     EMAIL_TEMPLATE_SYSTEM_ADMIN("etsa"),
     EMAIL_TEMPLATE_ADMIN("eta"),
     EMAIL_TEMPLATE_CREATE("etc"),

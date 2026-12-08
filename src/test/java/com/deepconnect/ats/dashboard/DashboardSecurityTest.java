@@ -3,8 +3,6 @@ package com.deepconnect.ats.dashboard;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import java.util.List;
-
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,42 +47,42 @@ class DashboardSecurityTest {
     void hraStatisticsRequireHraPermission() {
         authenticate("dash");
         assertNotNull(controller.periods());
-        assertThrows(AccessDeniedException.class, () -> controller.hra(1));
+        assertThrows(AccessDeniedException.class, () -> controller.getDashboard(1));
         authenticate("dashrec");
-        assertThrows(AccessDeniedException.class, () -> controller.hra(1));
+        assertThrows(AccessDeniedException.class, () -> controller.getDashboard(1));
         verifyNoInteractions(service);
         authenticate("dashhra");
         when(enums.resolve(eq(1), any(StatisticsPeriod[].class))).thenReturn(StatisticsPeriod.ONE_WEEK);
-        assertNotNull(controller.hra(1));
-        verify(service).hra(StatisticsPeriod.ONE_WEEK);
+        assertNotNull(controller.getDashboard(1));
+        verify(service).getDashboard(StatisticsPeriod.ONE_WEEK);
     }
 
     @Test
     void recruiterStatisticsRequireRecruiterPermission() {
         authenticate("dash");
-        assertThrows(AccessDeniedException.class, () -> controller.recruiter(1));
+        assertThrows(AccessDeniedException.class, () -> controller.getDashboard(1));
         authenticate("dashhra");
-        assertThrows(AccessDeniedException.class, () -> controller.recruiter(1));
+        assertThrows(AccessDeniedException.class, () -> controller.getDashboard(1));
         verifyNoInteractions(service);
         authenticate("dashrec");
         when(enums.resolve(eq(1), any(StatisticsPeriod[].class))).thenReturn(StatisticsPeriod.ONE_WEEK);
-        assertNotNull(controller.recruiter(1));
-        verify(service).recruiter(StatisticsPeriod.ONE_WEEK);
+        assertNotNull(controller.getDashboard(1));
+        verify(service).getDashboard(StatisticsPeriod.ONE_WEEK);
     }
 
     @Test
     void hiringManagerStatisticsRequireHiringManagerPermission() {
         authenticate("dash");
-        assertThrows(AccessDeniedException.class, () -> controller.hiringManager(1));
+        assertThrows(AccessDeniedException.class, () -> controller.getDashboard(1));
         authenticate("dashrec");
-        assertThrows(AccessDeniedException.class, () -> controller.hiringManager(1));
+        assertThrows(AccessDeniedException.class, () -> controller.getDashboard(1));
         authenticate("dashhra");
-        assertThrows(AccessDeniedException.class, () -> controller.hiringManager(1));
+        assertThrows(AccessDeniedException.class, () -> controller.getDashboard(1));
         verifyNoInteractions(service);
         authenticate("dashhm");
         when(enums.resolve(eq(1), any(StatisticsPeriod[].class))).thenReturn(StatisticsPeriod.ONE_WEEK);
-        assertNotNull(controller.hiringManager(1));
-        verify(service).hiringManager(StatisticsPeriod.ONE_WEEK);
+        assertNotNull(controller.getDashboard(1));
+        verify(service).getDashboard(StatisticsPeriod.ONE_WEEK);
     }
 
     private void authenticate(String... permissions) {
