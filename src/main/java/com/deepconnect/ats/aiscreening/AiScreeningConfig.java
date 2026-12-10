@@ -17,7 +17,7 @@ public class AiScreeningConfig {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
         executor.setCorePoolSize(1);
         executor.setMaxPoolSize(1);
-        executor.setQueueCapacity(500);
+        executor.setQueueCapacity(20);
         executor.setThreadNamePrefix("ai-screening-");
         return executor;
     }

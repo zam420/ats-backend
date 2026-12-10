@@ -35,19 +35,19 @@ import lombok.extern.slf4j.Slf4j;
 public class AiScreeningService {
     private final JobApplicationRepository applications;
     private final JobApplicationAnswerRepository answers;
-    private final AiScreening.Client client;
+    private final AiScreening.Client aiScreeningClient;
     private final ResumeTextExtractor extractor;
     private final TransactionTemplate transactions;
     private final boolean enabled;
     private final String storageRoot;
 
     public AiScreeningService(JobApplicationRepository applications, JobApplicationAnswerRepository answers,
-            AiScreening.Client client, ResumeTextExtractor extractor, PlatformTransactionManager transactionManager,
+            AiScreening.Client aiScreeningClient, ResumeTextExtractor extractor, PlatformTransactionManager transactionManager,
             @Value("${ats.ai-screening.enabled:false}") boolean enabled,
             @Value("${ats.storage.root:./uploads}") String storageRoot) {
         this.applications = applications;
         this.answers = answers;
-        this.client = client;
+        this.aiScreeningClient = aiScreeningClient;
         this.extractor = extractor;
         this.transactions = new TransactionTemplate(transactionManager);
         this.enabled = enabled;
@@ -63,13 +63,16 @@ public class AiScreeningService {
 
     void screen(Long applicationId) {
         try {
+            log.info("AI screening: building input for application {}", applicationId);
             AiScreening.Input input = transactions.execute(status -> buildInput(applicationId));
-            AiScreening.Result result = client.evaluate(input);
+            log.info("AI screening: calling LLM to evaluate application {}", applicationId);
+            AiScreening.Result result = aiScreeningClient.evaluate(input);
             transactions.executeWithoutResult(status -> applications.findById(applicationId).ifPresent(application -> {
                 application.setAiEvaluation(result.rating());
                 application.setAiEvaluationReason(result.reason());
                 applications.save(application);
             }));
+            log.info("AI screening completed for application {}", applicationId);
         } catch (Exception e) {
             log.warn("AI screening failed for application {}", applicationId, e);
         }
