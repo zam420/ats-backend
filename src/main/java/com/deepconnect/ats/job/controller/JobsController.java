@@ -24,20 +24,20 @@ public class JobsController {
 
     private final JobPositionService jobPositionService;
 
-    @PreAuthorize("hasAuthority('jpsc')")
+    @PreAuthorize("permitAll()")
     @GetMapping("/all")
     public ApiResult<AtsPageRsp<JobPositionSummaryResForCandidate>> findAll(@Valid JobPositionSearchQuery query) {
         return ApiResult.success(jobPositionService.findAllForCandidate(query));
     }
 
-    @PreAuthorize("hasAuthority('jpsc')")
+    @PreAuthorize("permitAll()")
     @GetMapping("/{id}")
     public ApiResult<JobPositionCandidateRes> findById(
         @PathVariable @NotBlank(message = "{field.common.id}{validation.notBlank}")String id) {
         return ApiResult.success(jobPositionService.findByPublicIdForCandidate(id));
     }
 
-    @PreAuthorize("hasAuthority('jpsc')")
+    @PreAuthorize("permitAll()")
     @GetMapping("/filters")
     public ApiResult<JobFiltersResForCandidate> getFiltersForCandidates() throws Exception {
         return ApiResult.success(jobPositionService.getFiltersForCandidates());

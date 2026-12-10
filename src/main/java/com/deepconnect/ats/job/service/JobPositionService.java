@@ -636,7 +636,7 @@ public class JobPositionService {
 
     private JobPosition findOpenPositionForCandidate(String publicId) {
         return jobPositionRepository.findByPublicIdAndStatusAndDeactivatedFalse(publicId, JobStatus.OPEN)
-            .orElseThrow(() -> new InternalServerException(String.format("Job position not found: User: %s, Position: %s", AuthService.getLoggedInUser().getPublicId(), publicId)));
+            .orElseThrow(() -> new InternalServerException(String.format("Open job position not found: %s", publicId)));
     }
 
 }

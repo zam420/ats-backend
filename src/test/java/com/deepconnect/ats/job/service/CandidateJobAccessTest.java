@@ -133,4 +133,13 @@ class CandidateJobAccessTest {
         assertThrows(RuntimeException.class, () -> service.findByPublicIdForCandidate("job"));
         assertThrows(RuntimeException.class, () -> service.findLogoForCandidate("job"));
     }
+
+    @Test
+    void missingJobDoesNotRequireAnAuthenticatedUser() {
+        when(positions.findByPublicIdAndStatusAndDeactivatedFalse("missing", JobStatus.OPEN))
+                .thenReturn(Optional.empty());
+        var error = assertThrows(com.deepconnect.ats.common.exception.InternalServerException.class,
+                () -> service.findByPublicIdForCandidate("missing"));
+        assertTrue(error.getLogMessage().contains("missing"));
+    }
 }

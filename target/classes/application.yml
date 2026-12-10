@@ -54,6 +54,12 @@ rest:
 
 # ---- Common ATS settings (Django settings_base.py / settings.py) ----
 ats:
+  ai-screening:
+    enabled: ${ATS_AI_SCREENING_ENABLED:false}
+    base-url: ${ATS_AI_SCREENING_URL:http://localhost:11434}
+    model: ${ATS_AI_SCREENING_MODEL:qwen3:14b}
+    timeout-seconds: ${ATS_AI_SCREENING_TIMEOUT:180}
+    max-resume-chars: 12000
   scheduler:
     enabled: true
   resume-path:
